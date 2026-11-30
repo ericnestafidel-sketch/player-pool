@@ -19,6 +19,9 @@ export function SiteHeader() {
         <Link href="/#how">How it works</Link>
         <Link href="/#safety">Safety</Link>
         <Link href="/pricing">Pricing</Link>
+        <a href="https://hoosier-diamond-directory.vercel.app" target="_blank" rel="noopener">
+          Hoosier Diamond Directory
+        </a>
         <Link href="/coaches">Coaches: request access</Link>
         <Suspense
           fallback={
