@@ -60,7 +60,7 @@ export default async function PricingPage() {
               ))}
             </ul>
             <div className="price-cta">
-              <PlayerSignupCallToAction href={withRedirect("/sign-up", "/parent")} status={signupStatus}>
+              <PlayerSignupCallToAction href={withRedirect("/sign-up", "/parent/player/new")} status={signupStatus}>
                 Create parent account
               </PlayerSignupCallToAction>
             </div>

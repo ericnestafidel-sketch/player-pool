@@ -5,6 +5,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { safeRedirectPath, withRedirect } from "@/lib/redirects";
+import { parentPostAuthPath } from "@/lib/parent-nudge";
 import { clerkConfigured, getRequestViewer, homeFor, usesParentArea } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: false } };
@@ -46,6 +47,8 @@ async function SignInGate({
       destination === "/board" &&
       (usesParentArea(viewer) || (viewer.role === "coach" && viewer.coachStatus === "approved"));
     if (canOpenBoard) redirect("/board");
+    const addPlayer = await parentPostAuthPath(viewer, destination);
+    if (addPlayer) redirect(addPlayer);
     if (destination && (usesParentArea(viewer) || viewer.role === null)) redirect(destination);
     redirect(homeFor(viewer));
   }
@@ -59,7 +62,7 @@ async function SignInGate({
       <SignIn
         routing="path"
         path="/sign-in"
-        signUpUrl={withRedirect("/sign-up", destination ?? "/parent")}
+        signUpUrl={withRedirect("/sign-up", destination ?? "/parent/player/new")}
         fallbackRedirectUrl={destination ?? "/continue"}
       />
     </main>

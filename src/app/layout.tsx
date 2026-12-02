@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Outfit, Source_Sans_3 } from "next/font/google";
+import { Suspense } from "react";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/next";
 import { SiteFooter } from "@/components/footer";
+import { IncompletePlayerNudge } from "@/components/incomplete-player-nudge";
 import { SiteHeader } from "@/components/site-header";
 import { siteOrigin } from "@/lib/launch";
 import { clerkConfigured } from "@/lib/viewer";
@@ -46,7 +48,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="setup-banner">
           Sign-in is not configured in this build yet. Add Clerk keys, then redeploy.
         </div>
-      ) : null}
+      ) : (
+        <Suspense fallback={null}>
+          <IncompletePlayerNudge />
+        </Suspense>
+      )}
       <SiteHeader />
       <div className="page">{children}</div>
       <SiteFooter />

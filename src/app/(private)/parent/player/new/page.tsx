@@ -11,7 +11,7 @@ import { parents } from "@/db/schema";
 import { getDb } from "@/db";
 import { emptyDraft, upcomingWeekends, WEEKENDS_SHOWN } from "@/lib/player-rules";
 import { listSports, preferredSport } from "@/lib/sport";
-import { ensureParentProfile } from "@/lib/accounts";
+import { claimParent, ensureParentProfile } from "@/lib/accounts";
 import { getRequestViewer, usesParentArea } from "@/lib/viewer";
 
 export const metadata: Metadata = {
@@ -33,7 +33,21 @@ async function NewPlayer() {
   if (!viewer) redirect("/sign-in");
   const signupStatus = await playerSignupStatus();
   if (signupStatus !== "open" && viewer.role !== "admin") return <PlayerSignupUnavailable status={signupStatus} />;
-  if (!usesParentArea(viewer)) redirect("/parent");
+  if (!usesParentArea(viewer)) {
+    if (viewer.role === null && viewer.signupIntent === "parent") {
+      const claimed = await claimParent(viewer);
+      if (!claimed.ok) {
+        return (
+          <main className="parent-panel">
+            <h1>Add a player</h1>
+            <p className="field-error">{claimed.error}</p>
+          </main>
+        );
+      }
+    } else {
+      redirect("/parent");
+    }
+  }
   if (viewer.role === "admin") {
     const ready = await ensureParentProfile(viewer.userId);
     if (!ready.ok) redirect("/parent");

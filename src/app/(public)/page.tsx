@@ -42,7 +42,7 @@ export default async function HomePage() {
           USSSA level, state, and county. Player Pool is launching in Indiana, Illinois, and Ohio
           first. No names, no addresses, no phone numbers shown.
         </p>
-        <PlayerSignupCallToAction href={withRedirect("/sign-up", "/parent")} status={signupStatus}>
+        <PlayerSignupCallToAction href={withRedirect("/sign-up", "/parent/player/new")} status={signupStatus}>
           List my player
         </PlayerSignupCallToAction>{" "}
         <Link className="btn ghost" href="/coaches">
@@ -168,7 +168,7 @@ export default async function HomePage() {
             : `The first ${LAUNCH_FREE_SEASON_SPOTS} players in Indiana, Illinois, and Ohio get their first season, Spring 2027, free through May 31, 2027. ${spotsLeft} of ${LAUNCH_FREE_SEASON_SPOTS} spots are left. No payment is required. Coaches use Player Pool free after approval.`}
         </p>
         <p style={{ textAlign: "center" }}>
-          <PlayerSignupCallToAction href={withRedirect("/sign-up", "/parent")} status={signupStatus}>
+          <PlayerSignupCallToAction href={withRedirect("/sign-up", "/parent/player/new")} status={signupStatus}>
             List my player
           </PlayerSignupCallToAction>
         </p>
