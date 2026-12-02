@@ -300,6 +300,17 @@ export async function listParentPlayers(parentId: string, now = new Date()): Pro
   return roster;
 }
 
+/** Non-deleted player profiles for this parent. */
+export async function countParentPlayers(parentId: string): Promise<number> {
+  const db = getDb();
+  if (!db) return 0;
+  const [row] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(players)
+    .where(and(eq(players.parentId, parentId), isNull(players.deletedAt)));
+  return Number(row?.total ?? 0);
+}
+
 export async function loadPlayerEditor(
   parentId: string,
   playerId: string,

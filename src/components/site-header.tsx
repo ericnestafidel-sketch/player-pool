@@ -60,7 +60,7 @@ async function HeaderSession() {
       <>
         <BoardNavLink signedIn={false} />
         <Link href="/sign-in">Sign in</Link>
-        <PlayerSignupCallToAction href={withRedirect("/sign-up", "/parent")} status={signupStatus} tone="nav">
+        <PlayerSignupCallToAction href={withRedirect("/sign-up", "/parent/player/new")} status={signupStatus} tone="nav">
           List a player
         </PlayerSignupCallToAction>
       </>

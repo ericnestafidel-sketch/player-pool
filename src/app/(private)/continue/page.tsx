@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { CoachSetupChecklist } from "@/components/coach-setup-checklist";
 import { safeRedirectPath } from "@/lib/redirects";
+import { parentPostAuthPath } from "@/lib/parent-nudge";
 import { homeFor, getRequestViewer, usesParentArea } from "@/lib/viewer";
 
 export default function ContinuePage({
@@ -28,6 +29,8 @@ async function Continue({
   if (!viewer) redirect("/sign-in");
   const params = await searchParams;
   const destination = safeRedirectPath(params.redirect_url);
+  const addPlayer = await parentPostAuthPath(viewer, destination);
+  if (addPlayer) redirect(addPlayer);
   if (destination && (usesParentArea(viewer) || viewer.role === null)) redirect(destination);
   const next = homeFor(viewer);
   if (next !== "/continue") redirect(next);

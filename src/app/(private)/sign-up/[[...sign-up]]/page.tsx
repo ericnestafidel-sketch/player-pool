@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { PlayerSignupUnavailable } from "@/components/player-signup-gate";
 import { playerSignupStatus } from "@/lib/signup-access";
 import { safeRedirectPath, withRedirect } from "@/lib/redirects";
+import { parentPostAuthPath } from "@/lib/parent-nudge";
 import { clerkConfigured, getRequestViewer, homeFor, usesParentArea } from "@/lib/viewer";
 
 export const metadata: Metadata = {
@@ -42,7 +43,7 @@ async function ParentSignUp({
 }) {
   await connection();
   const params = await searchParams;
-  const destination = safeRedirectPath(params.redirect_url) ?? "/parent";
+  const destination = safeRedirectPath(params.redirect_url) ?? "/parent/player/new";
   const signupStatus = await playerSignupStatus();
   if (signupStatus !== "open") {
     const viewer = await getRequestViewer();
@@ -64,7 +65,8 @@ async function ParentSignUp({
   const viewer = await getRequestViewer();
   if (viewer) {
     if (usesParentArea(viewer) || (viewer.role === null && viewer.signupIntent !== "coach")) {
-      redirect(destination);
+      const addPlayer = await parentPostAuthPath(viewer, destination);
+      redirect(addPlayer ?? destination);
     }
     redirect(homeFor(viewer));
   }

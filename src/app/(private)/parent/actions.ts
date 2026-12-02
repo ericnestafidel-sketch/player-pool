@@ -13,5 +13,5 @@ export async function confirmParent() {
   if (viewer.signupIntent === "coach" || viewer.role === "coach") redirect("/coach/signup");
   const result = await claimParent({ ...viewer, signupIntent: "parent" });
   if (!result.ok) redirect("/parent");
-  redirect("/parent");
+  redirect("/parent/player/new");
 }
