@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState, type Dispatch, type SetStateAction } from "react";
 import { savePlayer, type PlayerFormState } from "@/app/(private)/parent/player/actions";
 import {
+  extractBirthYear,
   formatWeekend,
   skillLevelLabel,
   type PlayerDraft,
@@ -14,6 +15,17 @@ import { PLAYER_STATUS_LABEL } from "@/lib/safety";
 import { US_STATES } from "@/lib/states";
 
 const initialState: PlayerFormState = { fieldErrors: {} };
+
+type PlayerFormFieldsProps = {
+  sports: SportConfig[];
+  weekends: string[];
+  draft: PlayerDraft;
+  label?: string;
+  needsAgreement?: boolean;
+  state: PlayerFormState;
+  action: (formData: FormData) => void;
+  pending: boolean;
+};
 
 export function PlayerForm({
   sports,
@@ -29,6 +41,32 @@ export function PlayerForm({
   needsAgreement?: boolean;
 }) {
   const [state, action, pending] = useActionState(savePlayer, initialState);
+  const values = state.draft ?? draft;
+  return (
+    <PlayerFormFields
+      key={state.revision ?? "initial"}
+      sports={sports}
+      weekends={weekends}
+      draft={values}
+      label={label}
+      needsAgreement={needsAgreement}
+      state={state}
+      action={action}
+      pending={pending}
+    />
+  );
+}
+
+function PlayerFormFields({
+  sports,
+  weekends,
+  draft,
+  label,
+  needsAgreement = false,
+  state,
+  action,
+  pending,
+}: PlayerFormFieldsProps) {
   const [sportSlug, setSportSlug] = useState(draft.sport);
   const [ageGroup, setAgeGroup] = useState(draft.ageGroup);
   const [skillLevel, setSkillLevel] = useState(draft.skillLevels[0] ?? "");
@@ -36,6 +74,7 @@ export function PlayerForm({
   const [positions, setPositions] = useState(draft.positions);
   const [stats, setStats] = useState(draft.stats);
   const [highlights, setHighlights] = useState(draft.highlights);
+  const [birthYear, setBirthYear] = useState(draft.birthYear);
   const sport = sports.find((item) => item.slug === sportSlug) ?? sports[0];
   const ageValue = sport?.ageLabels.includes(ageGroup) ? ageGroup : "";
   const levelValue = sport?.levelLabels.includes(skillLevel) ? skillLevel : "";
@@ -85,9 +124,23 @@ export function PlayerForm({
           inputMode="numeric"
           autoComplete="off"
           required
-          defaultValue={draft.birthYear}
-          aria-describedby={state.fieldErrors.birthYear ? "birthYear-error" : undefined}
+          maxLength={4}
+          placeholder="e.g. 2016"
+          value={birthYear}
+          aria-describedby={
+            state.fieldErrors.birthYear ? "birthYear-hint birthYear-error" : "birthYear-hint"
+          }
+          onChange={(event) => setBirthYear(event.target.value)}
+          onPaste={(event) => {
+            const year = extractBirthYear(event.clipboardData.getData("text"));
+            if (year == null) return;
+            event.preventDefault();
+            setBirthYear(String(year));
+          }}
         />
+        <p className="meta" id="birthYear-hint">
+          Year only, not full birthday.
+        </p>
         <FieldError id="birthYear-error" message={state.fieldErrors.birthYear} />
 
         <label htmlFor="ageGroup">Age group</label>
@@ -389,7 +442,7 @@ export function PlayerForm({
       {needsAgreement ? (
         <>
           <label className="check">
-            <input name="guardian" type="checkbox" required />
+            <input name="guardian" type="checkbox" required defaultChecked={state.guardianAgreed} />
             <span>
               I am 18 or older and this player&apos;s parent or legal guardian. I consent to Player
               Pool collecting, storing, and showing approved coaches the player information listed in

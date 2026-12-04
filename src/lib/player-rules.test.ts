@@ -6,6 +6,8 @@ import {
   calendarYear,
   filtersFromParams,
   filtersFromUnknown,
+  draftFromFormData,
+  extractBirthYear,
   filtersToQuery,
   formatSkillLevels,
   highlightUrlError,
@@ -247,4 +249,173 @@ test("a player needs one skill level and can list two", () => {
   const tooMany = parsePlayerForm(extra, [baseball], now);
   assert.equal(tooMany.ok, false);
   if (!tooMany.ok) assert.match(tooMany.fieldErrors.skillLevel ?? "", /at most two/);
+});
+
+test("birth year accepts a four-digit year and extracts a year from a full date", () => {
+  assert.equal(extractBirthYear("2016"), 2016);
+  assert.equal(extractBirthYear(" 2016 "), 2016);
+  assert.equal(extractBirthYear("3/14/2016"), 2016);
+  assert.equal(extractBirthYear("03/14/2016"), 2016);
+  assert.equal(extractBirthYear("2016-03-14"), 2016);
+  assert.equal(extractBirthYear("2016/03/14"), 2016);
+  assert.equal(extractBirthYear("March 14, 2016"), 2016);
+  assert.equal(extractBirthYear("14 March 2016"), 2016);
+  assert.equal(extractBirthYear("03142016"), 2016);
+  assert.equal(extractBirthYear("20160314"), 2016);
+  assert.equal(extractBirthYear(""), null);
+  assert.equal(extractBirthYear("3/14"), null);
+  assert.equal(extractBirthYear("0314"), null);
+  assert.equal(extractBirthYear("2016 and 2015"), null);
+  assert.equal(extractBirthYear("317-555-2016"), null);
+});
+
+test("a player form keeps only the birth year when a parent enters a full date of birth", () => {
+  const parsed = parsePlayerForm(
+    form({
+      sport: "baseball",
+      birthYear: "3/14/2016",
+      ageGroup: "12U",
+      positions: ["Pitcher"],
+      skillLevel: "AA",
+      state: "IN",
+      county: "Marion",
+      status: "full",
+    }),
+    [baseball],
+    now,
+  );
+  assert.equal(parsed.ok, true);
+  if (parsed.ok) assert.equal(parsed.value.birthYear, 2016);
+
+  const compact = parsePlayerForm(
+    form({
+      sport: "baseball",
+      birthYear: "03142016",
+      ageGroup: "12U",
+      positions: ["Pitcher"],
+      skillLevel: "AA",
+      state: "IN",
+      county: "Marion",
+      status: "full",
+    }),
+    [baseball],
+    now,
+  );
+  assert.equal(compact.ok, true);
+  if (compact.ok) assert.equal(compact.value.birthYear, 2016);
+
+  const iso = parsePlayerForm(
+    form({
+      sport: "baseball",
+      birthYear: "2016-03-14",
+      ageGroup: "12U",
+      positions: ["Pitcher"],
+      skillLevel: "AA",
+      state: "IN",
+      county: "Marion",
+      status: "full",
+    }),
+    [baseball],
+    now,
+  );
+  assert.equal(iso.ok, true);
+  if (iso.ok) assert.equal(iso.value.birthYear, 2016);
+});
+
+test("an invalid birth year gets a plain error and is not stored as a date of birth", () => {
+  const parsed = parsePlayerForm(
+    form({
+      sport: "baseball",
+      birthYear: "3/14",
+      ageGroup: "12U",
+      positions: ["Pitcher"],
+      skillLevel: "AA",
+      state: "IN",
+      county: "Marion",
+      status: "full",
+    }),
+    [baseball],
+    now,
+  );
+  assert.equal(parsed.ok, false);
+  if (!parsed.ok) assert.match(parsed.fieldErrors.birthYear ?? "", /year only/i);
+
+  const draft = draftFromFormData(
+    form({
+      sport: "baseball",
+      birthYear: "3/14/2016",
+      ageGroup: "12U",
+      positions: ["Pitcher"],
+      skillLevel: "AA",
+      state: "IN",
+      county: "Marion",
+      status: "full",
+      note: "Right-handed pitcher",
+      travelMiles: "120",
+      "weekend:2026-11-14": "avail",
+    }),
+    [baseball],
+  );
+  assert.equal(draft.birthYear, "2016");
+  assert.doesNotMatch(JSON.stringify(draft), /3\/14\/2016|2016-03-14|03142016/);
+});
+
+test("a failed player form still keeps the values the parent entered", () => {
+  const data = form({
+    playerId: "player-1",
+    sport: "baseball",
+    birthYear: "2016-03-14",
+    ageGroup: "12U",
+    positions: ["Pitcher", "Catcher"],
+    skillLevel: "AA",
+    skillLevel2: "Major",
+    state: "IN",
+    county: "123 Main Street",
+    status: "pickup",
+    travelMiles: "75",
+    note: "Loves to pitch",
+    "weekend:2026-11-14": "avail",
+    "weekend:2026-11-21": "busy",
+  });
+  data.append("statName", "Batting average");
+  data.append("statValue", ".412");
+  data.append("statName", "On-base percentage");
+  data.append("statValue", "");
+  data.append("statName", "ERA");
+  data.append("statValue", "");
+  data.append("statName", "Innings pitched");
+  data.append("statValue", "");
+  data.append("statName", "Exit velo");
+  data.append("statValue", "68");
+  data.append("highlightUrl", "https://youtu.be/abc123");
+  data.append("highlightTitle", "Summer highlights");
+  data.append("highlightUrl", "https://example.com/not-allowed");
+  data.append("highlightTitle", "Other clip");
+
+  const parsed = parsePlayerForm(data, [baseball], now);
+  assert.equal(parsed.ok, false);
+  if (!parsed.ok) {
+    assert.ok(parsed.fieldErrors.county);
+    assert.ok(parsed.fieldErrors.highlights);
+  }
+
+  const draft = draftFromFormData(data, [baseball], "player-1");
+  assert.equal(draft.playerId, "player-1");
+  assert.equal(draft.birthYear, "2016");
+  assert.equal(draft.ageGroup, "12U");
+  assert.deepEqual(draft.positions, ["Pitcher", "Catcher"]);
+  assert.deepEqual(draft.skillLevels, ["AA", "Major"]);
+  assert.equal(draft.state, "IN");
+  assert.equal(draft.county, "123 Main Street");
+  assert.equal(draft.status, "pickup");
+  assert.equal(draft.travelMiles, "75");
+  assert.equal(draft.note, "Loves to pitch");
+  assert.equal(draft.availability["2026-11-14"], "avail");
+  assert.equal(draft.availability["2026-11-21"], "busy");
+  assert.equal(draft.stats.find((stat) => stat.name === "Batting average")?.value, ".412");
+  assert.equal(draft.stats.find((stat) => stat.name === "Exit velo")?.value, "68");
+  assert.equal(draft.highlights[0]?.url, "https://youtu.be/abc123");
+  assert.equal(draft.highlights[0]?.title, "Summer highlights");
+  assert.equal(draft.highlights[1]?.url, "https://example.com/not-allowed");
+  assert.equal(draft.highlights[1]?.title, "Other clip");
 });
