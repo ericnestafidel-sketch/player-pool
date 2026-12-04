@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { parents } from "@/db/schema";
 import { getDb } from "@/db";
 import { LEGAL_VERSION } from "@/lib/legal";
-import { parsePlayerForm } from "@/lib/player-rules";
+import { draftFromFormData, parsePlayerForm, type PlayerDraft } from "@/lib/player-rules";
 import { saveParentPlayer, setPlayerPaused, softDeletePlayer } from "@/lib/player-store";
 import { listSports } from "@/lib/sport";
 import { playerSignupStatus, SIGNUP_FULL_MESSAGE } from "@/lib/signup-access";
@@ -17,6 +17,9 @@ export type PlayerFormState = {
   ok?: boolean;
   error?: string;
   fieldErrors: Record<string, string>;
+  draft?: PlayerDraft;
+  guardianAgreed?: boolean;
+  revision?: number;
 };
 
 function text(value: FormDataEntryValue | null): string {
@@ -34,6 +37,22 @@ async function parentId(): Promise<string> {
   return requireParentActor();
 }
 
+function submittedState(
+  formData: FormData,
+  sports: Awaited<ReturnType<typeof listSports>>,
+  existingId: string,
+  fieldErrors: Record<string, string>,
+  error: string,
+): PlayerFormState {
+  return {
+    error,
+    fieldErrors,
+    draft: draftFromFormData(formData, sports, existingId),
+    guardianAgreed: formData.get("guardian") === "on",
+    revision: Date.now(),
+  };
+}
+
 export async function savePlayer(
   _previous: PlayerFormState,
   formData: FormData,
@@ -41,23 +60,29 @@ export async function savePlayer(
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
   const existingId = text(formData.get("playerId"));
+  const sports = await listSports();
   if (!existingId && viewer.role !== "admin") {
     const signupStatus = await playerSignupStatus();
     if (signupStatus !== "open") {
-      if (signupStatus === "full") return { error: SIGNUP_FULL_MESSAGE, fieldErrors: {} };
+      if (signupStatus === "full") {
+        return submittedState(formData, sports, existingId, {}, SIGNUP_FULL_MESSAGE);
+      }
       redirect("/parent/player/new");
     }
   }
   const id = await parentId();
-  const sports = await listSports();
   const parsed = parsePlayerForm(formData, sports, new Date());
-  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  if (!parsed.ok) {
+    return submittedState(formData, sports, existingId, parsed.fieldErrors, parsed.error);
+  }
   if (!existingId) {
     const agreement = await recordFirstPlayerAgreement(id, formData.get("guardian") === "on");
-    if (agreement) return { error: agreement, fieldErrors: { guardian: agreement } };
+    if (agreement) {
+      return submittedState(formData, sports, existingId, { guardian: agreement }, agreement);
+    }
   }
   const result = await saveParentPlayer(id, parsed.value, existingId || undefined);
-  if (!result.ok) return { error: result.error, fieldErrors: {} };
+  if (!result.ok) return submittedState(formData, sports, existingId, {}, result.error);
   refreshPlayer(result.id);
   if (!existingId) redirect(`/parent/player/${result.id}`);
   return { ok: true, fieldErrors: {} };

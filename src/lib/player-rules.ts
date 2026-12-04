@@ -325,6 +325,129 @@ function formText(value: FormDataEntryValue | null): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function isCenturyYear(year: number): boolean {
+  return year >= 1900 && year <= 2099;
+}
+
+function isValidMonthDay(month: number, day: number): boolean {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const daysInMonth = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day <= (daysInMonth[month - 1] ?? 0);
+}
+
+/**
+ * Pull a four-digit year out of a birth-year field. Parents sometimes paste a
+ * full date of birth; only the year is kept, never the month or day.
+ */
+export function extractBirthYear(raw: string): number | null {
+  const text = raw.trim();
+  if (!text) return null;
+  if (PHONE_RE.test(text) || EMAIL_RE.test(text) || STREET_RE.test(text) || PO_BOX_RE.test(text)) {
+    return null;
+  }
+  if (/^\d{4}$/.test(text)) {
+    const year = Number(text);
+    return isCenturyYear(year) ? year : null;
+  }
+  if (/^\d{8}$/.test(text)) {
+    const ymdYear = Number(text.slice(0, 4));
+    const ymdMonth = Number(text.slice(4, 6));
+    const ymdDay = Number(text.slice(6, 8));
+    const mdyYear = Number(text.slice(4, 8));
+    const mdyMonth = Number(text.slice(0, 2));
+    const mdyDay = Number(text.slice(2, 4));
+    const ymd = isCenturyYear(ymdYear) && isValidMonthDay(ymdMonth, ymdDay);
+    const mdy = isCenturyYear(mdyYear) && isValidMonthDay(mdyMonth, mdyDay);
+    if (ymd && mdy && ymdYear === mdyYear) return ymdYear;
+    if (ymd && !mdy) return ymdYear;
+    if (mdy && !ymd) return mdyYear;
+    return null;
+  }
+  const matches = [...text.matchAll(/(?:^|[^\d])(19\d{2}|20\d{2})(?!\d)/g)];
+  if (matches.length === 1) {
+    const year = Number(matches[0][1]);
+    return Number.isFinite(year) ? year : null;
+  }
+  return null;
+}
+
+function birthYearDraftValue(raw: string): string {
+  const extracted = extractBirthYear(raw);
+  if (extracted != null) return String(extracted);
+  const text = raw.trim();
+  // Never echo a full date of birth back into the form.
+  return /^\d{1,4}$/.test(text) ? text : "";
+}
+
+/** Rebuild the parent form from submitted fields so a validation error does not clear their work. */
+export function draftFromFormData(
+  formData: FormData,
+  sports: SportConfig[],
+  playerId = "",
+): PlayerDraft {
+  const sportSlug = formText(formData.get("sport")) || "baseball";
+  const sport = sports.find((item) => item.slug === sportSlug);
+  const picked = formData
+    .getAll("positions")
+    .filter((value): value is string => typeof value === "string");
+  const positions = sport ? sport.positionLabels.filter((label) => picked.includes(label)) : picked;
+  const skillLevels = [...formData.getAll("skillLevel"), ...formData.getAll("skillLevel2")]
+    .filter((value): value is string => typeof value === "string")
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0);
+
+  const statNames = formData.getAll("statName");
+  const statValues = formData.getAll("statValue");
+  const statCount = Math.max(statNames.length, statValues.length);
+  const statRows: PlayerDraft["stats"] = [];
+  for (let index = 0; index < statCount; index += 1) {
+    const name = formText(statNames[index] ?? null);
+    const value = formText(statValues[index] ?? null);
+    const lockedName = index < SUGGESTED_STATS.length && SUGGESTED_STATS[index] === name;
+    statRows.push({
+      name: lockedName ? SUGGESTED_STATS[index] : name,
+      value,
+      lockedName,
+    });
+  }
+
+  const highlightUrls = formData.getAll("highlightUrl");
+  const highlightTitles = formData.getAll("highlightTitle");
+  const highlightCount = Math.max(highlightUrls.length, highlightTitles.length);
+  const highlights: HighlightEntry[] = [];
+  for (let index = 0; index < highlightCount; index += 1) {
+    const url = formText(highlightUrls[index] ?? null);
+    const title = formText(highlightTitles[index] ?? null);
+    highlights.push({ url, title });
+  }
+
+  const availability: Record<string, "avail" | "busy" | ""> = {};
+  for (const [key, raw] of formData.entries()) {
+    if (!key.startsWith("weekend:") || typeof raw !== "string") continue;
+    const weekendStart = key.slice("weekend:".length);
+    if (raw === "avail" || raw === "busy" || raw === "") {
+      availability[weekendStart] = raw;
+    }
+  }
+
+  return {
+    playerId: formText(formData.get("playerId")) || playerId,
+    sport: sport?.slug ?? sportSlug,
+    birthYear: birthYearDraftValue(formText(formData.get("birthYear"))),
+    ageGroup: formText(formData.get("ageGroup")),
+    positions,
+    skillLevels,
+    state: formText(formData.get("state")).toUpperCase(),
+    county: formText(formData.get("county")),
+    status: formText(formData.get("status")),
+    travelMiles: formText(formData.get("travelMiles")),
+    note: typeof formData.get("note") === "string" ? String(formData.get("note")) : "",
+    stats: statRows.length > 0 ? statRows : draftStats([]),
+    highlights: highlights.length > 0 ? highlights : [{ url: "", title: "" }],
+    availability,
+  };
+}
+
 export function parsePlayerForm(
   formData: FormData,
   sports: SportConfig[],
@@ -337,13 +460,14 @@ export function parsePlayerForm(
 
   const birthYearText = formText(formData.get("birthYear"));
   let birthYear = 0;
-  if (!/^\d{4}$/.test(birthYearText)) {
-    fieldErrors.birthYear = "Enter a four-digit birth year.";
+  const extractedYear = extractBirthYear(birthYearText);
+  if (extractedYear == null) {
+    fieldErrors.birthYear = "Enter a birth year only, like 2016.";
   } else {
-    birthYear = Number(birthYearText);
+    birthYear = extractedYear;
     const year = calendarYear(now);
     if (birthYear < year - MAX_AGE || birthYear > year - MIN_AGE) {
-      fieldErrors.birthYear = "Enter a birth year for a youth player.";
+      fieldErrors.birthYear = "Enter a birth year for a youth player, like 2016.";
     }
   }
 
