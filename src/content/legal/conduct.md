@@ -15,7 +15,7 @@ This Code is modeled on the principles of the U.S. Center for SafeSport's Minor 
 ## By using Player Pool, I agree that:
 
 ### Who I am
-1. **I am who I say I am.** My name, team, organization, and references are true, and I'll keep them current. I won't let anyone else use my account.
+1. **I am who I say I am.** The information I give, including my name, team, organization, and any references, is true, and I'll keep it current. I won't let anyone else use my account.
 2. **I'm eligible to work with youth athletes.** I have not been convicted of, or charged and awaiting trial for, any crime involving a child, sexual misconduct, or violence. I am not on any sex offender registry. I am not suspended, banned, or under sanction by the U.S. Center for SafeSport or any sports organization. If any of that changes, I'll stop using Player Pool and tell Player Pool right away.
 3. **I'll meet my organization's safety requirements**, including any background check and SafeSport (or similar) abuse-prevention training it requires, and I'll keep them current.
 

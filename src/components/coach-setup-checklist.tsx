@@ -1,7 +1,7 @@
 const STEPS = [
   "Choose account type",
   "Coach details and verification links",
-  "Reference and conduct checkboxes",
+  "Optional reference and conduct checkboxes",
   "Submit, then wait for review",
 ] as const;
 

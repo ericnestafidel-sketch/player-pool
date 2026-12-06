@@ -3,16 +3,9 @@ import { eq, sql } from "drizzle-orm";
 import { coachReferences, coaches, parents, users } from "@/db/schema";
 import { LEGAL_VERSION } from "@/lib/legal";
 import { getDb } from "@/db";
-import {
-  AGE_GROUPS,
-  BASEBALL_AGES,
-  ORGANIZATIONS,
-  REFERENCE_ROLES,
-} from "@/lib/coach-options";
-import { httpUrlError, locationError } from "@/lib/safety";
-import { isUsState } from "@/lib/states";
+import { BASEBALL_AGES, ORGANIZATIONS } from "@/lib/coach-options";
+import { parseCoachApplication } from "@/lib/coach-application";
 import { planAdminClaim } from "@/lib/admin-record";
-import { isLaunchState, launchStateMessage } from "@/lib/launch";
 import { playerSignupStatus, SIGNUP_FULL_MESSAGE } from "@/lib/signup-access";
 import { sendPendingCoachAlert } from "@/lib/notify";
 import { adminAccess, mergePublicMetadata, type Viewer } from "@/lib/viewer";
@@ -263,87 +256,19 @@ export async function submitCoachApplication(
     return { ok: false, error: "Your account needs an email address.", fieldErrors: {} };
   }
 
-  const fullName = text(formData.get("fullName"));
-  const phone = text(formData.get("phone"));
-  const teamName = text(formData.get("teamName"));
-  const organization = text(formData.get("organization"));
-  const agesCoached = text(formData.get("agesCoached"));
-  const yearsRaw = text(formData.get("yearsExperience"));
-  const state = text(formData.get("state"));
-  const county = text(formData.get("county"));
-  const websiteUrl = text(formData.get("websiteUrl"));
-  const leagueUrl = text(formData.get("leagueUrl"));
-  const socialUrl = text(formData.get("socialUrl"));
-  const rosterUrl = text(formData.get("rosterUrl"));
-  const callRequested = formData.get("callRequested") === "on";
-  const proofs = [
-    ["website", websiteUrl],
-    ["league", leagueUrl],
-    ["social", socialUrl],
-    ["roster", rosterUrl],
-  ] as const;
-  const provided = proofs.filter(([, url]) => url.length > 0);
-  const useNote = text(formData.get("useNote"));
-  const refName = text(formData.get("refName"));
-  const refRole = text(formData.get("refRole"));
-  const refTeam = text(formData.get("refTeam"));
-  const refContact = text(formData.get("refContact"));
-
-  const fieldErrors: FieldErrors = {};
-  if (fullName.length < 2) fieldErrors.fullName = "Enter your full name.";
-  if (phone.length < 7) fieldErrors.phone = "Enter a phone number. It stays off player pages.";
-  if (teamName.length < 2) fieldErrors.teamName = "Enter your team name.";
-  if (!(ORGANIZATIONS as readonly string[]).includes(organization)) {
-    fieldErrors.organization = "Choose an organization.";
-  }
-  if (!(AGE_GROUPS as readonly string[]).includes(agesCoached)) {
-    fieldErrors.agesCoached = "Choose an age group.";
-  }
-  let yearsExperience: number | null = null;
-  if (yearsRaw) {
-    const years = Number(yearsRaw);
-    if (!Number.isInteger(years) || years < 0 || years > 60) {
-      fieldErrors.yearsExperience = "Enter years as a whole number, or leave it blank.";
-    } else {
-      yearsExperience = years;
-    }
-  }
-  if (!isUsState(state)) {
-    fieldErrors.state = "Choose a state.";
-  } else if (!isLaunchState(state)) {
-    fieldErrors.state = launchStateMessage();
-  } else {
-    const countyProblem = locationError(state, county);
-    if (countyProblem) fieldErrors.county = countyProblem;
-  }
-  for (const [, url] of provided) {
-    const urlError = httpUrlError(url);
-    if (urlError) {
-      fieldErrors.proof = urlError;
-      break;
-    }
-  }
-  if (!provided.length && !callRequested) {
-    fieldErrors.proof = "Add one link, or request a short call with our staff.";
-  }
-  const proofKind = provided[0]?.[0] ?? (callRequested ? "call" : null);
-  const verifyUrl = provided[0]?.[1] || null;
-  if (useNote.length < 8) fieldErrors.useNote = "Tell us briefly how you will use the pool.";
-  if (refName.length < 2) fieldErrors.refName = "Enter a reference name.";
-  if (!(REFERENCE_ROLES as readonly string[]).includes(refRole)) {
-    fieldErrors.refRole = "Choose a reference role.";
-  }
-  if (refTeam.length < 2) fieldErrors.refTeam = "Enter their team or organization.";
-  if (refContact.length < 5) fieldErrors.refContact = "Enter an email or phone for the reference.";
-  const eligible = formData.get("eligibility") === "on";
-  const safetyRules = formData.get("safetyRules") === "on";
-  if (!eligible) {
-    fieldErrors.eligibility = "Confirm you have no disqualifying criminal record or sanctions.";
-  }
-  if (!safetyRules) {
-    fieldErrors.safetyRules = "Agree to the safety rules in the Coach Code of Conduct.";
-  }
-  if (Object.keys(fieldErrors).length) return { ok: false, fieldErrors };
+  const parsed = parseCoachApplication(formData);
+  if (Object.keys(parsed.fieldErrors).length) return { ok: false, fieldErrors: parsed.fieldErrors };
+  const {
+    values,
+    phone,
+    organization,
+    yearsExperience,
+    useNote,
+    proofKind,
+    verifyUrl,
+    callRequested,
+    reference,
+  } = parsed;
 
   const now = new Date();
   try {
@@ -356,13 +281,13 @@ export async function submitCoachApplication(
       });
       await tx.insert(coaches).values({
         userId: viewer.userId,
-        fullName,
-        teamName,
+        fullName: values.fullName,
+        teamName: values.teamName,
         organization,
-        agesCoached,
+        agesCoached: values.agesCoached,
         yearsExperience,
-        state,
-        county,
+        state: values.state,
+        county: values.county,
         verifyUrl,
         proofKind,
         callRequested,
@@ -374,13 +299,15 @@ export async function submitCoachApplication(
         safetyRulesAgreedAt: now,
         checklistConduct: true,
       });
-      await tx.insert(coachReferences).values({
-        coachId: viewer.userId,
-        name: refName,
-        role: refRole,
-        teamOrg: refTeam,
-        contact: refContact,
-      });
+      if (reference) {
+        await tx.insert(coachReferences).values({
+          coachId: viewer.userId,
+          name: reference.name,
+          role: reference.role,
+          teamOrg: reference.teamOrg,
+          contact: reference.contact,
+        });
+      }
     });
   } catch {
     const [existing] = await db
@@ -402,10 +329,10 @@ export async function submitCoachApplication(
   }
   try {
     await sendPendingCoachAlert({
-      fullName,
-      teamName,
-      organization,
-      state,
+      fullName: values.fullName,
+      teamName: values.teamName,
+      organization: organization || "Not given",
+      state: values.state,
     });
   } catch (error) {
     console.error("Could not send pending coach alert", error instanceof Error ? error.name : "");
@@ -435,8 +362,8 @@ export async function updateCoachTeamCard(
   const yearsRaw = text(formData.get("yearsExperience"));
   const fieldErrors: FieldErrors = {};
   if (teamName.length < 2 || teamName.length > 80) fieldErrors.teamName = "Enter your team name.";
-  if (!(ORGANIZATIONS as readonly string[]).includes(organization)) {
-    fieldErrors.organization = "Choose an organization.";
+  if (organization && !(ORGANIZATIONS as readonly string[]).includes(organization)) {
+    fieldErrors.organization = "Choose an organization, or leave it blank.";
   }
   const uniqueAges = BASEBALL_AGES.filter((age) => ages.includes(age));
   if (uniqueAges.length === 0) fieldErrors.ages = "Select at least one age group.";

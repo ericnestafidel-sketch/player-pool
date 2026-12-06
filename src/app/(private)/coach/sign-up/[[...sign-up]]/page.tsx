@@ -22,10 +22,11 @@ function ApprovalRequirements() {
           At least one proof: a team website, league listing, social page, tournament roster, or a
           short call with our staff.
         </li>
-        <li>Your name, team, and organization.</li>
+        <li>Your name and team. Organization is optional.</li>
         <li>
-          At least one reference: another coach, a director, or a parent from a current or recent
-          team. We keep it on file and only contact them if something doesn&apos;t add up.
+          A reference is optional (another coach, a director, or a parent from a current or recent
+          team). Staff may ask for one before approval. We keep it on file and only contact them if
+          needed.
         </li>
         <li>
           <span>

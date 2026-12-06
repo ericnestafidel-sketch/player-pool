@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { CoachSetupChecklist } from "@/components/coach-setup-checklist";
 import { coaches } from "@/db/schema";
 import { getDb } from "@/db";
+import { displayGiven } from "@/lib/coach-profile";
 import { getRequestViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = {
@@ -43,7 +44,7 @@ async function Pending() {
       .where(eq(coaches.userId, viewer.userId))
       .limit(1);
     if (row) {
-      team = `${row.teamName} · ${row.organization}`;
+      team = `${row.teamName} · ${displayGiven(row.organization)}`;
       reason = row.statusReason ?? row.infoRequestNote ?? "";
     }
   }
