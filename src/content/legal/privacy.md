@@ -61,10 +61,10 @@ We do not rely on the child for this consent. This notice is intended to follow 
 Profile fields and messages are automatically checked so they can't contain an email address, phone number, or other contact details, and the profile form asks you not to include the player's name, jersey number, school, or town.
 
 ### From Coaches (you give us this)
-- Full name, email, and phone number
-- Team name, organization, age group coached, years of experience, and county and state
-- At least one proof that you coach the team (a website, league listing, social page, tournament roster, or a request for a short call with our staff) and how you plan to use Player Pool
-- At least one reference (name, role, team or organization, and email or phone). **We may contact your references.**
+- Full name, email, and phone number if you give one
+- Team name, age group coached, and county and state, plus organization and years of experience if you give them
+- At least one proof that you coach the team (a website, league listing, social page, tournament roster, or a request for a short call with our staff), and how you plan to use Player Pool if you give that
+- An optional reference (name and an email or phone, plus role or team if you give them). Staff may ask for a reference before approval. **We may contact your references.**
 - Your agreement to the Coach Code of Conduct and your answers to our safety questions, with the date
 - Messages you send, private notes you write about players (visible only to you), and searches you save
 
@@ -116,7 +116,7 @@ We don't use player information for anything else, and we don't use it to train 
 | Coach's private notes and saved searches | Only that Coach (and Player Pool when needed for safety or legal reasons). |
 | Profile view log | The Parent (as a list of which Coach teams viewed the profile) and Player Pool. |
 
-**What "approved" means:** Player Pool reviews each Coach request by hand (one proof of coaching, organization, and at least one reference) before granting access. **Approval is not a background check or an identity guarantee.** See our Terms of Use and Coach Code of Conduct.
+**What "approved" means:** Player Pool reviews each Coach request by hand, including the proof of coaching they send. Staff may ask for a reference before granting access. **Approval is not a background check or an identity guarantee.** See our Terms of Use and Coach Code of Conduct.
 
 ### Coach Needs Board
 

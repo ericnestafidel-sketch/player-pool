@@ -41,7 +41,7 @@ Player Pool **is not** a team, league, club, recruiter, agent, or tournament org
 
 ## 4. Coach approval: what it means
 
-Our experienced baseball staff reviews every Coach request. We look at at least one proof that you coach the team (a website, league listing, social page, tournament roster, or a short call with our staff) and check at least one reference before approving access. The Coach also signs a self-attestation in the Coach Code of Conduct.
+Our experienced baseball staff reviews every Coach request by hand. We look at at least one proof that you coach the team (a website, league listing, social page, tournament roster, or a short call with our staff). A reference is optional, and staff may ask for one before approving access. The Coach also signs a self-attestation in the Coach Code of Conduct.
 
 **Player Pool does not run a criminal background check, identity verification, or SafeSport (or equivalent) training check.** We review the materials the Coach submits and may call a reference. We do not independently verify a Coach's criminal history, and approval is not a safety certification, an identity guarantee, or an endorsement of any Coach or team. We can't verify everything a Coach tells us, and we can't monitor what happens off the site.
 

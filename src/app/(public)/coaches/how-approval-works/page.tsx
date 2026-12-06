@@ -29,7 +29,10 @@ export default function HowApprovalWorksPage() {
           At least one of: a team website, a league listing, a team social page, a tournament roster,
           or a short call with our staff
         </li>
-        <li>One required reference (another coach, a director, or a parent from a current or recent team)</li>
+        <li>
+          A reference is optional (another coach, a director, or a parent from a current or recent
+          team). Staff may ask for one before approval
+        </li>
         <li>
           Agreement to the <Link href="/conduct">Coach Code of Conduct</Link> and the{" "}
           <Link href="/terms">Terms of Use</Link>, including the safety rules

@@ -14,6 +14,7 @@ import { coachReferences, coaches, contactRequests, profileViews, reports, users
 import { DAILY_CONTACT_CAP } from "@/lib/message-text";
 import { countContactRequests } from "@/lib/threads";
 import { getDb } from "@/db";
+import { displayGiven } from "@/lib/coach-profile";
 import { formatLocation } from "@/lib/location";
 import { clerkSaysAdmin, getRequestViewer } from "@/lib/viewer";
 
@@ -302,7 +303,7 @@ async function Queue({ searchParams }: { searchParams: Promise<{ tab?: string; n
                 {coach.fullName} <span className={`status-badge ${badge}`}>{coach.status}</span>
               </h3>
               <p className="meta">
-                {coach.teamName} · {coach.organization} · {coach.agesCoached}
+                {coach.teamName} · {displayGiven(coach.organization)} · {coach.agesCoached}
                 {coach.yearsExperience != null ? ` · ${coach.yearsExperience} years` : ""}
               </p>
               <p className="meta">
@@ -315,8 +316,7 @@ async function Queue({ searchParams }: { searchParams: Promise<{ tab?: string; n
                 </p>
               ) : null}
               <p className="meta">
-                {coach.email}
-                {coach.phone ? ` · ${coach.phone}` : ""}
+                {coach.email} · {displayGiven(coach.phone)}
               </p>
               <p className="meta">
                 Proof:{" "}
@@ -335,13 +335,18 @@ async function Queue({ searchParams }: { searchParams: Promise<{ tab?: string; n
                 </p>
               ) : null}
               <p className="meta">
-                <b>Why:</b> {coach.useNote}
+                <b>Why:</b> {displayGiven(coach.useNote)}
               </p>
-              {refs.map((ref) => (
-                <p className="meta" key={`${ref.name}-${ref.contact}`}>
-                  Reference: {ref.name} · {ref.role} · {ref.teamOrg} · {ref.contact} (on file)
-                </p>
-              ))}
+              {refs.length === 0 ? (
+                <p className="meta">Reference: Not given</p>
+              ) : (
+                refs.map((ref) => (
+                  <p className="meta" key={`${ref.name}-${ref.contact}`}>
+                    Reference: {ref.name} · {displayGiven(ref.role)} · {displayGiven(ref.teamOrg)} ·{" "}
+                    {ref.contact} (on file)
+                  </p>
+                ))
+              )}
               {coach.status === "pending" ? (
                 <>
                   <ul className="checklist">

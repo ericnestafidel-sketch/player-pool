@@ -31,8 +31,9 @@ export function CoachProfileForm({
       <label htmlFor="teamName">Team name</label>
       <input id="teamName" name="teamName" required defaultValue={teamName} maxLength={80} />
       <FieldError message={state.fieldErrors.teamName} />
-      <label htmlFor="organization">Organization</label>
-      <select id="organization" name="organization" required defaultValue={organization}>
+      <label htmlFor="organization">Organization (optional)</label>
+      <select id="organization" name="organization" defaultValue={organization}>
+        <option value="">Select…</option>
         {ORGANIZATIONS.map((option) => (
           <option key={option}>{option}</option>
         ))}

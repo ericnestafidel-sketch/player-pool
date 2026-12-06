@@ -82,3 +82,9 @@ export function yearsLabel(years: number | null): string | null {
   if (years === 1) return "1 year coaching";
   return `${years} years coaching`;
 }
+
+/** Empty optional fields on admin and public cards. */
+export function displayGiven(value: string | null | undefined): string {
+  const text = value?.trim() ?? "";
+  return text || "Not given";
+}

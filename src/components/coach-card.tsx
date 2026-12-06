@@ -1,4 +1,4 @@
-import { ageTags, yearsLabel, type PublicCoach } from "@/lib/coach-profile";
+import { ageTags, displayGiven, yearsLabel, type PublicCoach } from "@/lib/coach-profile";
 
 /** Parent-facing team card. Do not add email, phone, address, or account fields. */
 export function CoachCard({ coach }: { coach: PublicCoach }) {
@@ -13,7 +13,7 @@ export function CoachCard({ coach }: { coach: PublicCoach }) {
           Founding Coach{coach.foundingNumber ? ` #${coach.foundingNumber}` : ""}
         </span>
       ) : null}
-      <p className="meta">{coach.organization}</p>
+      <p className="meta">{displayGiven(coach.organization)}</p>
       {ages.length ? (
         <div className="tags">
           {ages.map((age) => (

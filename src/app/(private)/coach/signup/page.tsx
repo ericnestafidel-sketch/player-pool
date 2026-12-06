@@ -30,7 +30,10 @@ function Requirements() {
           At least one of: a team website, USSSA or other league listing, team social page, tournament
           roster link, or a request for a short call with our staff
         </li>
-        <li>At least one reference (another coach, director, or parent from your current or recent team)</li>
+        <li>
+          A reference is optional. Staff may ask for one before approval (another coach, director, or
+          parent from your current or recent team)
+        </li>
         <li>
           Agreement to the <Link href="/conduct">Coach Code of Conduct</Link> and Terms
         </li>
@@ -65,8 +68,9 @@ async function CoachSignup() {
         <h1>Coaches: request access</h1>
         <CoachSetupChecklist step={1} />
         <p className="lead">
-          Player Pool is free for coaches. Create a coach account, then send one proof of coaching and
-          one reference. You cannot see players while the request is pending.
+          Player Pool is free for coaches. Create a coach account, then send one proof of coaching.
+          Every coach is reviewed and approved by hand. Staff may ask for a reference. You cannot see
+          players while the request is pending.
         </p>
         <Requirements />
         <Link className="btn gold" href="/coach/sign-up">
@@ -107,8 +111,9 @@ async function CoachSignup() {
       <h1>Finish coach application</h1>
       <CoachSetupChecklist step={2} />
       <p className="lead">
-        You already chose a coach account. Fill in the details, a reference, and the conduct boxes,
-        then submit. Review is usually within 24–48 hours. The Coach Needs Board unlocks after approval.
+        You already chose a coach account. Fill in the details and the conduct boxes, then submit. A
+        reference is optional; staff may ask for one before approval. Review is usually within 24–48
+        hours. The Coach Needs Board unlocks after approval.
       </p>
       <CoachSignupForm />
     </main>
