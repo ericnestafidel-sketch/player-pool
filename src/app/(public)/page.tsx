@@ -167,6 +167,10 @@ export default async function HomePage() {
             ? "Player sign-ups are full for now, check back soon."
             : `The first ${LAUNCH_FREE_SEASON_SPOTS} players in Indiana, Illinois, and Ohio get their first season, Spring 2027, free through May 31, 2027. ${spotsLeft} of ${LAUNCH_FREE_SEASON_SPOTS} spots are left. No payment is required. Coaches use Player Pool free after approval.`}
         </p>
+        <p className="note" style={{ textAlign: "center", maxWidth: 560, margin: "0 auto 20px" }}>
+          Player Pool memberships do not auto-renew. You pay once for the season or period you
+          choose and are never charged again unless you choose to.
+        </p>
         <p style={{ textAlign: "center" }}>
           <PlayerSignupCallToAction href={withRedirect("/sign-up", "/parent/player/new")} status={signupStatus}>
             List my player
