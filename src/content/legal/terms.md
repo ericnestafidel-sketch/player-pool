@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Last updated November 28, 2026**
+**Last updated December 7, 2026**
 
 **Effective November 20, 2026**
 
@@ -107,7 +107,7 @@ Coaches use Player Pool free.
 - **What you get:** your player's profile is shown to approved Coaches through the last day of that free season, May 31, 2027.
 - **Seasons:** Spring 2027 is November 1, 2026 through May 31, 2027. Summer is June 1 through August 31. Fall is September 1 through October 31.
 - **Paid plans are not offered yet.** If we offer paid listings later, the prices and terms will be posted on the site, and you will be asked to agree to them before anyone is charged.
-- **No automatic renewal.** We never charge you unless you agree to a paid listing. When the free season ends, the profile is hidden from Coaches until a later listing option is available and you choose it. Nothing else happens.
+- **No automatic renewal.** We never charge you unless you agree to a paid listing. When the free season ends, the profile is hidden from Coaches until a later listing option is available and you choose it. Nothing else happens. If paid listings are offered later, they also will not auto-renew: you pay once for the season or period you choose and are never charged again unless you choose another listing.
 - **Payments**, if and when paid listings are offered, will be processed by Stripe under Stripe's terms. We never see or store your card number.
 - **Taxes** will be added if the law requires it and shown before you pay.
 

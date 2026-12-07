@@ -67,6 +67,10 @@ export default async function PricingPage() {
           </article>
         </div>
         <p className="pricing-foot">
+          Player Pool memberships do not auto-renew. You pay once for the season or period you
+          choose and are never charged again unless you choose to.
+        </p>
+        <p className="pricing-foot">
           <Link href="/coaches">Coaches use Player Pool free after approval.</Link>
         </p>
       </section>
