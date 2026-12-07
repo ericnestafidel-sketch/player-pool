@@ -79,6 +79,10 @@ export function CheckoutForm({
         <b>You are paying for:</b> {summary}
       </p>
       <p className="meta">
+        Player Pool memberships do not auto-renew. You pay once for the season or period you
+        choose and are never charged again unless you choose to.
+      </p>
+      <p className="meta">
         {allowPromo ? (
           <>
             The first {LAUNCH_FREE_SEASON_SPOTS} players get their first season free with code {PROMO_CODE},

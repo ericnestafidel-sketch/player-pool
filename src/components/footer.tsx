@@ -10,8 +10,8 @@ export function SiteFooter() {
       <p>
         <Link href="/coaches">Coaches</Link>
         <Link href="/pricing">Pricing</Link>
-        <a href="https://hoosier-diamond-directory.vercel.app" target="_blank" rel="noopener">
-          Hoosier Diamond Directory
+        <a href="https://hoosier-diamond-directory.vercel.app/tournaments.html" target="_blank" rel="noopener">
+          Find 2027 Indiana tournaments
         </a>
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>

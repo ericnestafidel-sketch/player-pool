@@ -33,6 +33,10 @@ async function Checkout() {
         Paid listings are not available right now. During the first 100 player launch, your first
         season is free when you add a player. No checkout is needed.
       </p>
+      <p className="meta">
+        Player Pool memberships do not auto-renew. You pay once for the season or period you
+        choose and are never charged again unless you choose to.
+      </p>
     </main>
   );
 }
