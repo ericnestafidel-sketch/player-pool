@@ -19,7 +19,7 @@ export default function CoachThreadPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; blocked?: string }>;
 }) {
   return (
     <Suspense fallback={<main className="form-wrap">Loading…</main>}>
@@ -33,7 +33,7 @@ async function Thread({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; blocked?: string }>;
 }) {
   await connection();
   const viewer = await getRequestViewer();
@@ -68,14 +68,18 @@ async function Thread({
         ))}
       </div>
       {thread.blocked ? (
-        <p className="meta">This thread is blocked. Unblock it before you reply.</p>
+        <p className="meta">
+          {thread.parentBlocked
+            ? "This parent blocked you. Only the parent can lift this block."
+            : "You blocked this thread. Unblock it before you reply."}
+        </p>
       ) : thread.paused ? (
         <p className="meta">This profile is paused, so you cannot send another message.</p>
       ) : (
         <ThreadReplyForm requestId={thread.id} action={replyAsCoach} />
       )}
       <div className="coach-actions">
-        {thread.blocked ? (
+        {thread.parentBlocked ? null : thread.coachBlocked ? (
           <form action={unblockThisThread}>
             <input type="hidden" name="requestId" value={thread.id} />
             <button className="btn btn-outline btn-sm" type="submit">
@@ -107,6 +111,9 @@ async function Thread({
         </form>
       </div>
       {query.error === "1" ? <p className="field-error">Write a short reason before reporting.</p> : null}
+      {query.blocked === "1" ? (
+        <p className="field-error">This parent blocked you. Only the parent can lift this block.</p>
+      ) : null}
     </main>
   );
 }

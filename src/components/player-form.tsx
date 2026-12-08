@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { HeardAboutSelect } from "@/components/heard-about-select";
 import { useActionState, useState, type Dispatch, type SetStateAction } from "react";
 import { savePlayer, type PlayerFormState } from "@/app/(private)/parent/player/actions";
 import {
@@ -22,6 +23,7 @@ type PlayerFormFieldsProps = {
   draft: PlayerDraft;
   label?: string;
   needsAgreement?: boolean;
+  askHeardAbout?: boolean;
   state: PlayerFormState;
   action: (formData: FormData) => void;
   pending: boolean;
@@ -33,12 +35,14 @@ export function PlayerForm({
   draft,
   label,
   needsAgreement = false,
+  askHeardAbout = false,
 }: {
   sports: SportConfig[];
   weekends: string[];
   draft: PlayerDraft;
   label?: string;
   needsAgreement?: boolean;
+  askHeardAbout?: boolean;
 }) {
   const [state, action, pending] = useActionState(savePlayer, initialState);
   const values = state.draft ?? draft;
@@ -50,6 +54,7 @@ export function PlayerForm({
       draft={values}
       label={label}
       needsAgreement={needsAgreement}
+      askHeardAbout={askHeardAbout}
       state={state}
       action={action}
       pending={pending}
@@ -63,6 +68,7 @@ function PlayerFormFields({
   draft,
   label,
   needsAgreement = false,
+  askHeardAbout = false,
   state,
   action,
   pending,
@@ -454,6 +460,7 @@ function PlayerFormFields({
           <FieldError id="guardian-error" message={state.fieldErrors.guardian} />
         </>
       ) : null}
+      {askHeardAbout ? <HeardAboutSelect /> : null}
       <button className="btn gold save" type="submit" disabled={pending}>
         {pending ? "Saving…" : draft.playerId ? "Save profile" : "Create profile"}
       </button>

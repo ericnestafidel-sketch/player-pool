@@ -23,6 +23,7 @@ import {
   filtersFromUnknown,
   filtersToQuery,
   highlightIsFresh,
+  notePrivacyError,
   readStatsData,
   type HighlightEntry,
   type PlayerDraft,
@@ -117,6 +118,25 @@ export async function saveParentPlayer(
   const db = getDb();
   if (!db) return { ok: false, error: "Database is not configured yet." };
   if (playerId && !isPlayerId(playerId)) return { ok: false, error: "That profile is not available." };
+  if (input.note) {
+    // M5: the stricter note check runs only when the note is new or changed,
+    // so notes saved before this change are grandfathered.
+    let previousNote: string | null = null;
+    if (playerId) {
+      const [existing] = await db
+        .select({ note: players.note })
+        .from(players)
+        .where(and(eq(players.id, playerId), eq(players.parentId, parentId), isNull(players.deletedAt)))
+        .limit(1);
+      previousNote = existing?.note ?? null;
+    }
+    if (input.note !== previousNote) {
+      const noteProblem = notePrivacyError(input.note, "The note");
+      if (noteProblem) {
+        return { ok: false, error: `${noteProblem} Contact stays in Player Pool messages.` };
+      }
+    }
+  }
   try {
     const id = await db.transaction(async (tx) => {
       const savedId = playerId
@@ -645,7 +665,7 @@ async function loadViewers(playerIds: string[]): Promise<Map<string, ProfileView
       : await db
           .select({ parentId: blocks.parentId, coachId: blocks.coachId })
           .from(blocks)
-          .where(inArray(blocks.parentId, parentIds));
+          .where(and(inArray(blocks.parentId, parentIds), eq(blocks.blockedByParent, true)));
   const blockedKeys = new Set(blockRows.map((row) => `${row.parentId}:${row.coachId}`));
   for (const row of rows) {
     const byCoach = grouped.get(row.playerId) ?? new Map<string, ProfileViewer>();

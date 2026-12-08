@@ -710,3 +710,61 @@ export function assertNoContactFields(value: unknown): void {
   };
   walk(value);
 }
+
+const URL_RE = /\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:com|net|org|io|me|co|app|us)\b/i;
+const HANDLE_RE = /(?:^|[\s(])@[A-Za-z0-9._]{2,}/;
+const SOCIAL_RE =
+  /\b(?:instagram|insta|snapchat|snap|tiktok|tik tok|facebook|twitter|whatsapp|telegram|discord|imessage)\b|\b(?:ig|fb|sc)\s*[:@]/i;
+const NUMBER_WORDS =
+  "zero|oh|o|one|two|three|four|five|six|seven|eight|nine";
+const SPELLED_PHONE_RE = new RegExp(
+  `\\b(?:${NUMBER_WORDS})\\b(?:[\\s,.-]+\\b(?:${NUMBER_WORDS})\\b){6,}`,
+  "i",
+);
+const RELATION_NAME_RE =
+  /\b(?:[Mm]y|[Oo]ur)\s+(?:son|daughter|kid|child|boy|girl|player)\s+(?:is\s+|named\s+)?[A-Z][a-z]+\b/;
+const NAMED_RE = /\b(?:name is|named|called|goes by)\s+[A-Z][a-z]+\b/i;
+const NAME_PAIR_RE = /\b([A-Z][a-z]+)\s+([A-Z][a-z]+)\b/g;
+
+/** Capitalized word pairs that are baseball or place terms, not names. */
+const NOT_NAME_WORDS = new Set(
+  [
+    "player", "pool", "travel", "baseball", "softball", "team", "teams", "league", "little",
+    "high", "school", "middle", "club", "select", "all", "star", "stars", "perfect", "game",
+    "games", "world", "series", "state", "county", "indy", "ball", "summer", "spring", "fall",
+    "winter", "new", "north", "south", "east", "west", "central", "elite", "prospects",
+    "tournament", "tournaments", "showcase", "showcases", "triple", "crown", "premier",
+    "indiana", "illinois", "ohio", "kentucky", "michigan", "hoosier", "hoosiers", "diamond",
+    "directory", "coach", "pitcher", "catcher", "infield", "outfield", "slugger", "slugfest",
+    "nationals", "regional", "regionals", "championship", "championships", "classic", "cup",
+    "open", "invite", "youth", "usa", "american", "national", "great", "lakes", "mad", "bumblebee",
+  ],
+);
+
+/**
+ * M5: stricter checks for the parent's short note for coaches. Catches social
+ * handles, social-app mentions, URLs, spelled-out phone numbers, and likely
+ * names. Only call this when a note is created or changed, so existing notes
+ * are grandfathered.
+ */
+export function notePrivacyError(value: string, label = "The note"): string | null {
+  const base = privateTextError(value, label);
+  if (base) return base;
+  if (URL_RE.test(value) || HANDLE_RE.test(value) || SOCIAL_RE.test(value)) {
+    return `${label} cannot include links, social media handles, or social media names.`;
+  }
+  if (SPELLED_PHONE_RE.test(value)) {
+    return `${label} cannot include a phone number.`;
+  }
+  if (RELATION_NAME_RE.test(value) || NAMED_RE.test(value)) {
+    return `${label} cannot include a person's name.`;
+  }
+  for (const match of value.matchAll(NAME_PAIR_RE)) {
+    const first = match[1].toLowerCase();
+    const second = match[2].toLowerCase();
+    if (!NOT_NAME_WORDS.has(first) && !NOT_NAME_WORDS.has(second)) {
+      return `${label} cannot include a person's name.`;
+    }
+  }
+  return null;
+}

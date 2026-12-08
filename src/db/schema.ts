@@ -58,6 +58,10 @@ export const parents = pgTable("parents", {
   /** Set when the parent first confirms they are 18+ and the player's guardian. */
   termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
   termsVersion: text("terms_version"),
+  /** Allowlisted link source, for example "pg" from /pg. Null when none. */
+  signupSource: text("signup_source"),
+  /** Optional "How did you hear about us?" answer. */
+  heardAbout: text("heard_about"),
 });
 
 export const coaches = pgTable(
@@ -286,10 +290,26 @@ export const blocks = pgTable(
     coachId: text("coach_id")
       .notNull()
       .references(() => coaches.userId, { onDelete: "cascade" }),
+    /** The parent blocked this coach. Only that parent can lift it. */
+    blockedByParent: boolean("blocked_by_parent").notNull().default(false),
+    /** The coach blocked this thread. Only that coach can lift it. */
+    blockedByCoach: boolean("blocked_by_coach").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.parentId, table.coachId] })],
 );
+
+/**
+ * Fixed-window counters for abuse limits: the public contact form (per IP and
+ * global) and notification emails (per thread and per recipient per day).
+ * Keys are opaque (hashed IPs or user ids). Old windows are deleted as new
+ * ones are written.
+ */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull().default(0),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull().defaultNow(),
+});
 
 /**
  * A parent report inserts here and sets coaches.status to suspended in the same

@@ -71,11 +71,11 @@ export async function blockThisThread(formData: FormData) {
 export async function unblockThisThread(formData: FormData) {
   const coachId = await approvedCoachId();
   const requestId = text(formData.get("requestId")).trim();
-  await unblockParentThread(coachId, requestId);
+  const result = await unblockParentThread(coachId, requestId);
   revalidatePath("/coach/messages");
   revalidatePath(`/coach/messages/${requestId}`);
   revalidatePath("/parent/inbox");
-  redirect(`/coach/messages/${requestId}`);
+  redirect(result.ok ? `/coach/messages/${requestId}` : `/coach/messages/${requestId}?blocked=1`);
 }
 
 export async function reportThisThread(formData: FormData) {

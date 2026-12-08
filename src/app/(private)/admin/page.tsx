@@ -10,13 +10,14 @@ import { askForInfo, moderatePost, reviewReport, reviewThreadReport, toggleFound
 import { listOpenBoardReports } from "@/lib/board";
 import { listOpenThreadReports } from "@/lib/threads";
 import { ensureAdminRecord } from "@/lib/accounts";
-import { coachReferences, coaches, contactRequests, profileViews, reports, users } from "@/db/schema";
+import { coachReferences, coaches, contactRequests, parents, profileViews, reports, users } from "@/db/schema";
 import { DAILY_CONTACT_CAP } from "@/lib/message-text";
 import { countContactRequests } from "@/lib/threads";
 import { getDb } from "@/db";
 import { displayGiven } from "@/lib/coach-profile";
 import { formatLocation } from "@/lib/location";
 import { clerkSaysAdmin, getRequestViewer } from "@/lib/viewer";
+import { heardAboutLabel, signupSourceLabel } from "@/lib/signup-source";
 
 export const metadata: Metadata = {
   title: "Coach approvals",
@@ -454,6 +455,51 @@ async function Queue({ searchParams }: { searchParams: Promise<{ tab?: string; n
           );
         })}
       </div>
+      <SignupSources />
     </main>
+  );
+}
+
+/** Counts only, grouped by source. No names or emails. */
+async function SignupSources() {
+  const db = getDb();
+  if (!db) return null;
+  let sourceRows: { source: string | null; total: number }[] = [];
+  let heardRows: { heard: string | null; total: number }[] = [];
+  try {
+    [sourceRows, heardRows] = await Promise.all([
+      db
+        .select({ source: parents.signupSource, total: sql<number>`count(*)::int` })
+        .from(parents)
+        .groupBy(parents.signupSource),
+      db
+        .select({ heard: parents.heardAbout, total: sql<number>`count(*)::int` })
+        .from(parents)
+        .groupBy(parents.heardAbout),
+    ]);
+  } catch (error) {
+    console.error("Could not load signup sources", error instanceof Error ? error.name : "");
+    return null;
+  }
+  return (
+    <div className="reports">
+      <h3>Parent sign-up sources</h3>
+      <p className="meta">Link source (for example the Perfect Game QR code at /pg):</p>
+      <ul className="meta">
+        {sourceRows.map((row) => (
+          <li key={row.source ?? "none"}>
+            {signupSourceLabel(row.source)}: {row.total}
+          </li>
+        ))}
+      </ul>
+      <p className="meta">“How did you hear about us?” answers:</p>
+      <ul className="meta">
+        {heardRows.map((row) => (
+          <li key={row.heard ?? "none"}>
+            {heardAboutLabel(row.heard)}: {row.total}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

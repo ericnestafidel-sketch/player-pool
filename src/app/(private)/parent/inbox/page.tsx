@@ -45,7 +45,7 @@ async function Inbox() {
             <article className="contact-card" key={thread.id}>
               <p className="meta">
                 {thread.playerLabel} · {formatViewedDate(thread.createdAt)}
-                {thread.blocked ? " · Blocked" : ""}
+                {thread.parentBlocked ? " · Blocked" : ""}
               </p>
               <CoachCard coach={thread.coach} />
               <p>{thread.preview}</p>

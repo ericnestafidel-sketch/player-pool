@@ -57,7 +57,7 @@ async function NewPlayer() {
   const db = getDb();
   const [parent] = db
     ? await db
-        .select({ termsAcceptedAt: parents.termsAcceptedAt })
+        .select({ termsAcceptedAt: parents.termsAcceptedAt, heardAbout: parents.heardAbout })
         .from(parents)
         .where(eq(parents.userId, viewer.userId))
         .limit(1)
@@ -85,6 +85,7 @@ async function NewPlayer() {
         weekends={upcomingWeekends(WEEKENDS_SHOWN, new Date())}
         draft={emptyDraft(sport.slug)}
         needsAgreement={!parent?.termsAcceptedAt}
+        askHeardAbout={!parent?.heardAbout}
       />
     </main>
   );

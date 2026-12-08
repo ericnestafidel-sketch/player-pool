@@ -8,6 +8,9 @@ import { PlayerSignupUnavailable } from "@/components/player-signup-gate";
 import { playerSignupStatus } from "@/lib/signup-access";
 import { safeRedirectPath, withRedirect } from "@/lib/redirects";
 import { parentPostAuthPath } from "@/lib/parent-nudge";
+import { cookies } from "next/headers";
+import { HeardAboutCookieForm } from "@/components/heard-about-cookie-form";
+import { HEARD_ABOUT_COOKIE, normalizeHeardAbout } from "@/lib/signup-source";
 import { clerkConfigured, getRequestViewer, homeFor, usesParentArea } from "@/lib/viewer";
 
 export const metadata: Metadata = {
@@ -80,6 +83,7 @@ async function ParentSignUp({
       <p className="meta">
         Coaches do not use this form. <Link href="/coach/signup">Request coach access</Link>.
       </p>
+      <HeardAboutCookieForm saved={normalizeHeardAbout((await cookies()).get(HEARD_ABOUT_COOKIE)?.value)} />
       <SignUp
         routing="path"
         path="/sign-up"

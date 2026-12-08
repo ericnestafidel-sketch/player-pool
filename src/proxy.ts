@@ -1,6 +1,11 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { canEditPlayer, canReadPlayer, isPlayerId } from "@/lib/player-access";
+import {
+  normalizeSignupSource,
+  SIGNUP_SOURCE_COOKIE,
+  SOURCE_COOKIE_MAX_AGE,
+} from "@/lib/signup-source";
 import { clerkConfigured, clerkSaysAdmin, resolveViewer, type Viewer } from "@/lib/viewer";
 
 const isCoachSearch = createRouteMatcher(["/coach/search(.*)"]);
@@ -172,16 +177,31 @@ const withClerk = clerkMiddleware(async (auth, request) => {
  * Next.js 16 proxy (the file previously called middleware).
  * Player routes fail closed: an approved coach, or the parent who owns the profile.
  */
+/** Remember an allowlisted ?ref= source (for example ?ref=pg) in a first-party cookie through sign-up. */
+function rememberSignupSource<T>(response: T, request: NextRequest): T {
+  if (!(response instanceof NextResponse)) return response;
+  const source = normalizeSignupSource(request.nextUrl.searchParams.get("ref"));
+  if (!source) return response;
+  response.cookies.set(SIGNUP_SOURCE_COOKIE, source, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: SOURCE_COOKIE_MAX_AGE,
+  });
+  return response;
+}
+
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const path = request.nextUrl.pathname.replace(/\/+$/, "") || "/";
   if (path === "/api/stripe/webhook" || path === "/api/cron/season-expire") {
-    return stamp(NextResponse.next(), request);
+    return rememberSignupSource(stamp(NextResponse.next(), request), request);
   }
   if (path === "/code-of-conduct") {
-    return redirectTo(request, "/conduct");
+    return rememberSignupSource(redirectTo(request, "/conduct"), request);
   }
   if (!clerkConfigured()) {
-    if (isPublic(request)) return stamp(NextResponse.next(), request);
+    if (isPublic(request)) return rememberSignupSource(stamp(NextResponse.next(), request), request);
     const locked =
       isCoachSearch(request) ||
       isCoachMessages(request) ||
@@ -191,11 +211,11 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
       isAdmin(request) ||
       isCoachArea(request) ||
       isBoard(request);
-    if (locked) return redirectTo(request, "/sign-in");
-    return stamp(NextResponse.next(), request);
+    if (locked) return rememberSignupSource(redirectTo(request, "/sign-in"), request);
+    return rememberSignupSource(stamp(NextResponse.next(), request), request);
   }
   const response = await withClerk(request, event);
-  return response;
+  return rememberSignupSource(response, request);
 }
 
 export const config = {

@@ -62,13 +62,15 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
       ) : (
         <p className="meta">
           {thread.blocked
-            ? "This coach is blocked. Unblock them if you want to reply."
+            ? thread.parentBlocked
+              ? "You blocked this coach. Unblock them if you want to reply."
+              : "This coach blocked this thread, so you cannot reply."
             : "This coach is suspended and cannot reply."}
         </p>
       )}
       <ParentCoachActions
         coachId={thread.coachId}
-        blocked={thread.blocked}
+        blocked={thread.parentBlocked}
         returnTo={`/parent/inbox/${thread.id}`}
       />
     </main>

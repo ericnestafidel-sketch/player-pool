@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { parents } from "@/db/schema";
 import { getDb } from "@/db";
 import { LEGAL_VERSION } from "@/lib/legal";
@@ -12,6 +12,7 @@ import { listSports } from "@/lib/sport";
 import { playerSignupStatus, SIGNUP_FULL_MESSAGE } from "@/lib/signup-access";
 import { requireParentActor } from "@/lib/parent-actor";
 import { getRequestViewer } from "@/lib/viewer";
+import { normalizeHeardAbout } from "@/lib/signup-source";
 
 export type PlayerFormState = {
   ok?: boolean;
@@ -81,8 +82,30 @@ export async function savePlayer(
       return submittedState(formData, sports, existingId, { guardian: agreement }, agreement);
     }
   }
+  if (!existingId) {
+    // Optional "How did you hear about us?" Only fills an empty answer.
+    const heardAbout = normalizeHeardAbout(formData.get("heardAbout"));
+    const db = getDb();
+    if (heardAbout && db) {
+      try {
+        await db
+          .update(parents)
+          .set({ heardAbout })
+          .where(and(eq(parents.userId, id), isNull(parents.heardAbout)));
+      } catch (error) {
+        console.error("Could not save how-heard answer", error instanceof Error ? error.name : "");
+      }
+    }
+  }
   const result = await saveParentPlayer(id, parsed.value, existingId || undefined);
-  if (!result.ok) return submittedState(formData, sports, existingId, {}, result.error);
+  if (!result.ok)
+    return submittedState(
+      formData,
+      sports,
+      existingId,
+      result.error.startsWith("The note") ? { note: result.error } : {},
+      result.error,
+    );
   refreshPlayer(result.id);
   if (!existingId) redirect(`/parent/player/${result.id}`);
   return { ok: true, fieldErrors: {} };
