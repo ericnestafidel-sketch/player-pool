@@ -14,7 +14,7 @@ export const metadata: Metadata = publicMetadata({
 export default function ContactPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sent?: string; error?: string }>;
+  searchParams: Promise<{ sent?: string; error?: string; limited?: string }>;
 }) {
   return (
     <Suspense fallback={<main className="form-wrap">Loading…</main>}>
@@ -26,7 +26,7 @@ export default function ContactPage({
 async function Contact({
   searchParams,
 }: {
-  searchParams: Promise<{ sent?: string; error?: string }>;
+  searchParams: Promise<{ sent?: string; error?: string; limited?: string }>;
 }) {
   await connection();
   const params = await searchParams;
@@ -41,7 +41,16 @@ async function Contact({
       {params.error === "1" ? (
         <p className="field-error">We could not deliver that note yet. A mailbox is not connected.</p>
       ) : null}
+      {params.limited === "1" ? (
+        <p className="field-error">
+          Too many notes were sent recently. Please try again later, or email us directly.
+        </p>
+      ) : null}
       <form action={sendContact} className="section-card">
+        <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: "1px", height: "1px", overflow: "hidden" }}>
+          <label htmlFor="website">Leave this field empty</label>
+          <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+        </div>
         <label htmlFor="name">Name</label>
         <input id="name" name="name" required maxLength={80} />
         <label htmlFor="email">Your email</label>

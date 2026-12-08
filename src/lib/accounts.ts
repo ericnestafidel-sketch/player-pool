@@ -1,4 +1,5 @@
 import { currentUser } from "@clerk/nextjs/server";
+import { cookies } from "next/headers";
 import { eq, sql } from "drizzle-orm";
 import { coachReferences, coaches, parents, users } from "@/db/schema";
 import { LEGAL_VERSION } from "@/lib/legal";
@@ -9,9 +10,31 @@ import { planAdminClaim } from "@/lib/admin-record";
 import { playerSignupStatus, SIGNUP_FULL_MESSAGE } from "@/lib/signup-access";
 import { sendPendingCoachAlert } from "@/lib/notify";
 import { adminAccess, mergePublicMetadata, type Viewer } from "@/lib/viewer";
+import {
+  HEARD_ABOUT_COOKIE,
+  normalizeHeardAbout,
+  normalizeSignupSource,
+  SIGNUP_SOURCE_COOKIE,
+} from "@/lib/signup-source";
 
 function text(value: FormDataEntryValue | null): string {
   return typeof value === "string" ? value.trim() : "";
+}
+
+/** Source and "how did you hear" answers saved in first-party cookies before sign-up. */
+async function readSignupAttributionCookies(): Promise<{
+  signupSource: string | null;
+  heardAbout: string | null;
+}> {
+  try {
+    const store = await cookies();
+    return {
+      signupSource: normalizeSignupSource(store.get(SIGNUP_SOURCE_COOKIE)?.value),
+      heardAbout: normalizeHeardAbout(store.get(HEARD_ABOUT_COOKIE)?.value),
+    };
+  } catch {
+    return { signupSource: null, heardAbout: null };
+  }
 }
 
 export async function claimParent(viewer: Viewer): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -32,6 +55,7 @@ export async function claimParent(viewer: Viewer): Promise<{ ok: true } | { ok: 
   const displayName =
     [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ").trim() || "Parent";
   const phone = clerkUser.primaryPhoneNumber?.phoneNumber ?? null;
+  const attribution = await readSignupAttributionCookies();
   try {
     await db.transaction(async (tx) => {
       await tx.insert(users).values({
@@ -43,6 +67,8 @@ export async function claimParent(viewer: Viewer): Promise<{ ok: true } | { ok: 
       await tx.insert(parents).values({
         userId: viewer.userId,
         displayName,
+        signupSource: attribution.signupSource,
+        heardAbout: attribution.heardAbout,
       });
     });
   } catch {

@@ -15,7 +15,8 @@ import {
 } from "@/lib/board-rules";
 import { toPublicCoach, type PublicCoach } from "@/lib/coach-profile";
 import { MATCHING_NEED_SUBJECT } from "@/lib/message-text";
-import { sendNotification } from "@/lib/notify";
+import { sendThrottledNotification } from "@/lib/notify";
+import { NOTIFY_BOARD_WINDOW_MS } from "@/lib/rate-limit";
 import { isPlayerId } from "@/lib/player-access";
 import type { Viewer } from "@/lib/viewer";
 
@@ -341,7 +342,15 @@ async function notifyMatchingParents(post: {
       .insert(needAlerts)
       .values({ parentId: match.parentId, postId: post.id })
       .onConflictDoNothing();
-    if (match.email) await sendNotification(match.email, "/board", MATCHING_NEED_SUBJECT);
+    if (match.email)
+      await sendThrottledNotification({
+        to: match.email,
+        recipientId: match.parentId,
+        linkPath: "/board",
+        scope: "board",
+        scopeWindowMs: NOTIFY_BOARD_WINDOW_MS,
+        subject: MATCHING_NEED_SUBJECT,
+      });
   }
 }
 

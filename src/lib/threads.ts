@@ -14,7 +14,8 @@ import { getDb } from "@/db";
 import { setCoachStatus } from "@/lib/accounts";
 import { toPublicCoach, type PublicCoach } from "@/lib/coach-profile";
 import { DAILY_CONTACT_CAP, messageError } from "@/lib/message-text";
-import { sendNotification } from "@/lib/notify";
+import { sendThrottledNotification } from "@/lib/notify";
+import { NOTIFY_THREAD_WINDOW_MS } from "@/lib/rate-limit";
 import { canReadPlayer, isPlayerId } from "@/lib/player-access";
 import { assertNoContactFields, isSaturdayDate, weekendInRange } from "@/lib/player-rules";
 import { formatPlayerLabel } from "@/lib/safety";
@@ -35,6 +36,8 @@ export type ParentThreadSummary = {
   coachId: string;
   coach: PublicCoach;
   blocked: boolean;
+  /** The parent blocked this coach. Only the parent can lift it. */
+  parentBlocked: boolean;
 };
 
 export type ParentThread = ParentThreadSummary & {
@@ -50,6 +53,10 @@ export type CoachThreadSummary = {
   createdAt: Date;
   paused: boolean;
   blocked: boolean;
+  /** The parent blocked this coach. The coach cannot lift this block. */
+  parentBlocked: boolean;
+  /** This coach blocked the thread. Only this coach can lift it. */
+  coachBlocked: boolean;
 };
 
 export type CoachThread = CoachThreadSummary & {
@@ -149,7 +156,14 @@ export async function startContact(
     );
     if ("error" in created) return { ok: false, error: created.error };
     const parentEmail = await emailFor(created.parentId);
-    if (parentEmail) await sendNotification(parentEmail, `/parent/inbox/${created.requestId}`);
+    if (parentEmail)
+      await sendThrottledNotification({
+        to: parentEmail,
+        recipientId: created.parentId,
+        linkPath: `/parent/inbox/${created.requestId}`,
+        scope: `thread:${created.requestId}`,
+        scopeWindowMs: NOTIFY_THREAD_WINDOW_MS,
+      });
     return { ok: true, requestId: created.requestId };
   } catch {
     return { ok: false, error: "Could not send the message." };
@@ -205,7 +219,14 @@ export async function startParentContact(
         body: message,
       });
       const coachEmail = await emailFor(coachId);
-      if (coachEmail) await sendNotification(coachEmail, `/coach/messages/${existing.id}`);
+      if (coachEmail)
+        await sendThrottledNotification({
+          to: coachEmail,
+          recipientId: coachId,
+          linkPath: `/coach/messages/${existing.id}`,
+          scope: `thread:${existing.id}`,
+          scopeWindowMs: NOTIFY_THREAD_WINDOW_MS,
+        });
       return { ok: true, requestId: existing.id };
     }
     const [request] = await db
@@ -219,7 +240,14 @@ export async function startParentContact(
       .returning({ id: contactRequests.id });
     if (!request) return { ok: false, error: "Could not send the message." };
     const coachEmail = await emailFor(coachId);
-    if (coachEmail) await sendNotification(coachEmail, `/coach/messages/${request.id}`);
+    if (coachEmail)
+      await sendThrottledNotification({
+        to: coachEmail,
+        recipientId: coachId,
+        linkPath: `/coach/messages/${request.id}`,
+        scope: `thread:${request.id}`,
+        scopeWindowMs: NOTIFY_THREAD_WINDOW_MS,
+      });
     return { ok: true, requestId: request.id };
   } catch {
     return { ok: false, error: "Could not send the message." };
@@ -250,7 +278,14 @@ export async function replyToRequest(
       body: message,
     });
     const coachEmail = await emailFor(request.coachId);
-    if (coachEmail) await sendNotification(coachEmail, `/coach/messages/${requestId}`);
+    if (coachEmail)
+      await sendThrottledNotification({
+        to: coachEmail,
+        recipientId: request.coachId,
+        linkPath: `/coach/messages/${requestId}`,
+        scope: `thread:${requestId}`,
+        scopeWindowMs: NOTIFY_THREAD_WINDOW_MS,
+      });
     return { ok: true, requestId };
   }
   if (viewer.role === "coach" && viewer.userId === request.coachId) {
@@ -266,7 +301,14 @@ export async function replyToRequest(
       body: message,
     });
     const parentEmail = await emailFor(request.parentId);
-    if (parentEmail) await sendNotification(parentEmail, `/parent/inbox/${requestId}`);
+    if (parentEmail)
+      await sendThrottledNotification({
+        to: parentEmail,
+        recipientId: request.parentId,
+        linkPath: `/parent/inbox/${requestId}`,
+        scope: `thread:${requestId}`,
+        scopeWindowMs: NOTIFY_THREAD_WINDOW_MS,
+      });
     return { ok: true, requestId };
   }
   return { ok: false, error: "That message is not available." };
@@ -299,7 +341,8 @@ export async function listParentThreads(parentId: string): Promise<ParentThreadS
     preview: previews.get(row.id) ?? row.message,
     createdAt: row.createdAt,
     coachId: row.coachId,
-    blocked: blocked.has(row.coachId),
+    blocked: Boolean(blocked.get(row.coachId)?.parent || blocked.get(row.coachId)?.coach),
+    parentBlocked: blocked.get(row.coachId)?.parent ?? false,
     coach: publicCoach(row),
   }));
   assertNoContactFields(threads);
@@ -319,6 +362,7 @@ export async function loadParentThread(parentId: string, requestId: string): Pro
     weekend: request.weekend,
     coachId: request.coachId,
     blocked: request.blocked,
+    parentBlocked: request.parentBlocked,
     coachApproved: request.coachStatus === "approved",
     coach: request.coach,
     messages,
@@ -337,7 +381,8 @@ export async function listCoachThreads(coachId: string): Promise<CoachThreadSumm
       createdAt: contactRequests.createdAt,
       publicNumber: players.publicNumber,
       paused: players.paused,
-      blockedParentId: blocks.parentId,
+      blockedByParent: blocks.blockedByParent,
+      blockedByCoach: blocks.blockedByCoach,
     })
     .from(contactRequests)
     .innerJoin(players, eq(players.id, contactRequests.playerId))
@@ -354,7 +399,9 @@ export async function listCoachThreads(coachId: string): Promise<CoachThreadSumm
     preview: previews.get(row.id) ?? row.message,
     createdAt: row.createdAt,
     paused: row.paused,
-    blocked: Boolean(row.blockedParentId),
+    blocked: Boolean(row.blockedByParent || row.blockedByCoach),
+    parentBlocked: Boolean(row.blockedByParent),
+    coachBlocked: Boolean(row.blockedByCoach),
   }));
   assertNoContactFields(threads);
   return threads;
@@ -389,6 +436,8 @@ export async function loadCoachThread(coachId: string, requestId: string): Promi
     createdAt: request.createdAt,
     paused: request.paused,
     blocked: request.blocked,
+    parentBlocked: request.parentBlocked,
+    coachBlocked: request.coachBlocked,
     weekend: request.weekend,
     messages,
   };
@@ -406,10 +455,11 @@ export async function blockParentThread(
   if (!request || request.coachId !== coachId || request.deletedAt) {
     return { ok: false, error: "That message is not available." };
   }
-  await db.insert(blocks).values({ parentId: request.parentId, coachId }).onConflictDoNothing();
+  await setBlockFlag(db, request.parentId, coachId, "coach");
   return { ok: true };
 }
 
+/** A coach can lift only a block the coach set. A parent's block stays until the parent lifts it. */
 export async function unblockParentThread(
   coachId: string,
   requestId: string,
@@ -420,7 +470,10 @@ export async function unblockParentThread(
   if (!request || request.coachId !== coachId) {
     return { ok: false, error: "That message is not available." };
   }
-  await db.delete(blocks).where(and(eq(blocks.parentId, request.parentId), eq(blocks.coachId, coachId)));
+  if (request.parentBlocked) {
+    return { ok: false, error: "Only the parent can lift this block." };
+  }
+  await clearBlockFlag(db, request.parentId, coachId, "coach");
   return { ok: true };
 }
 
@@ -505,10 +558,7 @@ export async function resolveThreadReport(input: {
       .set({ paused: true, updatedAt: new Date() })
       .where(eq(players.id, report.playerId));
     if (input.decision === "suspend") {
-      await tx
-        .insert(blocks)
-        .values({ parentId: report.parentId, coachId: report.coachId })
-        .onConflictDoNothing();
+      await setBlockFlag(tx, report.parentId, report.coachId, "parent");
     }
     await tx.update(threadReports).set({ status: "reviewed" }).where(eq(threadReports.id, report.id));
   });
@@ -524,17 +574,18 @@ export async function blockCoach(
   if (!(await parentMetCoach(parentId, coachId))) {
     return { ok: false, error: "That coach is not available." };
   }
-  await db.insert(blocks).values({ parentId, coachId }).onConflictDoNothing();
+  await setBlockFlag(db, parentId, coachId, "parent");
   return { ok: true };
 }
 
+/** A parent lifts only the parent's own block. A block the coach set on the thread stays. */
 export async function unblockCoach(
   parentId: string,
   coachId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const db = getDb();
   if (!db) return { ok: false, error: "Database is not configured yet." };
-  await db.delete(blocks).where(and(eq(blocks.parentId, parentId), eq(blocks.coachId, coachId)));
+  await clearBlockFlag(db, parentId, coachId, "parent");
   return { ok: true };
 }
 
@@ -642,6 +693,8 @@ type RequestRecord = {
   paused: boolean;
   deletedAt: Date | null;
   blocked: boolean;
+  parentBlocked: boolean;
+  coachBlocked: boolean;
   coachStatus: "pending" | "approved" | "denied" | "suspended";
   coach: PublicCoach;
 };
@@ -671,7 +724,11 @@ async function loadRequest(requestId: string): Promise<RequestRecord | null> {
     .limit(1);
   if (!row) return null;
   const [blocked] = await db
-    .select({ parentId: blocks.parentId })
+    .select({
+      parentId: blocks.parentId,
+      blockedByParent: blocks.blockedByParent,
+      blockedByCoach: blocks.blockedByCoach,
+    })
     .from(blocks)
     .where(and(eq(blocks.parentId, row.parentId), eq(blocks.coachId, row.coachId)))
     .limit(1);
@@ -687,7 +744,9 @@ async function loadRequest(requestId: string): Promise<RequestRecord | null> {
     publicNumber: row.publicNumber,
     paused: row.paused,
     deletedAt: row.deletedAt,
-    blocked: Boolean(blocked),
+    blocked: Boolean(blocked && (blocked.blockedByParent || blocked.blockedByCoach)),
+    parentBlocked: Boolean(blocked?.blockedByParent),
+    coachBlocked: Boolean(blocked?.blockedByCoach),
     coachStatus: row.status,
     coach: publicCoach(row),
   };
@@ -741,14 +800,66 @@ async function latestPreviews(requestIds: string[]): Promise<Map<string, string>
   return previews;
 }
 
-async function blockedSet(parentId: string): Promise<Set<string>> {
+async function blockedSet(parentId: string): Promise<Map<string, { parent: boolean; coach: boolean }>> {
   const db = getDb();
-  if (!db) return new Set();
+  if (!db) return new Map();
   const rows = await db
-    .select({ coachId: blocks.coachId })
+    .select({
+      coachId: blocks.coachId,
+      blockedByParent: blocks.blockedByParent,
+      blockedByCoach: blocks.blockedByCoach,
+    })
     .from(blocks)
     .where(eq(blocks.parentId, parentId));
-  return new Set(rows.map((row) => row.coachId));
+  return new Map(
+    rows.map((row) => [
+      row.coachId,
+      { parent: row.blockedByParent, coach: row.blockedByCoach },
+    ]),
+  );
+}
+
+type BlockWriter = Pick<NonNullable<ReturnType<typeof getDb>>, "insert" | "update" | "delete">;
+
+/** Set one side's block flag. An existing block from the other side is kept. */
+async function setBlockFlag(
+  db: BlockWriter,
+  parentId: string,
+  coachId: string,
+  side: "parent" | "coach",
+): Promise<void> {
+  const flag = side === "parent" ? { blockedByParent: true } : { blockedByCoach: true };
+  await db
+    .insert(blocks)
+    .values({ parentId, coachId, ...flag })
+    .onConflictDoUpdate({
+      target: [blocks.parentId, blocks.coachId],
+      set: flag,
+    });
+}
+
+/** Clear one side's block flag. The row is removed once neither side blocks. */
+async function clearBlockFlag(
+  db: BlockWriter,
+  parentId: string,
+  coachId: string,
+  side: "parent" | "coach",
+): Promise<void> {
+  const flag = side === "parent" ? { blockedByParent: false } : { blockedByCoach: false };
+  await db
+    .update(blocks)
+    .set(flag)
+    .where(and(eq(blocks.parentId, parentId), eq(blocks.coachId, coachId)));
+  await db
+    .delete(blocks)
+    .where(
+      and(
+        eq(blocks.parentId, parentId),
+        eq(blocks.coachId, coachId),
+        eq(blocks.blockedByParent, false),
+        eq(blocks.blockedByCoach, false),
+      ),
+    );
 }
 
 async function parentMetCoach(parentId: string, coachId: string): Promise<boolean> {

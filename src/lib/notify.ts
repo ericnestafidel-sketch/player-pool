@@ -1,6 +1,10 @@
 import { absoluteUrl, fallbackOrigin, siteOrigin } from "@/lib/launch";
 import { supportEmail } from "@/lib/legal";
 import { notificationCopy } from "@/lib/message-text";
+import {
+  consumeRateLimits,
+  NOTIFY_PER_RECIPIENT_DAILY,
+} from "@/lib/rate-limit";
 
 /**
  * Email is a pointer back to the site. It never includes the message body,
@@ -98,4 +102,35 @@ export async function sendPendingCoachAlert(coach: PendingCoachAlert): Promise<v
   } catch (error) {
     console.error("Player Pool pending-coach alert failed", error instanceof Error ? error.name : "");
   }
+}
+
+/**
+ * M3: send a notification email only when the per-thread/per-post window and the
+ * per-recipient daily cap allow it. Suppressed emails are not queued; the
+ * in-app inbox and board still show everything.
+ */
+export async function sendThrottledNotification(input: {
+  to: string;
+  recipientId: string;
+  linkPath: string;
+  /** One email per scope per window. Examples: "thread:<id>", "board". */
+  scope: string;
+  scopeWindowMs: number;
+  subject?: string;
+}): Promise<boolean> {
+  const allowed = await consumeRateLimits([
+    {
+      key: `notify:scope:${input.recipientId}:${input.scope}`,
+      limit: 1,
+      windowMs: input.scopeWindowMs,
+    },
+    {
+      key: `notify:day:${input.recipientId}`,
+      limit: NOTIFY_PER_RECIPIENT_DAILY,
+      windowMs: 24 * 60 * 60 * 1000,
+    },
+  ]);
+  if (!allowed) return false;
+  await sendNotification(input.to, input.linkPath, input.subject);
+  return true;
 }

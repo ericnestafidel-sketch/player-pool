@@ -78,6 +78,20 @@
       "when": 1794502000000,
       "tag": "0010_need_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796700000000,
+      "tag": "0011_block_owner_and_rate_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796744933595,
+      "tag": "0012_parent_signup_source",
+      "breakpoints": true
     }
   ]
 }
