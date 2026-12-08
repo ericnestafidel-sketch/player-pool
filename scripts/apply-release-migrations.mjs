@@ -1,0 +1,109 @@
+/**
+ * Apply release migrations 0011 and 0012 safely during the production Vercel build.
+ *
+ * Why not `drizzle-kit migrate`: drizzle only looks at the newest row in
+ * drizzle.__drizzle_migrations. We cannot read the production database from
+ * outside Vercel, so we do not know whether that journal exists or is complete.
+ * If it were missing, drizzle-kit would re-run 0000 onward and fail on existing
+ * tables. This script never touches 0000-0010. Every statement is guarded
+ * (IF NOT EXISTS, or a check that the column did not exist before), so running it
+ * again is harmless. It then records 0011 and 0012 in drizzle's journal so a later
+ * `drizzle-kit migrate` will not re-apply them.
+ *
+ * Any error exits non-zero, which fails the build and keeps the old deploy live.
+ */
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { Pool } from "@neondatabase/serverless";
+
+const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+if (!url) {
+  console.error("[migrate] No DATABASE_URL_UNPOOLED or DATABASE_URL is set. Failing the build.");
+  process.exit(1);
+}
+console.log(`[migrate] Using ${process.env.DATABASE_URL_UNPOOLED ? "DATABASE_URL_UNPOOLED" : "DATABASE_URL"}.`);
+
+const journal = JSON.parse(readFileSync("drizzle/meta/_journal.json", "utf8"));
+function journalEntry(tag) {
+  const entry = journal.entries.find((item) => item.tag === tag);
+  if (!entry) throw new Error(`Journal entry ${tag} not found`);
+  const sqlText = readFileSync(`drizzle/${tag}.sql`, "utf8");
+  return { when: entry.when, hash: createHash("sha256").update(sqlText).digest("hex") };
+}
+
+const pool = new Pool({ connectionString: url });
+const client = await pool.connect();
+
+async function columnExists(table, column) {
+  const result = await client.query(
+    `select 1 from information_schema.columns
+     where table_schema = 'public' and table_name = $1 and column_name = $2`,
+    [table, column],
+  );
+  return result.rowCount > 0;
+}
+
+async function recordJournal(tag) {
+  const { when, hash } = journalEntry(tag);
+  await client.query(`create schema if not exists drizzle`);
+  await client.query(`create table if not exists drizzle.__drizzle_migrations (
+    id serial primary key, hash text not null, created_at bigint)`);
+  const existing = await client.query(
+    `select 1 from drizzle.__drizzle_migrations where created_at = $1`,
+    [when],
+  );
+  if (existing.rowCount === 0) {
+    await client.query(
+      `insert into drizzle.__drizzle_migrations ("hash", "created_at") values ($1, $2)`,
+      [hash, when],
+    );
+    console.log(`[migrate] Recorded ${tag} in drizzle.__drizzle_migrations.`);
+  } else {
+    console.log(`[migrate] ${tag} was already recorded in drizzle.__drizzle_migrations.`);
+  }
+}
+
+try {
+  await client.query("begin");
+  // Serialize concurrent builds.
+  await client.query("select pg_advisory_xact_lock(52052)");
+
+  // 0011: rate_limits table and block owner flags.
+  await client.query(`create table if not exists "rate_limits" (
+    "key" text primary key not null,
+    "count" integer default 0 not null,
+    "window_start" timestamp with time zone default now() not null)`);
+
+  const hadParentFlag = await columnExists("blocks", "blocked_by_parent");
+  const hadCoachFlag = await columnExists("blocks", "blocked_by_coach");
+  await client.query(
+    `alter table "blocks" add column if not exists "blocked_by_parent" boolean default false not null`,
+  );
+  await client.query(
+    `alter table "blocks" add column if not exists "blocked_by_coach" boolean default false not null`,
+  );
+  if (!hadParentFlag && !hadCoachFlag) {
+    // Same backfill as 0011: blocks that existed before the flags are parent-set.
+    const result = await client.query(`update "blocks" set "blocked_by_parent" = true`);
+    console.log(`[migrate] 0011: marked ${result.rowCount} existing block(s) as set by the parent.`);
+  } else {
+    console.log("[migrate] 0011: block owner columns already exist; backfill skipped.");
+  }
+
+  // 0012: parent signup source columns.
+  await client.query(`alter table "parents" add column if not exists "signup_source" text`);
+  await client.query(`alter table "parents" add column if not exists "heard_about" text`);
+
+  await recordJournal("0011_block_owner_and_rate_limits");
+  await recordJournal("0012_parent_signup_source");
+
+  await client.query("commit");
+  console.log("[migrate] Release migrations 0011 and 0012 are applied.");
+} catch (error) {
+  await client.query("rollback").catch(() => {});
+  console.error("[migrate] Migration failed:", error instanceof Error ? error.message : "unknown error");
+  process.exitCode = 1;
+} finally {
+  client.release();
+  await pool.end();
+}
