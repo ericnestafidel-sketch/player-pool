@@ -84,6 +84,10 @@ export const coaches = pgTable(
     callRequested: boolean("call_requested").notNull().default(false),
     foundingCoach: boolean("founding_coach").notNull().default(false),
     foundingNumber: integer("founding_number"),
+    /** Email this coach when a new player is added within about 25 miles. On by default. */
+    newPlayerAlerts: boolean("new_player_alerts").notNull().default(true),
+    /** Random token for the one-click unsubscribe link in those emails. Never shown to anyone else. */
+    alertToken: uuid("alert_token").notNull().defaultRandom(),
     useNote: text("use_note").notNull(),
     status: coachStatus("status").notNull().default("pending"),
     statusReason: text("status_reason"),
@@ -105,6 +109,7 @@ export const coaches = pgTable(
   (table) => [
     index("coaches_status_idx").on(table.status),
     uniqueIndex("coaches_founding_number_unique").on(table.foundingNumber),
+    uniqueIndex("coaches_alert_token_unique").on(table.alertToken),
   ],
 );
 

@@ -2,10 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { and, eq, isNull } from "drizzle-orm";
 import { parents } from "@/db/schema";
 import { getDb } from "@/db";
 import { LEGAL_VERSION } from "@/lib/legal";
+import { notifyCoachesOfNewPlayer } from "@/lib/new-player-alert";
 import { draftFromFormData, parsePlayerForm, type PlayerDraft } from "@/lib/player-rules";
 import { saveParentPlayer, setPlayerPaused, softDeletePlayer } from "@/lib/player-store";
 import { listSports } from "@/lib/sport";
@@ -107,6 +109,13 @@ export async function savePlayer(
       result.error,
     );
   refreshPlayer(result.id);
+  if (!existingId) {
+    // Email nearby coaches after the response, only for a newly added profile. It never fails the save.
+    const newPlayerId = result.id;
+    after(async () => {
+      await notifyCoachesOfNewPlayer(newPlayerId);
+    });
+  }
   if (!existingId) redirect(`/parent/player/${result.id}`);
   return { ok: true, fieldErrors: {} };
 }
