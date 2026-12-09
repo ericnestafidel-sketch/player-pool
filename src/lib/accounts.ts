@@ -8,6 +8,7 @@ import { BASEBALL_AGES, ORGANIZATIONS } from "@/lib/coach-options";
 import { parseCoachApplication } from "@/lib/coach-application";
 import { planAdminClaim } from "@/lib/admin-record";
 import { playerSignupStatus, SIGNUP_FULL_MESSAGE } from "@/lib/signup-access";
+import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
 import { sendCoachWelcomeOnce } from "@/lib/coach-welcome";
 import { sendPendingCoachAlert } from "@/lib/notify";
 import { adminAccess, mergePublicMetadata, type Viewer } from "@/lib/viewer";
@@ -455,7 +456,7 @@ export async function setCoachStatus(input: {
         .select({ total: sql<number>`count(*)::int` })
         .from(coaches)
         .where(eq(coaches.foundingCoach, true));
-      if ((countRow?.total ?? 0) < 20) {
+      if ((countRow?.total ?? 0) < FOUNDING_COACH_LIMIT) {
         const [maxRow] = await tx
           .select({ max: sql<number>`coalesce(max(${coaches.foundingNumber}), 0)::int` })
           .from(coaches);
@@ -513,8 +514,8 @@ export async function setFoundingCoach(
       .select({ total: sql<number>`count(*)::int` })
       .from(coaches)
       .where(eq(coaches.foundingCoach, true));
-    if ((countRow?.total ?? 0) >= 20) {
-      return { ok: false, error: "The 20 founding coach spots are filled." };
+    if ((countRow?.total ?? 0) >= FOUNDING_COACH_LIMIT) {
+      return { ok: false, error: "The " + FOUNDING_COACH_LIMIT + " founding coach spots are filled." };
     }
     if (coach.foundingNumber != null) {
       await tx.update(coaches).set({ foundingCoach: true }).where(eq(coaches.userId, coachId));

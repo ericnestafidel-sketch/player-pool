@@ -31,6 +31,11 @@ test("the welcome email covers the site, the Needs Board, launch phase, and near
   assert.match(text, /The Player Pool team$/);
 });
 
+test("the welcome email mentions the Founding Coach badge only for founding coaches", () => {
+  assert.match(coachWelcomeCopy({ ...input, founding: true }).text, /As one of our first 30 coaches, you have a Founding Coach badge\./);
+  assert.doesNotMatch(coachWelcomeCopy(input).text, /Founding Coach/);
+});
+
 test("the welcome email has no Eric, no counts, and no affiliation claims", () => {
   const { text } = coachWelcomeCopy(input);
   assert.doesNotMatch(text, /Eric|O'Hair/i);

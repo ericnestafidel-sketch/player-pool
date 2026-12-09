@@ -106,6 +106,13 @@
       "when": 1796837443091,
       "tag": "0014_coach_welcome_email",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796837769661,
+      "tag": "0015_founding_coach_30",
+      "breakpoints": true
     }
   ]
 }
