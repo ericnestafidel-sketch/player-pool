@@ -114,6 +114,19 @@ export function boardSchedule(input: {
   return { errors, closesOn, playersNeeded: players };
 }
 
+/**
+ * Non-blocking warning. The close date is the last day the Need is listed, and it defaults to the day
+ * before the event start, so a close date before the start is allowed. It does mean the Need leaves the
+ * board before the event begins, which is easy to do by mistake, so we point it out.
+ */
+export function boardCloseWarning(startsOn: string, closesOn: string): string | null {
+  const start = startsOn.trim();
+  const close = closesOn.trim();
+  if (!isIsoDate(start) || !isIsoDate(close)) return null;
+  if (close >= start) return null;
+  return `Heads up: the close date (${formatNeedDay(close)}) is before the event starts (${formatNeedDay(start)}), so this need will leave the board before the event begins. That is allowed. If you want it listed until the event, pick a close date on or after the start date.`;
+}
+
 function shortDate(iso: string): { month: string; day: number; year: number } {
   const [year, month, day] = iso.split("-").map(Number);
   const label = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(
