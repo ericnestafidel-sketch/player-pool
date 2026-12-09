@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { coaches, users } from "@/db/schema";
 import { getDb } from "@/db";
+import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
 import { NEARBY_MILES } from "@/lib/county-distance";
 import { absoluteUrl, siteOrigin } from "@/lib/launch";
 import { sendCoachEmail, unsubscribePath } from "@/lib/new-player-alert";
@@ -24,6 +25,8 @@ export function coachWelcomeCopy(input: {
   contactLink: string;
   settingsLink: string;
   unsubscribeUrl: string;
+  /** True when this coach holds a Founding Coach badge. */
+  founding?: boolean;
 }): { subject: string; text: string } {
   const text = [
     welcomeGreeting(input.fullName),
@@ -32,6 +35,9 @@ export function coachWelcomeCopy(input: {
     "",
     "Player Pool is a pool of travel baseball players from Indiana, Illinois, and Ohio. Their parents listed them because they are looking for a team or for sub weekends. You can search by age, position, skill level, and area, and reach families through Player Pool's message relay, so nobody's email or phone number is shared.",
     "",
+    ...(input.founding
+      ? ["As one of our first " + FOUNDING_COACH_LIMIT + " coaches, you have a Founding Coach badge.", ""]
+      : []),
     "Search players:",
     input.searchLink,
     "",
@@ -66,7 +72,7 @@ export async function sendCoachWelcomeOnce(coachId: string): Promise<boolean> {
       .update(coaches)
       .set({ welcomeEmailedAt: new Date() })
       .where(and(eq(coaches.userId, coachId), eq(coaches.status, "approved"), isNull(coaches.welcomeEmailedAt)))
-      .returning({ fullName: coaches.fullName, token: coaches.alertToken });
+      .returning({ fullName: coaches.fullName, token: coaches.alertToken, founding: coaches.foundingCoach });
     if (!claimed) return false;
     const [user] = await db.select({ email: users.email }).from(users).where(eq(users.id, coachId)).limit(1);
     const origin = siteOrigin();
@@ -84,6 +90,7 @@ export async function sendCoachWelcomeOnce(coachId: string): Promise<boolean> {
         contactLink,
         settingsLink,
         unsubscribeUrl,
+        founding: claimed.founding,
       });
       sent = await sendCoachEmail(user.email, copy, unsubscribeUrl);
     }

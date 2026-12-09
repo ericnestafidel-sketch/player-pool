@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AdminNav } from "@/components/admin-nav";
 import { askForInfo, moderatePost, reviewReport, reviewThreadReport, toggleFoundingCoach, updateCoachStatus } from "./actions";
+import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
 import { listOpenBoardReports } from "@/lib/board";
 import { listOpenThreadReports } from "@/lib/threads";
 import { ensureAdminRecord } from "@/lib/accounts";
@@ -169,7 +170,7 @@ async function Queue({ searchParams }: { searchParams: Promise<{ tab?: string; n
     <main className="admin">
       <AdminNav />
       {params.notice === "founding-full" ? (
-        <p className="field-error">The 20 founding coach spots are filled.</p>
+        <p className="field-error">The {FOUNDING_COACH_LIMIT} founding coach spots are filled.</p>
       ) : null}
       <h1>Coach approvals</h1>
       <p className="meta">
