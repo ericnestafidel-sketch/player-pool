@@ -6,7 +6,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AdminNav } from "@/components/admin-nav";
-import { askForInfo, moderatePost, resendWelcomeEmail, sendWelcomeEmailsNow, reviewReport, reviewThreadReport, toggleFoundingCoach, updateCoachStatus } from "./actions";
+import { askForInfo, moderatePost, resendWelcomeEmail, sendParentWelcomeEmailsNow, sendWelcomeEmailsNow, reviewReport, reviewThreadReport, toggleFoundingCoach, updateCoachStatus } from "./actions";
 import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
 import { listOpenBoardReports } from "@/lib/board";
 import { listOpenThreadReports } from "@/lib/threads";
@@ -41,6 +41,7 @@ type AdminParams = {
   emailConfigured?: string;
   db?: string;
   outcome?: string;
+  eligible?: string;
 };
 
 function countParam(value: string | undefined): number {
@@ -56,6 +57,20 @@ const RESEND_MESSAGES: Record<string, string> = {
   skipped: "Not sent: this coach is not approved.",
   no_db: "Not sent: the database is not configured.",
 };
+
+function ParentWelcomeNotice({ params }: { params: AdminParams }) {
+  if (params.welcome !== "parent-run") return null;
+  return (
+    <p className="meta">
+      Parent welcome catch-up: tried {countParam(params.attempted)}, sent {countParam(params.sent)}, failed{" "}
+      {countParam(params.failed)}
+      {countParam(params.notConfigured) > 0 ? " (" + countParam(params.notConfigured) + " because email is not configured)" : ""}.
+      Parents with a player: {countParam(params.eligible)}. Already welcomed: {countParam(params.welcomed)}. Not yet
+      welcomed: {countParam(params.notWelcomed)}. Email configured: {params.emailConfigured === "yes" ? "yes" : "no"}.
+      {params.db === "no" ? " Database is not configured." : ""}
+    </p>
+  );
+}
 
 /** Result of the admin welcome buttons. Counts only, parsed as numbers. */
 function WelcomeNotice({ params }: { params: AdminParams }) {
@@ -229,6 +244,12 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
           Send welcome emails now
         </button>
       </form>
+      <form action={sendParentWelcomeEmailsNow}>
+        <button className="btn-info" type="submit">
+          Send parent welcome emails now
+        </button>
+      </form>
+      <ParentWelcomeNotice params={params} />
       <p className="meta">
         Sends the one-time welcome email to approved coaches who have not had it yet. Coaches already
         marked as welcomed are skipped; use &quot;Resend welcome&quot; on a coach to send it again.
