@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Last updated December 7, 2026**
+**Last updated December 9, 2026**
 
 **Effective November 20, 2026**
 
