@@ -15,6 +15,9 @@ test("the welcome email covers the site, the Needs Board, launch phase, and near
   const { subject, text } = coachWelcomeCopy(input);
   assert.equal(subject, COACH_WELCOME_SUBJECT);
   assert.match(text, /^Hi Sam,/);
+  assert.match(text, /Thank you for joining Player Pool this early/);
+  assert.match(text, /grateful/);
+  assert.match(text, /Thank you again for being part of this from the start\.\n\nThe Player Pool team$/);
   assert.match(text, /Indiana, Illinois, and Ohio/);
   assert.match(text, /message relay/);
   assert.match(text, /age, position, skill level, and area/);

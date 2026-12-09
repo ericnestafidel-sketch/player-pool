@@ -28,7 +28,7 @@ export function coachWelcomeCopy(input: {
   const text = [
     welcomeGreeting(input.fullName),
     "",
-    "Welcome to Player Pool. Your coach account is approved.",
+    "Thank you for joining Player Pool this early. Your coach account is approved, and we are grateful you are helping us get this off the ground during our launch.",
     "",
     "Player Pool is a pool of travel baseball players from Indiana, Illinois, and Ohio. Their parents listed them because they are looking for a team or for sub weekends. You can search by age, position, skill level, and area, and reach families through Player Pool's message relay, so nobody's email or phone number is shared.",
     "",
@@ -45,6 +45,8 @@ export function coachWelcomeCopy(input: {
     input.settingsLink,
     "Or stop those emails with one click:",
     input.unsubscribeUrl,
+    "",
+    "Thank you again for being part of this from the start.",
     "",
     "The Player Pool team",
   ].join("\n");
