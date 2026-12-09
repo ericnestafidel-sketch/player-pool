@@ -120,6 +120,7 @@ aside select:disabled{background:#eef1f5;color:var(--muted-soft)}
 aside select:focus,.form-wrap input:focus,.form-wrap select:focus,.form-wrap textarea:focus,.parent-panel select:focus,.parent-panel input:focus,.parent-panel textarea:focus,.modal select:focus,.modal textarea:focus{
   outline:0;border-color:var(--navy);box-shadow:0 0 0 3px rgba(15,42,74,.15)}
 .field-error{color:var(--danger);font-size:12px;margin-top:4px}
+.field-warning{color:var(--warn);background:var(--warn-bg);border-radius:6px;font-size:13px;margin-top:6px;padding:6px 10px}
 .form-wrap fieldset{border:1px solid var(--border);border-radius:8px;margin:16px 0;padding:4px 12px 12px}
 .form-wrap legend{font-weight:700;color:var(--navy);padding:0 4px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}

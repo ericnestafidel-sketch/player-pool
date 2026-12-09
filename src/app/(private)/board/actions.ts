@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { closeBoardPost, reportBoardPost, saveBoardPost, type BoardInput } from "@/lib/board";
+import type { BoardFormState } from "@/components/board-form";
 import { startParentContact } from "@/lib/threads";
 import { getRequestViewer } from "@/lib/viewer";
 
@@ -27,21 +28,21 @@ function inputFrom(formData: FormData): BoardInput {
   };
 }
 
-export async function createBoardPost(formData: FormData) {
+export async function createBoardPost(_previous: BoardFormState, formData: FormData): Promise<BoardFormState> {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
   const result = await saveBoardPost(viewer, inputFrom(formData));
-  if (!result.ok) redirect("/board/new?error=1");
+  if (!result.ok) return { fieldErrors: result.fieldErrors, error: result.error };
   revalidatePath("/board");
   redirect(`/board/${result.id}`);
 }
 
-export async function updateBoardPost(formData: FormData) {
+export async function updateBoardPost(_previous: BoardFormState, formData: FormData): Promise<BoardFormState> {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
   const id = text(formData.get("postId"));
   const result = await saveBoardPost(viewer, inputFrom(formData), id);
-  if (!result.ok) redirect(`/board/${id}?error=1`);
+  if (!result.ok) return { fieldErrors: result.fieldErrors, error: result.error };
   revalidatePath("/board");
   revalidatePath(`/board/${id}`);
   redirect(`/board/${id}`);

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { boardGate, canPostBoard, canReadBoard } from "@/lib/board";
 import {
+  boardCloseWarning,
   boardExpiresAt,
   boardNeedLine,
   boardNoteError,
@@ -129,3 +130,35 @@ test("the board list line shortens county and position labels", () => {
   );
 });
 
+
+test("a close date before the event start is allowed but gets a warning", () => {
+  const early = boardSchedule({
+    startsOn: "2026-12-12",
+    endsOn: "2026-12-13",
+    closesOn: "2026-12-10",
+    playersNeeded: "1",
+    eventName: "",
+  });
+  assert.deepEqual(early.errors, {});
+  assert.equal(early.closesOn, "2026-12-10");
+  assert.match(boardCloseWarning("2026-12-12", "2026-12-10") ?? "", /before the event starts/);
+  // A blank close date becomes the day before the start, which is the normal default, so no warning.
+  assert.equal(boardCloseWarning("2026-12-12", ""), null);
+});
+
+test("no close-date warning when the close date is on or after the event start", () => {
+  assert.equal(boardCloseWarning("2026-12-12", "2026-12-12"), null);
+  assert.equal(boardCloseWarning("2026-12-12", "2026-12-13"), null);
+  assert.equal(boardCloseWarning("", "2026-12-10"), null);
+});
+
+test("an end date before the start date is still blocked", () => {
+  const bad = boardSchedule({
+    startsOn: "2026-12-13",
+    endsOn: "2026-12-12",
+    closesOn: "",
+    playersNeeded: "1",
+    eventName: "",
+  });
+  assert.match(bad.errors.endsOn ?? "", /end date cannot be before the start/);
+});

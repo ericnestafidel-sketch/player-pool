@@ -1,7 +1,16 @@
+"use client";
+
+import { useActionState, useState } from "react";
 import { createBoardPost, updateBoardPost } from "@/app/(private)/board/actions";
+import { boardCloseWarning } from "@/lib/board-rules";
 import { BASEBALL_LEVELS, BASEBALL_POSITIONS, boardAgeOptions, isLegacyBoardAge } from "@/lib/coach-options";
 import { formatPositionOption } from "@/lib/positions";
 import { US_STATES } from "@/lib/states";
+
+export type BoardFormState = {
+  fieldErrors: Record<string, string>;
+  error?: string;
+};
 
 export function BoardForm({
   action,
@@ -24,11 +33,31 @@ export function BoardForm({
     notes: string | null;
   };
 }) {
+  const [state, formAction, pending] = useActionState<BoardFormState, FormData>(
+    action === "create" ? createBoardPost : updateBoardPost,
+    { fieldErrors: {} },
+  );
+  const [startsOn, setStartsOn] = useState(post?.startsOn ?? "");
+  const [endsOn, setEndsOn] = useState(post?.endsOn ?? "");
+  const [closesOn, setClosesOn] = useState(post?.closesOn ?? "");
+  const closeWarning = boardCloseWarning(startsOn, closesOn);
+  const endBeforeStart = Boolean(startsOn && endsOn && endsOn < startsOn);
+  const fieldError = (name: string) =>
+    state.fieldErrors[name] ? (
+      <p className="field-error" id={name + "-error"}>
+        {state.fieldErrors[name]}
+      </p>
+    ) : null;
   return (
-    <form action={action === "create" ? createBoardPost : updateBoardPost} className="section-card">
+    <form action={formAction} className="section-card">
+      {state.error ? <p className="field-error">{state.error}</p> : null}
+      {Object.keys(state.fieldErrors).length ? (
+        <p className="field-error">That could not be saved. Fix the fields marked below.</p>
+      ) : null}
       {post ? <input type="hidden" name="postId" value={post.id} /> : null}
       <label htmlFor="teamName">Team name</label>
       <input id="teamName" name="teamName" required defaultValue={post?.teamName ?? ""} />
+      {fieldError("teamName")}
       <label htmlFor="ageGroup">Age group</label>
       <select id="ageGroup" name="ageGroup" required defaultValue={post?.ageGroup ?? ""}>
         <option value="">Choose</option>
@@ -36,6 +65,7 @@ export function BoardForm({
           <option key={age}>{age}</option>
         ))}
       </select>
+      {fieldError("ageGroup")}
       {isLegacyBoardAge(post?.ageGroup) ? (
         <p className="meta">
           This post uses an older age label ({post?.ageGroup}). You can keep it, or pick a specific age from 8U to 18U.
@@ -55,6 +85,7 @@ export function BoardForm({
           </label>
         ))}
       </fieldset>
+      {fieldError("positions")}
       <fieldset>
         <legend>USSSA skill level (up to two)</legend>
         {BASEBALL_LEVELS.map((level) => (
@@ -69,6 +100,7 @@ export function BoardForm({
           </label>
         ))}
       </fieldset>
+      {fieldError("skillLevels")}
       <p className="meta">Launching in Indiana, Illinois, and Ohio.</p>
       <label htmlFor="state">State</label>
       <select id="state" name="state" required defaultValue={post?.state ?? ""}>
@@ -77,14 +109,41 @@ export function BoardForm({
           <option key={code}>{code}</option>
         ))}
       </select>
+      {fieldError("state")}
       <label htmlFor="county">County</label>
       <input id="county" name="county" required defaultValue={post?.county ?? ""} placeholder="County name" />
+      {fieldError("county")}
       <label htmlFor="eventName">Tournament or tryout name (optional)</label>
       <input id="eventName" name="eventName" maxLength={80} defaultValue={post?.eventName ?? ""} />
+      {fieldError("eventName")}
       <label htmlFor="startsOn">Event start</label>
-      <input id="startsOn" name="startsOn" type="date" required defaultValue={post?.startsOn ?? ""} />
+      <input
+        id="startsOn"
+        name="startsOn"
+        type="date"
+        required
+        value={startsOn}
+        onChange={(event) => setStartsOn(event.target.value)}
+        aria-invalid={state.fieldErrors.startsOn ? true : undefined}
+        aria-describedby={state.fieldErrors.startsOn ? "startsOn-error" : undefined}
+      />
+      {fieldError("startsOn")}
       <label htmlFor="endsOn">Event end</label>
-      <input id="endsOn" name="endsOn" type="date" required defaultValue={post?.endsOn ?? ""} />
+      <input
+        id="endsOn"
+        name="endsOn"
+        type="date"
+        required
+        min={startsOn || undefined}
+        value={endsOn}
+        onChange={(event) => setEndsOn(event.target.value)}
+        aria-invalid={state.fieldErrors.endsOn || endBeforeStart ? true : undefined}
+        aria-describedby={state.fieldErrors.endsOn ? "endsOn-error" : undefined}
+      />
+      {fieldError("endsOn")}
+      {!state.fieldErrors.endsOn && endBeforeStart ? (
+        <p className="field-error">The end date cannot be before the start date.</p>
+      ) : null}
       <label htmlFor="playersNeeded">Players needed</label>
       <input
         id="playersNeeded"
@@ -96,17 +155,34 @@ export function BoardForm({
         step={1}
         defaultValue={post?.playersNeeded ?? 1}
       />
+      {fieldError("playersNeeded")}
       <label htmlFor="closesOn">Close date</label>
-      <input id="closesOn" name="closesOn" type="date" defaultValue={post?.closesOn ?? ""} />
-      <p className="meta">
+      <input
+        id="closesOn"
+        name="closesOn"
+        type="date"
+        max={endsOn || undefined}
+        value={closesOn}
+        onChange={(event) => setClosesOn(event.target.value)}
+        aria-invalid={state.fieldErrors.closesOn ? true : undefined}
+        aria-describedby="closesOn-hint"
+      />
+      {fieldError("closesOn")}
+      {closeWarning ? (
+        <p className="field-warning" id="closesOn-warning" role="status">
+          {closeWarning}
+        </p>
+      ) : null}
+      <p className="meta" id="closesOn-hint">
         Leave the close date blank to use the day before the event starts. It cannot be after the end date.
         The need drops off the board after the close date or the end date.
       </p>
       <label htmlFor="notes">Notes</label>
       <textarea id="notes" name="notes" rows={4} maxLength={500} defaultValue={post?.notes ?? ""} />
+      {fieldError("notes")}
       <p className="meta">No email, phone number, or link. Parents message you in Player Pool.</p>
-      <button className="btn gold" type="submit">
-        {action === "create" ? "Post" : "Save"}
+      <button className="btn gold" type="submit" disabled={pending}>
+        {pending ? "Saving…" : action === "create" ? "Post" : "Save"}
       </button>
     </form>
   );
