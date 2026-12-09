@@ -12,6 +12,7 @@ import {
   sendPendingCoachWelcomes,
   type WelcomeOutcome,
 } from "@/lib/coach-welcome";
+import { parentWelcomeDiagnostics, sendPendingParentWelcomes } from "@/lib/parent-welcome";
 
 async function requireAdminId(): Promise<string> {
   const viewer = await getRequestViewer();
@@ -138,4 +139,25 @@ export async function resendWelcomeEmail(formData: FormData) {
   revalidatePath("/admin");
   const safe = RESEND_OUTCOMES.includes(outcome) ? outcome : "failed";
   redirect("/admin?tab=approved&welcome=resend&outcome=" + safe);
+}
+
+/** Admin-only: run the parent welcome catch-up now and show the counts (no names or emails) on /admin. */
+export async function sendParentWelcomeEmailsNow() {
+  await requireAdminId();
+  const result = await sendPendingParentWelcomes();
+  const diag = await parentWelcomeDiagnostics();
+  revalidatePath("/admin");
+  const query = new URLSearchParams({
+    welcome: "parent-run",
+    attempted: num(result.attempted),
+    sent: num(result.sent),
+    failed: num(result.failed),
+    notConfigured: num(result.notConfigured),
+    eligible: num(diag.eligibleParents),
+    welcomed: num(diag.eligibleWelcomed),
+    notWelcomed: num(diag.eligibleNotWelcomed),
+    emailConfigured: diag.emailConfigured ? "yes" : "no",
+    db: diag.dbConfigured ? "yes" : "no",
+  });
+  redirect("/admin?" + query.toString());
 }

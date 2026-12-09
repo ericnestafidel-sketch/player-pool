@@ -62,6 +62,8 @@ export const parents = pgTable("parents", {
   signupSource: text("signup_source"),
   /** Optional "How did you hear about us?" answer. */
   heardAbout: text("heard_about"),
+  /** Set when the one-time parent welcome email is sent after the first player profile. Null means not sent yet. */
+  welcomeEmailedAt: timestamp("welcome_emailed_at", { withTimezone: true }),
 });
 
 export const coaches = pgTable(

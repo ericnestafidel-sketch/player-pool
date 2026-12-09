@@ -97,6 +97,10 @@ try {
   await recordJournal("0011_block_owner_and_rate_limits");
   await recordJournal("0012_parent_signup_source");
 
+  // 0016: one-time parent welcome email marker. Nullable, no default.
+  await client.query(`alter table "parents" add column if not exists "welcome_emailed_at" timestamp with time zone`);
+  await recordJournal("0016_parent_welcome_email");
+
   await client.query("commit");
   console.log("[migrate] Release migrations 0011 and 0012 are applied.");
 } catch (error) {

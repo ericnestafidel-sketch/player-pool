@@ -82,7 +82,7 @@ export type CoachEmailOutcome = "sent" | "not_configured" | "failed";
 export async function sendCoachEmailOutcome(
   to: string,
   copy: { subject: string; text: string },
-  unsubscribeUrl: string,
+  unsubscribeUrl?: string,
 ): Promise<CoachEmailOutcome> {
   const key = process.env["RESEND_API_KEY"]?.trim();
   const from = process.env["NOTIFY_FROM_EMAIL"]?.trim();
@@ -102,10 +102,15 @@ export async function sendCoachEmailOutcome(
         to: [to],
         subject: copy.subject,
         text: copy.text,
-        headers: {
-          "List-Unsubscribe": `<${unsubscribeUrl}>`,
-          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-        },
+        ...(unsubscribeUrl
+          ? {
+              headers: {
+                "List-Unsubscribe": `<${unsubscribeUrl}>`,
+                "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+              },
+            }
+          : {}),
+
       }),
     });
     if (!response.ok) {

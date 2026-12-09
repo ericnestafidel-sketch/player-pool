@@ -8,6 +8,7 @@ import { parents } from "@/db/schema";
 import { getDb } from "@/db";
 import { LEGAL_VERSION } from "@/lib/legal";
 import { notifyCoachesOfNewPlayer } from "@/lib/new-player-alert";
+import { sendParentWelcomeOnce } from "@/lib/parent-welcome";
 import { draftFromFormData, parsePlayerForm, type PlayerDraft } from "@/lib/player-rules";
 import { saveParentPlayer, setPlayerPaused, softDeletePlayer } from "@/lib/player-store";
 import { listSports } from "@/lib/sport";
@@ -114,6 +115,12 @@ export async function savePlayer(
     const newPlayerId = result.id;
     after(async () => {
       await notifyCoachesOfNewPlayer(newPlayerId);
+    });
+    // One-time parent welcome, after the response. It sends only if this parent has a real player and
+    // has not had it yet. It never throws and never fails the save.
+    const welcomeParentId = id;
+    after(async () => {
+      await sendParentWelcomeOnce(welcomeParentId);
     });
   }
   if (!existingId) redirect(`/parent/player/${result.id}`);
