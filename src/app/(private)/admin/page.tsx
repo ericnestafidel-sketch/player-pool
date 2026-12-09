@@ -6,7 +6,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AdminNav } from "@/components/admin-nav";
-import { askForInfo, moderatePost, reviewReport, reviewThreadReport, toggleFoundingCoach, updateCoachStatus } from "./actions";
+import { askForInfo, moderatePost, resendWelcomeEmail, sendWelcomeEmailsNow, reviewReport, reviewThreadReport, toggleFoundingCoach, updateCoachStatus } from "./actions";
 import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
 import { listOpenBoardReports } from "@/lib/board";
 import { listOpenThreadReports } from "@/lib/threads";
@@ -27,10 +27,59 @@ export const metadata: Metadata = {
 
 type Tab = "pending" | "approved" | "suspended";
 
+type AdminParams = {
+  tab?: string;
+  notice?: string;
+  welcome?: string;
+  attempted?: string;
+  sent?: string;
+  failed?: string;
+  notConfigured?: string;
+  approved?: string;
+  welcomed?: string;
+  notWelcomed?: string;
+  emailConfigured?: string;
+  db?: string;
+  outcome?: string;
+};
+
+function countParam(value: string | undefined): number {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 0 ? n : 0;
+}
+
+const RESEND_MESSAGES: Record<string, string> = {
+  sent: "Welcome email resent.",
+  not_configured: "Not sent: email is not configured (RESEND_API_KEY or NOTIFY_FROM_EMAIL is missing).",
+  failed: "Not sent: the email service returned an error. Try again later.",
+  no_email: "Not sent: this coach has no email address on file.",
+  skipped: "Not sent: this coach is not approved.",
+  no_db: "Not sent: the database is not configured.",
+};
+
+/** Result of the admin welcome buttons. Counts only, parsed as numbers. */
+function WelcomeNotice({ params }: { params: AdminParams }) {
+  if (params.welcome === "resend") {
+    const message = RESEND_MESSAGES[params.outcome ?? ""] ?? RESEND_MESSAGES["failed"];
+    return <p className="meta">{message}</p>;
+  }
+  if (params.welcome !== "run") return null;
+  return (
+    <p className="meta">
+      Welcome catch-up: tried {countParam(params.attempted)}, sent {countParam(params.sent)}, failed{" "}
+      {countParam(params.failed)}
+      {countParam(params.notConfigured) > 0 ? " (" + countParam(params.notConfigured) + " because email is not configured)" : ""}.
+      Approved coaches: {countParam(params.approved)}. Already welcomed: {countParam(params.welcomed)}. Not yet
+      welcomed: {countParam(params.notWelcomed)}. Email configured: {params.emailConfigured === "yes" ? "yes" : "no"}.
+      {params.db === "no" ? " Database is not configured." : ""}
+    </p>
+  );
+}
+
 export default function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; notice?: string }>;
+  searchParams: Promise<AdminParams>;
 }) {
   return (
     <Suspense fallback={<main className="admin">Loading the queue…</main>}>
@@ -48,7 +97,7 @@ function formatWhen(value: Date) {
   }).format(value);
 }
 
-async function Queue({ searchParams }: { searchParams: Promise<{ tab?: string; notice?: string }> }) {
+async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
   await connection();
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
@@ -107,6 +156,7 @@ async function Queue({ searchParams }: { searchParams: Promise<{ tab?: string; n
         infoRequestNote: coaches.infoRequestNote,
         createdAt: coaches.createdAt,
         approvedAt: coaches.approvedAt,
+        welcomeEmailedAt: coaches.welcomeEmailedAt,
         approverEmail: approver.email,
         email: users.email,
         phone: users.phone,
@@ -173,6 +223,16 @@ async function Queue({ searchParams }: { searchParams: Promise<{ tab?: string; n
         <p className="field-error">The {FOUNDING_COACH_LIMIT} founding coach spots are filled.</p>
       ) : null}
       <h1>Coach approvals</h1>
+      <WelcomeNotice params={params} />
+      <form action={sendWelcomeEmailsNow}>
+        <button className="btn-info" type="submit">
+          Send welcome emails now
+        </button>
+      </form>
+      <p className="meta">
+        Sends the one-time welcome email to approved coaches who have not had it yet. Coaches already
+        marked as welcomed are skipped; use &quot;Resend welcome&quot; on a coach to send it again.
+      </p>
       <p className="meta">
         Hand-approve every coach before they can see profiles. Any verified address in ADMIN_EMAILS, and
         any account with role admin, can use this queue. Email and phone on this screen are for your
@@ -317,6 +377,12 @@ async function Queue({ searchParams }: { searchParams: Promise<{ tab?: string; n
                   {coach.approverEmail ? ` by ${coach.approverEmail}` : ""}
                 </p>
               ) : null}
+              {coach.status === "approved" ? (
+                <p className="meta">
+                  Welcome email:{" "}
+                  {coach.welcomeEmailedAt ? "sent " + formatWhen(coach.welcomeEmailedAt) : "Not sent"}
+                </p>
+              ) : null}
               <p className="meta">
                 {coach.email} · {displayGiven(coach.phone)}
               </p>
@@ -416,6 +482,12 @@ async function Queue({ searchParams }: { searchParams: Promise<{ tab?: string; n
                     </span>
                     <span className="stat">Profiles viewed: {views.get(coach.userId) ?? 0}</span>
                   </div>
+                  <form action={resendWelcomeEmail}>
+                    <input type="hidden" name="coachId" value={coach.userId} />
+                    <button className="btn-info" type="submit">
+                      Resend welcome
+                    </button>
+                  </form>
                   <form action={toggleFoundingCoach}>
                     <input type="hidden" name="coachId" value={coach.userId} />
                     <input type="hidden" name="founding" value={coach.foundingCoach ? "false" : "true"} />

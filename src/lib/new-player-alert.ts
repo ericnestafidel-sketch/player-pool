@@ -71,12 +71,24 @@ export function isAlertToken(value: string): boolean {
   return UUID_RE.test(value);
 }
 
-export async function sendCoachEmail(to: string, copy: { subject: string; text: string }, unsubscribeUrl: string): Promise<boolean> {
-  const key = process.env["RESEND_API_KEY"];
-  const from = process.env["NOTIFY_FROM_EMAIL"];
+/** True when both Resend settings are present. Booleans only, never the values. */
+export function coachEmailConfigured(): boolean {
+  return Boolean(process.env["RESEND_API_KEY"]?.trim() && process.env["NOTIFY_FROM_EMAIL"]?.trim());
+}
+
+export type CoachEmailOutcome = "sent" | "not_configured" | "failed";
+
+/** Like sendCoachEmail, but says why it did not send. */
+export async function sendCoachEmailOutcome(
+  to: string,
+  copy: { subject: string; text: string },
+  unsubscribeUrl: string,
+): Promise<CoachEmailOutcome> {
+  const key = process.env["RESEND_API_KEY"]?.trim();
+  const from = process.env["NOTIFY_FROM_EMAIL"]?.trim();
   if (!key || !from) {
     console.info("Player Pool coach email skipped (RESEND_API_KEY or NOTIFY_FROM_EMAIL is not set).");
-    return false;
+    return "not_configured";
   }
   try {
     const response = await fetch("https://api.resend.com/emails", {
@@ -98,13 +110,17 @@ export async function sendCoachEmail(to: string, copy: { subject: string; text: 
     });
     if (!response.ok) {
       console.error("Player Pool coach email failed", response.status);
-      return false;
+      return "failed";
     }
-    return true;
+    return "sent";
   } catch (error) {
     console.error("Player Pool coach email failed", error instanceof Error ? error.name : "");
-    return false;
+    return "failed";
   }
+}
+
+export async function sendCoachEmail(to: string, copy: { subject: string; text: string }, unsubscribeUrl: string): Promise<boolean> {
+  return (await sendCoachEmailOutcome(to, copy, unsubscribeUrl)) === "sent";
 }
 
 /**
