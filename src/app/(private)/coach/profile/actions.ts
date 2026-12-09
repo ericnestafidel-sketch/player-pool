@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { updateCoachTeamCard, type FieldErrors } from "@/lib/accounts";
+import { setNewPlayerAlerts } from "@/lib/new-player-alert";
 import { getRequestViewer } from "@/lib/viewer";
 
 export type CoachProfileState = {
@@ -22,4 +23,12 @@ export async function updateCoachProfile(
   revalidatePath("/coach/profile");
   revalidatePath("/parent/inbox");
   return { ok: true, fieldErrors: {} };
+}
+
+export async function updateNewPlayerAlerts(formData: FormData): Promise<void> {
+  const viewer = await getRequestViewer();
+  if (!viewer) redirect("/sign-in");
+  if (viewer.role !== "coach") redirect("/coach/signup");
+  await setNewPlayerAlerts(viewer.userId, formData.get("enabled") === "true");
+  revalidatePath("/coach/profile");
 }

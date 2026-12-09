@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { updateNewPlayerAlerts } from "./actions";
 import { CoachCard } from "@/components/coach-card";
 import { CoachProfileForm } from "@/components/coach-profile-form";
 import { coaches } from "@/db/schema";
@@ -46,6 +47,7 @@ async function Profile() {
       status: coaches.status,
       foundingCoach: coaches.foundingCoach,
       foundingNumber: coaches.foundingNumber,
+      newPlayerAlerts: coaches.newPlayerAlerts,
     })
     .from(coaches)
     .where(eq(coaches.userId, viewer.userId))
@@ -72,6 +74,20 @@ async function Profile() {
         <p className="meta">Only approved coaches can edit this card.</p>
       )}
       <CoachCard coach={coach} />
+      {approved ? (
+        <section>
+          <h2>New player emails</h2>
+          <p className="meta">
+            {row.newPlayerAlerts
+              ? "On. We email you when a new player is added within about 25 miles of your home base. The email shows only age group, position, skill level, and county."
+              : "Off. You won't get an email when a new player is added near you."}
+          </p>
+          <form action={updateNewPlayerAlerts}>
+            <input type="hidden" name="enabled" value={row.newPlayerAlerts ? "false" : "true"} />
+            <button type="submit">{row.newPlayerAlerts ? "Turn off new player emails" : "Turn on new player emails"}</button>
+          </form>
+        </section>
+      ) : null}
     </main>
   );
 }

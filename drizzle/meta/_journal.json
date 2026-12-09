@@ -92,6 +92,13 @@
       "when": 1796744933595,
       "tag": "0012_parent_signup_source",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796837179276,
+      "tag": "0013_new_player_alerts",
+      "breakpoints": true
     }
   ]
 }

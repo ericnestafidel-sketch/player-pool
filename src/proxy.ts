@@ -29,6 +29,7 @@ const isPrivate = createRouteMatcher([
   "/access-denied(.*)",
   "/api(.*)",
   "/board(.*)",
+  "/unsubscribe(.*)",
 ]);
 const isPublic = createRouteMatcher([
   "/",
