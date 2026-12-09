@@ -1,5 +1,5 @@
 import { createBoardPost, updateBoardPost } from "@/app/(private)/board/actions";
-import { AGE_GROUPS, BASEBALL_LEVELS, BASEBALL_POSITIONS } from "@/lib/coach-options";
+import { BASEBALL_LEVELS, BASEBALL_POSITIONS, boardAgeOptions, isLegacyBoardAge } from "@/lib/coach-options";
 import { formatPositionOption } from "@/lib/positions";
 import { US_STATES } from "@/lib/states";
 
@@ -32,10 +32,15 @@ export function BoardForm({
       <label htmlFor="ageGroup">Age group</label>
       <select id="ageGroup" name="ageGroup" required defaultValue={post?.ageGroup ?? ""}>
         <option value="">Choose</option>
-        {AGE_GROUPS.map((age) => (
+        {boardAgeOptions(post?.ageGroup).map((age) => (
           <option key={age}>{age}</option>
         ))}
       </select>
+      {isLegacyBoardAge(post?.ageGroup) ? (
+        <p className="meta">
+          This post uses an older age label ({post?.ageGroup}). You can keep it, or pick a specific age from 8U to 18U.
+        </p>
+      ) : null}
       <fieldset>
         <legend>Positions needed</legend>
         {BASEBALL_POSITIONS.map((position) => (
