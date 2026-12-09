@@ -71,11 +71,11 @@ export function isAlertToken(value: string): boolean {
   return UUID_RE.test(value);
 }
 
-async function sendAlertEmail(to: string, copy: { subject: string; text: string }, unsubscribeUrl: string): Promise<boolean> {
+export async function sendCoachEmail(to: string, copy: { subject: string; text: string }, unsubscribeUrl: string): Promise<boolean> {
   const key = process.env["RESEND_API_KEY"];
   const from = process.env["NOTIFY_FROM_EMAIL"];
   if (!key || !from) {
-    console.info("Player Pool new-player alert skipped (RESEND_API_KEY or NOTIFY_FROM_EMAIL is not set).");
+    console.info("Player Pool coach email skipped (RESEND_API_KEY or NOTIFY_FROM_EMAIL is not set).");
     return false;
   }
   try {
@@ -97,12 +97,12 @@ async function sendAlertEmail(to: string, copy: { subject: string; text: string 
       }),
     });
     if (!response.ok) {
-      console.error("Player Pool new-player alert failed", response.status);
+      console.error("Player Pool coach email failed", response.status);
       return false;
     }
     return true;
   } catch (error) {
-    console.error("Player Pool new-player alert failed", error instanceof Error ? error.name : "");
+    console.error("Player Pool coach email failed", error instanceof Error ? error.name : "");
     return false;
   }
 }
@@ -198,7 +198,7 @@ async function notify(playerId: string): Promise<{ sent: number }> {
     ]);
     if (!allowedToday) continue;
     const copy = newPlayerAlertCopy({ player, county: center, playerLink, unsubscribeUrl });
-    if (await sendAlertEmail(coach.email, copy, unsubscribeUrl)) sent += 1;
+    if (await sendCoachEmail(coach.email, copy, unsubscribeUrl)) sent += 1;
   }
   return { sent };
 }

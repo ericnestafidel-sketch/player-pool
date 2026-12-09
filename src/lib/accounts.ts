@@ -8,6 +8,7 @@ import { BASEBALL_AGES, ORGANIZATIONS } from "@/lib/coach-options";
 import { parseCoachApplication } from "@/lib/coach-application";
 import { planAdminClaim } from "@/lib/admin-record";
 import { playerSignupStatus, SIGNUP_FULL_MESSAGE } from "@/lib/signup-access";
+import { sendCoachWelcomeOnce } from "@/lib/coach-welcome";
 import { sendPendingCoachAlert } from "@/lib/notify";
 import { adminAccess, mergePublicMetadata, type Viewer } from "@/lib/viewer";
 import {
@@ -481,6 +482,7 @@ export async function setCoachStatus(input: {
   } catch (error) {
     console.error("Could not sync coach status to Clerk", error instanceof Error ? error.name : "");
   }
+  if (input.status === "approved") await sendCoachWelcomeOnce(input.coachId);
   return { ok: true };
 }
 

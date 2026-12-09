@@ -88,6 +88,8 @@ export const coaches = pgTable(
     newPlayerAlerts: boolean("new_player_alerts").notNull().default(true),
     /** Random token for the one-click unsubscribe link in those emails. Never shown to anyone else. */
     alertToken: uuid("alert_token").notNull().defaultRandom(),
+    /** Set when the one-time welcome email is sent on approval. Coaches approved before it shipped are pre-set. */
+    welcomeEmailedAt: timestamp("welcome_emailed_at", { withTimezone: true }),
     useNote: text("use_note").notNull(),
     status: coachStatus("status").notNull().default("pending"),
     statusReason: text("status_reason"),

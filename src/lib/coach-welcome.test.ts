@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { coachWelcomeCopy, welcomeGreeting, COACH_WELCOME_SUBJECT } from "@/lib/coach-welcome";
+
+const input = {
+  fullName: "Sam Rivera",
+  searchLink: "https://player-pool.net/coach/search",
+  boardLink: "https://player-pool.net/board",
+  contactLink: "https://player-pool.net/contact",
+  settingsLink: "https://player-pool.net/coach/profile",
+  unsubscribeUrl: "https://player-pool.net/unsubscribe/22222222-2222-4222-8222-222222222222",
+};
+
+test("the welcome email covers the site, the Needs Board, launch phase, and nearby-player emails", () => {
+  const { subject, text } = coachWelcomeCopy(input);
+  assert.equal(subject, COACH_WELCOME_SUBJECT);
+  assert.match(text, /^Hi Sam,/);
+  assert.match(text, /Indiana, Illinois, and Ohio/);
+  assert.match(text, /message relay/);
+  assert.match(text, /age, position, skill level, and area/);
+  assert.match(text, /Coach Needs Board/);
+  assert.match(text, /launch phase/);
+  assert.match(text, /Feedback is welcome/);
+  assert.match(text, /within 25 miles of your home base/);
+  for (const link of Object.values(input).filter((value) => value.startsWith("https://"))) {
+    assert.ok(text.includes(link), link);
+  }
+  assert.match(text, /The Player Pool team$/);
+});
+
+test("the welcome email has no Eric, no counts, and no affiliation claims", () => {
+  const { text } = coachWelcomeCopy(input);
+  assert.doesNotMatch(text, /Eric|O'Hair/i);
+  assert.doesNotMatch(text, /\d[\d,]*\s+(players|coaches|families|visitors)/i);
+  assert.doesNotMatch(text, /endorse|affiliated|partner|official/i);
+});
+
+test("greeting uses a plain first name only", () => {
+  assert.equal(welcomeGreeting("Mary-Ann O'Neil"), "Hi Mary-Ann,");
+  assert.equal(welcomeGreeting("  "), "Hi there,");
+  assert.equal(welcomeGreeting("coach@example.com Smith"), "Hi there,");
+  assert.equal(welcomeGreeting("12345"), "Hi there,");
+});
