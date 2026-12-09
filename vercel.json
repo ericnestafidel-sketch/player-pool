@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/season-expire",
       "schedule": "15 8 * * *"
+    },
+    {
+      "path": "/api/cron/coach-welcome",
+      "schedule": "0 18 * * *"
     }
   ]
 }

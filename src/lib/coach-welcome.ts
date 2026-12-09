@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { coaches, users } from "@/db/schema";
 import { getDb } from "@/db";
 import { NEARBY_MILES } from "@/lib/county-distance";
@@ -53,9 +53,8 @@ export function coachWelcomeCopy(input: {
 
 /**
  * Send the welcome email once, when a coach is approved. coaches.welcome_emailed_at is claimed first,
- * so a second approval (for example after a suspension) never sends again, and coaches who were
- * already approved when this shipped were marked as done by the migration. If the send fails the
- * claim is released so a later approval can try again. Never throws.
+ * so a second approval (for example after a suspension) never sends again. If the send fails the
+ * claim is released so a later try (the daily catch-up cron below) can send it. Never throws.
  */
 export async function sendCoachWelcomeOnce(coachId: string): Promise<boolean> {
   try {
@@ -94,4 +93,28 @@ export async function sendCoachWelcomeOnce(coachId: string): Promise<boolean> {
     console.error("Could not send the coach welcome email", error instanceof Error ? error.name : "");
     return false;
   }
+}
+
+/** Welcome emails sent per run of the catch-up cron. */
+export const WELCOME_BATCH = 50;
+
+/**
+ * Catch-up: send the welcome to approved coaches who have not had it yet. This is how coaches who were
+ * approved before the welcome email existed get it once, and it retries any send that failed.
+ * Suspended and denied coaches are skipped. Counts only, no addresses.
+ */
+export async function sendPendingCoachWelcomes(): Promise<{ attempted: number; sent: number; failed: number }> {
+  const db = getDb();
+  if (!db) return { attempted: 0, sent: 0, failed: 0 };
+  const due = await db
+    .select({ id: coaches.userId })
+    .from(coaches)
+    .where(and(eq(coaches.status, "approved"), isNull(coaches.welcomeEmailedAt)))
+    .orderBy(asc(coaches.createdAt))
+    .limit(WELCOME_BATCH);
+  let sent = 0;
+  for (const coach of due) {
+    if (await sendCoachWelcomeOnce(coach.id)) sent += 1;
+  }
+  return { attempted: due.length, sent, failed: due.length - sent };
 }

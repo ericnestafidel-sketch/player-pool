@@ -195,7 +195,7 @@ function rememberSignupSource<T>(response: T, request: NextRequest): T {
 
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const path = request.nextUrl.pathname.replace(/\/+$/, "") || "/";
-  if (path === "/api/stripe/webhook" || path === "/api/cron/season-expire") {
+  if (path === "/api/stripe/webhook" || path === "/api/cron/season-expire" || path === "/api/cron/coach-welcome") {
     return rememberSignupSource(stamp(NextResponse.next(), request), request);
   }
   if (path === "/code-of-conduct") {
