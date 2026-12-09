@@ -99,6 +99,13 @@
       "when": 1796837179276,
       "tag": "0013_new_player_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796837443091,
+      "tag": "0014_coach_welcome_email",
+      "breakpoints": true
     }
   ]
 }
