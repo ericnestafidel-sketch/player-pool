@@ -49,3 +49,22 @@ test("greeting uses a plain first name only", () => {
   assert.equal(welcomeGreeting("coach@example.com Smith"), "Hi there,");
   assert.equal(welcomeGreeting("12345"), "Hi there,");
 });
+
+test("while free launch spots remain, the welcome email keeps the launch-phase wording", () => {
+  for (const launchPhase of [undefined, true]) {
+    const { text } = coachWelcomeCopy({ ...input, launchPhase });
+    assert.match(text, /Thank you for joining Player Pool this early\./);
+    assert.match(text, /during our launch\./);
+    assert.match(text, /We are still in our launch phase, so the pool is growing and new players are being added\./);
+    assert.doesNotMatch(text, /The pool keeps growing as new families join/);
+  }
+});
+
+test("after the free launch spots are used, the welcome email drops the launch-phase wording", () => {
+  const { text } = coachWelcomeCopy({ ...input, launchPhase: false });
+  assert.match(text, /Thank you for joining Player Pool\. Your coach account is approved, and we are grateful to have you\./);
+  assert.match(text, /The pool keeps growing as new families join\. Feedback is welcome, and you can send it here:/);
+  assert.doesNotMatch(text, /launch/i);
+  assert.doesNotMatch(text, /\d[\d,]*\s+(players|coaches|families|visitors)/i);
+  assert.match(text, /The Player Pool team$/);
+});

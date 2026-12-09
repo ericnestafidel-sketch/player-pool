@@ -6,6 +6,12 @@ import { saveCoachChecklist, saveInfoRequest, setCoachStatus, setFoundingCoach }
 import { moderateBoardPost } from "@/lib/board";
 import { resolveReport, resolveThreadReport } from "@/lib/threads";
 import { clerkSaysAdmin, getRequestViewer } from "@/lib/viewer";
+import {
+  coachWelcomeDiagnostics,
+  resendCoachWelcome,
+  sendPendingCoachWelcomes,
+  type WelcomeOutcome,
+} from "@/lib/coach-welcome";
 
 async function requireAdminId(): Promise<string> {
   const viewer = await getRequestViewer();
@@ -95,4 +101,41 @@ export async function askForInfo(formData: FormData) {
     note: typeof note === "string" ? note : "",
   });
   revalidatePath("/admin");
+}
+
+function num(value: number): string {
+  return String(Math.max(0, Math.floor(Number(value) || 0)));
+}
+
+/** Admin-only: run the welcome catch-up now and show the counts (no names or emails) on /admin. */
+export async function sendWelcomeEmailsNow() {
+  await requireAdminId();
+  const result = await sendPendingCoachWelcomes();
+  const diag = await coachWelcomeDiagnostics();
+  revalidatePath("/admin");
+  const query = new URLSearchParams({
+    tab: "approved",
+    welcome: "run",
+    attempted: num(result.attempted),
+    sent: num(result.sent),
+    failed: num(result.failed),
+    notConfigured: num(result.notConfigured),
+    approved: num(diag.coachesByStatus["approved"] ?? 0),
+    welcomed: num(diag.approvedWelcomed),
+    notWelcomed: num(diag.approvedNotWelcomed),
+    emailConfigured: diag.emailConfigured ? "yes" : "no",
+    db: diag.dbConfigured ? "yes" : "no",
+  });
+  redirect("/admin?" + query.toString());
+}
+
+const RESEND_OUTCOMES: readonly WelcomeOutcome[] = ["sent", "not_configured", "failed", "no_email", "skipped", "no_db"];
+
+/** Admin-only: clear one approved coach's welcome mark and send the welcome again. */
+export async function resendWelcomeEmail(formData: FormData) {
+  await requireAdminId();
+  const outcome = await resendCoachWelcome(coachId(formData));
+  revalidatePath("/admin");
+  const safe = RESEND_OUTCOMES.includes(outcome) ? outcome : "failed";
+  redirect("/admin?tab=approved&welcome=resend&outcome=" + safe);
 }
