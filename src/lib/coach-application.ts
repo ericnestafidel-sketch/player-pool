@@ -1,4 +1,4 @@
-import { AGE_GROUPS, ORGANIZATIONS, REFERENCE_ROLES } from "@/lib/coach-options";
+import { COACH_SIGNUP_AGE_GROUPS, ORGANIZATIONS, REFERENCE_ROLES } from "@/lib/coach-options";
 import { isLaunchState, launchStateMessage } from "@/lib/launch";
 import { httpUrlError, locationError } from "@/lib/safety";
 import { isUsState } from "@/lib/states";
@@ -114,7 +114,7 @@ export function parseCoachApplication(formData: FormData): ParsedCoachApplicatio
   if (values.organization && !(ORGANIZATIONS as readonly string[]).includes(values.organization)) {
     fieldErrors.organization = "Choose an organization, or leave it blank.";
   }
-  if (!(AGE_GROUPS as readonly string[]).includes(values.agesCoached)) {
+  if (!COACH_SIGNUP_AGE_GROUPS.includes(values.agesCoached)) {
     fieldErrors.agesCoached = "Choose an age group.";
   }
 

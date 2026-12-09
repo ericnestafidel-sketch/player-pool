@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { AGE_GROUPS, ORGANIZATIONS, REFERENCE_ROLES } from "@/lib/coach-options";
+import { COACH_SIGNUP_AGE_GROUPS, ORGANIZATIONS, REFERENCE_ROLES } from "@/lib/coach-options";
 import type { CoachApplicationValues } from "@/lib/coach-application";
 import { US_STATES } from "@/lib/states";
 import { submitCoach, type CoachFormState } from "@/app/(private)/coach/signup/actions";
@@ -66,7 +66,7 @@ function CoachSignupFields({
       <label htmlFor="agesCoached">Age group coached</label>
       <select id="agesCoached" name="agesCoached" required defaultValue={values?.agesCoached ?? ""}>
         <option value="">Select…</option>
-        {AGE_GROUPS.map((option) => (
+        {COACH_SIGNUP_AGE_GROUPS.map((option) => (
           <option key={option}>{option}</option>
         ))}
       </select>

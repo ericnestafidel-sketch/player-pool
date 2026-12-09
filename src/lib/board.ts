@@ -1,7 +1,7 @@
 import { and, arrayOverlaps, count, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { boardPosts, boardReports, coaches, needAlerts, players, users } from "@/db/schema";
 import { getDb } from "@/db";
-import { AGE_GROUPS, BASEBALL_LEVELS, BASEBALL_POSITIONS } from "@/lib/coach-options";
+import { BASEBALL_LEVELS, BASEBALL_POSITIONS, boardAgeOptions, playerAgesForBoardAge } from "@/lib/coach-options";
 import { isLaunchState, launchStateMessage, launchStates } from "@/lib/launch";
 import {
   boardFieldError,
@@ -251,9 +251,24 @@ export async function saveBoardPost(
   now = new Date(),
 ): Promise<{ ok: true; id: string } | { ok: false; error?: string; fieldErrors: Record<string, string> }> {
   if (!canPostBoard(viewer)) return { ok: false, error: "Only an approved coach can post.", fieldErrors: {} };
+  const db = getDb();
+  // Editing an older post: its saved age (for example "13U+") stays allowed, so saving other changes
+  // does not fail on the age. New posts only accept 8U–18U.
+  let existingAge: string | null = null;
+  if (postId) {
+    if (!isPlayerId(postId)) return { ok: false, error: "That post is not available.", fieldErrors: {} };
+    if (!db) return { ok: false, error: "Database is not configured yet.", fieldErrors: {} };
+    const [existing] = await db
+      .select({ ageGroup: boardPosts.ageGroup })
+      .from(boardPosts)
+      .where(and(eq(boardPosts.id, postId), eq(boardPosts.coachId, viewer.userId), isNull(boardPosts.removedAt)))
+      .limit(1);
+    if (!existing) return { ok: false, error: "That post is not available.", fieldErrors: {} };
+    existingAge = existing.ageGroup;
+  }
   const errors = boardFieldError({
     ...input,
-    ageLabels: [...AGE_GROUPS],
+    ageLabels: boardAgeOptions(existingAge),
     levelLabels: [...BASEBALL_LEVELS],
     positionLabels: [...BASEBALL_POSITIONS],
   });
@@ -261,7 +276,6 @@ export async function saveBoardPost(
   const schedule = boardSchedule(input);
   Object.assign(errors, schedule.errors);
   if (Object.keys(errors).length) return { ok: false, fieldErrors: errors };
-  const db = getDb();
   if (!db) return { ok: false, error: "Database is not configured yet.", fieldErrors: {} };
   const values = {
     teamName: input.teamName.trim(),
@@ -281,7 +295,6 @@ export async function saveBoardPost(
     updatedAt: now,
   };
   if (postId) {
-    if (!isPlayerId(postId)) return { ok: false, error: "That post is not available.", fieldErrors: {} };
     const [updated] = await db
       .update(boardPosts)
       .set(values)
@@ -330,7 +343,7 @@ async function notifyMatchingParents(post: {
         eq(players.adminTest, false),
         eq(players.state, post.state),
         sql`lower(${players.county}) = ${post.county.toLowerCase()}`,
-        eq(players.ageGroup, post.ageGroup),
+        inArray(players.ageGroup, playerAgesForBoardAge(post.ageGroup)),
         arrayOverlaps(players.positions, post.positions),
       ),
     );
