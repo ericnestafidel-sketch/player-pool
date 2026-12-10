@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { updateCoachTeamCard, type FieldErrors } from "@/lib/accounts";
 import { setNewPlayerAlerts } from "@/lib/new-player-alert";
 import { getRequestViewer } from "@/lib/viewer";
+import { VERIFY_EMAIL_PATH } from "@/lib/verified-email";
 
 export type CoachProfileState = {
   error?: string;
@@ -18,6 +19,7 @@ export async function updateCoachProfile(
 ): Promise<CoachProfileState> {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   const result = await updateCoachTeamCard(viewer, formData);
   if (!result.ok) return { error: result.error, fieldErrors: result.fieldErrors };
   revalidatePath("/coach/profile");
@@ -28,6 +30,7 @@ export async function updateCoachProfile(
 export async function updateNewPlayerAlerts(formData: FormData): Promise<void> {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   if (viewer.role !== "coach") redirect("/coach/signup");
   await setNewPlayerAlerts(viewer.userId, formData.get("enabled") === "true");
   revalidatePath("/coach/profile");

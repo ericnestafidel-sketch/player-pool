@@ -126,7 +126,15 @@ export async function resolveViewer(userId: string): Promise<Viewer> {
       .where(eq(users.id, userId))
       .limit(1);
     if (row?.role === "admin") {
-      return { userId, role: "admin", coachStatus: null, signupIntent: null, emailVerified: false };
+      // Still read Clerk so the verified-email gate sees this admin's real verification status.
+      const adminSnap = await readClerkSnapshot(userId);
+      return {
+        userId,
+        role: "admin",
+        coachStatus: null,
+        signupIntent: null,
+        emailVerified: Boolean(adminSnap?.verifiedEmail),
+      };
     }
     if (row) {
       dbRole = row.role;

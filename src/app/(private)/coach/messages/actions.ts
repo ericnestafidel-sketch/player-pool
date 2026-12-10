@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { blockParentThread, replyToRequest, reportParentThread, startContact, unblockParentThread } from "@/lib/threads";
 import { getRequestViewer } from "@/lib/viewer";
+import { VERIFY_EMAIL_PATH } from "@/lib/verified-email";
 
 export type MessageState = { error?: string };
 
@@ -17,6 +18,7 @@ export async function sendContact(
 ): Promise<MessageState> {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   const result = await startContact(
     viewer,
     text(formData.get("playerId")).trim(),
@@ -36,6 +38,7 @@ export async function replyAsCoach(
 ): Promise<MessageState> {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   if (viewer.role !== "coach" || viewer.coachStatus !== "approved") {
     redirect(viewer.role === "coach" ? "/coach/pending" : "/access-denied");
   }
@@ -52,6 +55,7 @@ export async function replyAsCoach(
 async function approvedCoachId(): Promise<string> {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   if (viewer.role !== "coach" || viewer.coachStatus !== "approved") {
     redirect(viewer.role === "coach" ? "/coach/pending" : "/access-denied");
   }

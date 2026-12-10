@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { blockCoach, replyToRequest, reportCoach, unblockCoach } from "@/lib/threads";
 import { requireParentActor } from "@/lib/parent-actor";
 import { getRequestViewer, usesParentArea } from "@/lib/viewer";
+import { VERIFY_EMAIL_PATH } from "@/lib/verified-email";
 
 export type MessageState = { error?: string };
 
@@ -35,6 +36,7 @@ export async function replyAsParent(
 ): Promise<MessageState> {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   if (!usesParentArea(viewer)) redirect("/parent");
   const requestId = text(formData.get("requestId")).trim();
   const result = await replyToRequest(viewer, requestId, text(formData.get("body")));

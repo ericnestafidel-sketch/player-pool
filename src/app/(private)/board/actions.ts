@@ -6,6 +6,7 @@ import { closeBoardPost, reportBoardPost, saveBoardPost, type BoardInput } from 
 import type { BoardFormState } from "@/components/board-form";
 import { startParentContact } from "@/lib/threads";
 import { getRequestViewer } from "@/lib/viewer";
+import { VERIFY_EMAIL_PATH } from "@/lib/verified-email";
 
 function text(value: FormDataEntryValue | null): string {
   return typeof value === "string" ? value.trim() : "";
@@ -31,6 +32,7 @@ function inputFrom(formData: FormData): BoardInput {
 export async function createBoardPost(_previous: BoardFormState, formData: FormData): Promise<BoardFormState> {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   const result = await saveBoardPost(viewer, inputFrom(formData));
   if (!result.ok) return { fieldErrors: result.fieldErrors, error: result.error };
   revalidatePath("/board");
@@ -40,6 +42,7 @@ export async function createBoardPost(_previous: BoardFormState, formData: FormD
 export async function updateBoardPost(_previous: BoardFormState, formData: FormData): Promise<BoardFormState> {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   const id = text(formData.get("postId"));
   const result = await saveBoardPost(viewer, inputFrom(formData), id);
   if (!result.ok) return { fieldErrors: result.fieldErrors, error: result.error };
@@ -51,6 +54,7 @@ export async function updateBoardPost(_previous: BoardFormState, formData: FormD
 export async function closePost(formData: FormData) {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   const id = text(formData.get("postId"));
   await closeBoardPost(viewer, id);
   revalidatePath("/board");
@@ -61,6 +65,7 @@ export async function closePost(formData: FormData) {
 export async function reportPost(formData: FormData) {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   const id = text(formData.get("postId"));
   await reportBoardPost(viewer, id, text(formData.get("reason")));
   revalidatePath("/admin");
@@ -70,6 +75,7 @@ export async function reportPost(formData: FormData) {
 export async function messageCoach(formData: FormData) {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   const note = text(formData.get("message"));
   const result = await startParentContact(
     viewer,
