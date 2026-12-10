@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { countOpenNeeds } from "@/lib/board";
@@ -46,6 +47,14 @@ export default async function HomePage({
           : `Launch offer: the first ${LAUNCH_FREE_SEASON_SPOTS} players in ${launchStates().join("/")} get their first season, Spring 2027, free through May 31, 2027, no payment needed — ${spotsLeft} of ${LAUNCH_FREE_SEASON_SPOTS} spots left.`}
       </Link>
       <section className="hero">
+        <Image
+          className="hero-logo"
+          src="/player-pool-logo.png"
+          alt="Player Pool travel baseball logo"
+          width={192}
+          height={192}
+          priority
+        />
         <h1>Get your player seen by travel coaches</h1>
         <p>
           Parents list their player in a private pool that approved travel coaches search by age, position,

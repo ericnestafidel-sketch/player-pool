@@ -39,7 +39,8 @@ p{margin:0 0 var(--space-3)}
 a{color:inherit}
 small,.meta,.note{font-size:.875rem;color:var(--muted)}
 .site-header{position:sticky;top:0;z-index:100;background:var(--navy);color:var(--white);padding:14px 24px;display:flex;justify-content:space-between;align-items:center;box-shadow:var(--shadow-header)}
-.site-header .logo{font-size:1.25rem;font-weight:800;text-decoration:none}
+.site-header .logo{display:inline-flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:800;text-decoration:none}
+.site-header .logo-badge{width:40px;height:40px;border-radius:50%;flex:none}
 .site-header nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end}
 .site-header nav a{color:var(--white);text-decoration:none;margin-left:16px;font-size:.875rem;font-weight:600}
 .site-header nav a:hover,.site-header nav a.active{color:var(--gold)}
@@ -62,6 +63,7 @@ small,.meta,.note{font-size:.875rem;color:var(--muted)}
 a.founders{display:block;text-decoration:none}
 a.founders:hover{text-decoration:underline}
 .hero{background:linear-gradient(180deg,rgba(10,30,55,.78),rgba(10,30,55,.45) 60%,rgba(10,30,55,.7)),url('/field.jpg') center 60%/cover no-repeat;color:var(--white);padding:120px 24px 130px;text-align:center}
+.hero .hero-logo{display:block;width:176px;height:176px;margin:0 auto 22px;border-radius:50%;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))}
 .hero h1{font-size:2.75rem;margin:0 0 12px;text-shadow:0 2px 12px rgba(0,0,0,.5)}
 .hero p{font-size:1.15rem;max-width:660px;margin:0 auto 28px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 .hero .btn{margin:6px}
@@ -233,6 +235,7 @@ ul.checklist{list-style:none}
 @media(max-width:800px){
   .search{grid-template-columns:1fr}
   .hero h1{font-size:2rem}
+  .hero .hero-logo{width:132px;height:132px;margin-bottom:16px}
   .hero{padding:80px 20px 90px}
   .pricing-hero{padding:48px 20px 40px}
   .pricing-hero h1{font-size:1.85rem}
