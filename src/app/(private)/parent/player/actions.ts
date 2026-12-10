@@ -16,6 +16,7 @@ import { playerSignupStatus, SIGNUP_FULL_MESSAGE } from "@/lib/signup-access";
 import { requireParentActor } from "@/lib/parent-actor";
 import { getRequestViewer } from "@/lib/viewer";
 import { normalizeHeardAbout } from "@/lib/signup-source";
+import { VERIFY_EMAIL_PATH } from "@/lib/verified-email";
 
 export type PlayerFormState = {
   ok?: boolean;
@@ -63,6 +64,7 @@ export async function savePlayer(
 ): Promise<PlayerFormState> {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   const existingId = text(formData.get("playerId"));
   const sports = await listSports();
   if (!existingId && viewer.role !== "admin") {

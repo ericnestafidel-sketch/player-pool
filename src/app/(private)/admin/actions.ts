@@ -13,10 +13,12 @@ import {
   type WelcomeOutcome,
 } from "@/lib/coach-welcome";
 import { parentWelcomeDiagnostics, sendPendingParentWelcomes } from "@/lib/parent-welcome";
+import { VERIFY_EMAIL_PATH } from "@/lib/verified-email";
 
 async function requireAdminId(): Promise<string> {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   if (viewer.role === "admin" || (await clerkSaysAdmin(viewer.userId))) return viewer.userId;
   redirect("/");
 }

@@ -7,6 +7,7 @@ import { filtersFromParams, type SearchFilters } from "@/lib/player-rules";
 import { deleteSavedSearch, recordCoachView, saveCoachNote, saveCoachSearch } from "@/lib/player-store";
 import { listSports, preferredSport } from "@/lib/sport";
 import { getRequestViewer } from "@/lib/viewer";
+import { VERIFY_EMAIL_PATH } from "@/lib/verified-email";
 
 export type NoteState = { ok: boolean; error?: string };
 export type SaveSearchState = { ok: boolean; error?: string };
@@ -18,6 +19,7 @@ function text(value: FormDataEntryValue | null): string {
 async function approvedCoachId(): Promise<string> {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   if (viewer.role !== "coach" || viewer.coachStatus !== "approved") {
     redirect(viewer.role === "coach" ? "/coach/pending" : "/access-denied");
   }
@@ -27,6 +29,7 @@ async function approvedCoachId(): Promise<string> {
 export async function saveNote(_previous: NoteState, formData: FormData): Promise<NoteState> {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   if (viewer.role !== "coach" || viewer.coachStatus !== "approved") {
     return { ok: false, error: "Approved coaches can save notes." };
   }
@@ -43,7 +46,7 @@ export async function saveNote(_previous: NoteState, formData: FormData): Promis
 
 export async function recordProfileView(playerId: string): Promise<void> {
   const viewer = await getRequestViewer();
-  if (!viewer || viewer.role !== "coach" || viewer.coachStatus !== "approved") return;
+  if (!viewer || !viewer.emailVerified || viewer.role !== "coach" || viewer.coachStatus !== "approved") return;
   if (!(await canReadPlayer(viewer, playerId))) return;
   await recordCoachView(viewer.userId, playerId);
 }

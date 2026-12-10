@@ -7,6 +7,7 @@ import {
   SOURCE_COOKIE_MAX_AGE,
 } from "@/lib/signup-source";
 import { clerkConfigured, clerkSaysAdmin, resolveViewer, type Viewer } from "@/lib/viewer";
+import { pathRequiresVerifiedEmail, VERIFY_EMAIL_PATH } from "@/lib/verified-email";
 
 const isCoachSearch = createRouteMatcher(["/coach/search(.*)"]);
 const isCoachMessages = createRouteMatcher(["/coach/messages(.*)"]);
@@ -89,6 +90,17 @@ async function gatePlayer(
 
 async function authorize(request: NextRequest, userId: string | null) {
   if (isPublic(request)) return stamp(NextResponse.next(), request);
+  // Defense in depth: a signed-in user needs a verified primary email for the signed-in areas.
+  // Covers page loads and server actions posted to those paths. Fails closed if Clerk is unreachable.
+  if (userId && pathRequiresVerifiedEmail(request.nextUrl.pathname)) {
+    let verified = false;
+    try {
+      verified = (await resolveViewer(userId)).emailVerified;
+    } catch {
+      verified = false;
+    }
+    if (!verified) return redirectTo(request, VERIFY_EMAIL_PATH);
+  }
   const needsSession =
     isCoachSearch(request) ||
     isCoachMessages(request) ||
