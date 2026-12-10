@@ -365,3 +365,19 @@ ul.checklist{list-style:none}
 .bubble.parent{border-left:4px solid var(--gold)}
 .bubble.coach{border-left:4px solid var(--navy)}
 .bubble p:last-child{margin-bottom:0}
+
+/* Coach Needs Board */
+.need-card{padding:16px 18px}
+.need-card h2.need-title{text-align:left;font-size:1.25rem;line-height:1.25;margin:0 0 10px;color:var(--navy);overflow-wrap:anywhere}
+.need-card h2.need-title a{color:var(--navy);text-decoration:underline;text-underline-offset:3px}
+h1.need-title-detail{font-size:1.75rem;line-height:1.25;margin:4px 0 10px;overflow-wrap:anywhere}
+.need-chips{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.need-chip{background:#eef3f9;color:var(--navy);font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;font-family:var(--font-display)}
+.need-chip-state{background:#e5e7eb;color:#4b5563}
+.need-facts{list-style:none;margin:0 0 6px;padding:0;color:var(--text);font-size:15px;line-height:1.5}
+.need-facts li{margin:2px 0}
+.need-card-inactive{opacity:.6;filter:grayscale(1)}
+.need-card-inactive h2.need-title{color:var(--muted)}
+.need-apply-cta{margin:16px 0}
+.btn.need-apply-btn{display:block;width:100%;text-align:center;font-size:1.15rem;padding:16px 22px;box-sizing:border-box}
+.need-note{font-size:16px;line-height:1.55;overflow-wrap:anywhere}

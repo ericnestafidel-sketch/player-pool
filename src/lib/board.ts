@@ -6,12 +6,16 @@ import { isLaunchState, launchStateMessage, launchStates } from "@/lib/launch";
 import {
   boardFieldError,
   boardNeedLine,
+  boardNeedState,
   boardNoteError,
   boardSchedule,
   closeInstant,
   indianaToday,
+  INACTIVE_NEED_DAYS,
   needStillOpen,
   shiftIsoDate,
+  sortBoardPosts,
+  type NeedState,
 } from "@/lib/board-rules";
 import { toPublicCoach, type PublicCoach } from "@/lib/coach-profile";
 import { MATCHING_NEED_SUBJECT } from "@/lib/message-text";
@@ -35,6 +39,8 @@ export type BoardPostView = {
   playersNeeded: number;
   closesOn: string;
   summary: string;
+  /** open, or filled (coach closed it) or closed (past its close or end date). Not open = greyed out. */
+  needState: NeedState;
   notes: string | null;
   expiresAt: Date;
   createdAt: Date;
@@ -130,6 +136,29 @@ function openConditions(now: Date) {
   );
 }
 
+/**
+ * Filled or past-close Needs from the last INACTIVE_NEED_DAYS days. Same privacy rules as an open Need:
+ * hidden, removed, and not-approved-coach posts never show.
+ */
+function recentInactiveConditions(now: Date) {
+  const today = indianaToday(now);
+  const cutoffDate = shiftIsoDate(today, -INACTIVE_NEED_DAYS);
+  const cutoffInstant = new Date(now.getTime() - INACTIVE_NEED_DAYS * 24 * 60 * 60 * 1000);
+  return and(
+    isNull(boardPosts.hiddenAt),
+    isNull(boardPosts.removedAt),
+    eq(coaches.status, "approved"),
+    or(
+      and(isNotNull(boardPosts.closedAt), gte(boardPosts.closedAt, cutoffInstant)),
+      and(
+        isNull(boardPosts.closedAt),
+        gte(boardPosts.closesOn, cutoffDate),
+        or(lt(boardPosts.closesOn, today), lt(boardPosts.endsOn, today)),
+      ),
+    ),
+  );
+}
+
 /** A Need is deleted 90 days after a coach closes it, or 90 days after its close date. */
 export const NEED_RETENTION_DAYS = 90;
 
@@ -169,9 +198,9 @@ export async function listBoardPosts(viewer: Viewer, now = new Date()): Promise<
     .select(columns)
     .from(boardPosts)
     .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
-    .where(openConditions(now))
+    .where(or(openConditions(now), recentInactiveConditions(now)))
     .orderBy(desc(boardPosts.createdAt));
-  return rows.map((row) => toView(row, viewer.userId));
+  return sortBoardPosts(rows.map((row) => toView(row, viewer.userId, now)));
 }
 
 export async function loadBoardPost(viewer: Viewer, id: string, now = new Date()): Promise<BoardPostView | null> {
@@ -193,10 +222,10 @@ export async function loadBoardPost(viewer: Viewer, id: string, now = new Date()
   const visible =
     !row.hiddenAt && !row.closedAt && needStillOpen(row.closesOn, row.endsOn, now) && row.status === "approved";
   if (!visible && !owner && viewer.role !== "admin") return null;
-  return toView(row, viewer.userId);
+  return toView(row, viewer.userId, now);
 }
 
-function toView(row: PostRow, viewerId: string): BoardPostView {
+function toView(row: PostRow, viewerId: string, now: Date): BoardPostView {
   return {
     id: row.id,
     coachId: row.coachId,
@@ -212,6 +241,7 @@ function toView(row: PostRow, viewerId: string): BoardPostView {
     playersNeeded: row.playersNeeded,
     closesOn: row.closesOn,
     summary: boardNeedLine(row),
+    needState: boardNeedState(row, now),
     notes: row.notes,
     expiresAt: row.expiresAt,
     createdAt: row.createdAt,
