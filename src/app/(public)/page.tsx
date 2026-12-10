@@ -21,8 +21,13 @@ export const metadata: Metadata = publicMetadata({
 /** Request-time render so the free-spot count is not frozen during the build. */
 export const instant = false;
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await connection();
+  const accountDeleted = (await searchParams)["account-deleted"] === "1";
   const [spotsLeft, openNeeds, signupStatus] = await Promise.all([
     freeSeasonSpotsRemaining(),
     countOpenNeeds(),
@@ -30,6 +35,11 @@ export default async function HomePage() {
   ]);
   return (
     <>
+      {accountDeleted ? (
+        <p className="status-badge badge-ok" role="status">
+          Your account and player profiles have been deleted. Thank you for using Player Pool.
+        </p>
+      ) : null}
       <Link className="founders" href="/pricing">
         {signupStatus === "full"
           ? "Player sign-ups are full for now, check back soon."

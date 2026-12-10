@@ -2,12 +2,14 @@ import { and, isNotNull, lte, sql } from "drizzle-orm";
 import { subscriptions } from "@/db/schema";
 import { getDb } from "@/db";
 import { purgeDeletedPlayers } from "@/lib/player-store";
+import { runRetentionCleanup } from "@/lib/retention";
 
 /**
  * Daily Vercel cron. Soft-deleted profiles older than 30 days are erased here,
  * not when someone happens to open a page. Listings past expires_at are already
  * hidden by search when REQUIRE_PAID_LISTING is on. A season ends the day after
  * its last day: Spring through May 31, Summer through August 31, Fall through October 31.
+ * Also runs the 24-month retention cleanup promised in the Privacy Policy (Section 9).
  */
 export async function GET(request: Request) {
   const secret = process.env["CRON_SECRET"];
@@ -21,5 +23,8 @@ export async function GET(request: Request) {
     .select({ total: sql<number>`count(*)::int` })
     .from(subscriptions)
     .where(and(isNotNull(subscriptions.paidAt), lte(subscriptions.expiresAt, new Date())));
-  return Response.json({ expired: Number(row?.total ?? 0), purged: true });
+  // M6: 24-month retention (messages, view log, inactive parent accounts). Counts only in logs.
+  const retention = await runRetentionCleanup();
+  console.info("Retention cleanup", JSON.stringify(retention));
+  return Response.json({ expired: Number(row?.total ?? 0), purged: true, retention });
 }

@@ -18,6 +18,7 @@ import { getDb } from "@/db";
 import { getRequestViewer } from "@/lib/viewer";
 import { pausePlayer } from "./player/actions";
 import { confirmParent } from "./actions";
+import { DeleteAccountForm } from "@/components/delete-account-form";
 
 export default function ParentPage() {
   return (
@@ -148,6 +149,7 @@ async function ParentHome() {
       <p>
         <Link href="/parent/inbox">Messages from coaches</Link>
       </p>
+      {viewer.role === "parent" ? <DeleteAccountForm /> : null}
     </main>
   );
 }

@@ -293,7 +293,7 @@ export async function refundListing(
   return { ok: true };
 }
 
-type ListingDb = Pick<NonNullable<ReturnType<typeof getDb>>, "select" | "insert" | "update">;
+type ListingDb = Pick<NonNullable<ReturnType<typeof getDb>>, "select" | "insert" | "update" | "execute">;
 
 /** Grant the current season at $0 and consume a FIRST100 spot. Admin test players are skipped. */
 export async function grantFreeFirstSeason(
@@ -303,6 +303,9 @@ export async function grantFreeFirstSeason(
   if (input.adminTest) return "ok";
   const now = input.now ?? new Date();
   const cap = playerSignupCap();
+  // M4: serialize the free-spot count and grant so concurrent sign-ups cannot pass the cap.
+  // Same advisory-lock pattern as setCoachStatus. Released at commit or rollback.
+  await db.execute(sql`select pg_advisory_xact_lock(48303)`);
   const used = await countFreeSeasonPlayers(db);
   if (used >= cap) return "full";
   const current = currentSeason(now);
