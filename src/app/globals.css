@@ -381,3 +381,12 @@ h1.need-title-detail{font-size:1.75rem;line-height:1.25;margin:4px 0 10px;overfl
 .need-apply-cta{margin:16px 0}
 .btn.need-apply-btn{display:block;width:100%;text-align:center;font-size:1.15rem;padding:16px 22px;box-sizing:border-box}
 .need-note{font-size:16px;line-height:1.55;overflow-wrap:anywhere}
+
+/* Tournament links in the header and footer: a label plus Indiana, Illinois, Ohio. */
+.tournament-links{display:inline-flex;flex-wrap:wrap;align-items:center;margin-left:16px}
+.tournament-links-label{font-size:.875rem;font-weight:600}
+.site-header nav .tournament-links-label{color:var(--white)}
+.site-header nav .tournament-links a{margin-left:8px}
+footer .tournament-links{margin:0 8px}
+footer .tournament-links a{margin:0 0 0 8px}
+@media(max-width:800px){.site-header nav .tournament-links{margin:4px 10px 4px 0}}

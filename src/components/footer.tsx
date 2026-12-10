@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BUSINESS_COPYRIGHT, BUSINESS_LEGAL_NAME } from "@/lib/brand";
 import { supportEmail } from "@/lib/legal";
+import { TournamentLinks } from "@/components/tournament-links";
 
 export function SiteFooter() {
   const email = supportEmail();
@@ -10,9 +11,7 @@ export function SiteFooter() {
       <p>
         <Link href="/coaches">Coaches</Link>
         <Link href="/pricing">Pricing</Link>
-        <a href="https://hoosier-diamond-directory.vercel.app/tournaments.html" target="_blank" rel="noopener">
-          Find 2027 Indiana tournaments
-        </a>
+        <TournamentLinks />
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
         <Link href="/terms#refunds">Refunds</Link>
