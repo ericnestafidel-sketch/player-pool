@@ -1,5 +1,6 @@
 import { UserButton } from "@clerk/nextjs";
 import { connection } from "next/server";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AdminNav } from "@/components/admin-nav";
@@ -14,7 +15,8 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <Link className="logo" href="/">
-        ⚾ Player Pool
+        <Image className="logo-badge" src="/player-pool-logo.png" alt="" width={40} height={40} />
+        Player Pool
       </Link>
       <nav>
         <Link href="/#how">How it works</Link>
