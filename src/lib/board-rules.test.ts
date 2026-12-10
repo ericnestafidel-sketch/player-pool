@@ -4,11 +4,16 @@ import { boardGate, canPostBoard, canReadBoard } from "@/lib/board";
 import {
   boardCloseWarning,
   boardExpiresAt,
+  boardNeedChips,
+  boardNeedFacts,
   boardNeedLine,
+  boardNeedState,
+  boardNeedTitle,
   boardNoteError,
   boardSchedule,
   needStillOpen,
   openNeedsCopy,
+  sortBoardPosts,
 } from "@/lib/board-rules";
 import type { Viewer } from "@/lib/viewer";
 
@@ -161,4 +166,70 @@ test("an end date before the start date is still blocked", () => {
     eventName: "",
   });
   assert.match(bad.errors.endsOn ?? "", /end date cannot be before the start/);
+});
+
+const NEED = {
+  ageGroup: "10U",
+  positions: ["Pitcher", "Catcher", "First base", "Utility"],
+  skillLevels: ["AA", "USSSA A"],
+  county: "Montgomery",
+  state: "IN",
+  eventName: "1-2 Open spots for Full-time player",
+  startsOn: "2026-11-19",
+  endsOn: "2027-09-01",
+  playersNeeded: 2,
+  closesOn: "2027-03-01",
+};
+
+test("need title is age plus positions only", () => {
+  assert.equal(boardNeedTitle(NEED), "10U · P, C, 1B, UT");
+  assert.equal(boardNeedTitle({ ageGroup: "12U", positions: [] }), "12U");
+});
+
+test("need chips are the USSSA levels and county/state", () => {
+  assert.deepEqual(boardNeedChips(NEED), ["USSSA AA", "USSSA A", "Montgomery Co., IN"]);
+});
+
+test("need facts are one line each and carry no team, coach, or contact details", () => {
+  assert.deepEqual(boardNeedFacts(NEED), [
+    "1-2 Open spots for Full-time player",
+    "2 players needed",
+    "Nov 19, 2026–Sep 1, 2027",
+    "Closes Mar 1",
+  ]);
+  assert.deepEqual(boardNeedFacts({ ...NEED, eventName: " ", playersNeeded: 1 }).slice(0, 1), ["1 player needed"]);
+});
+
+test("the title and the card line list the same positions", () => {
+  assert.ok(boardNeedLine({ ...NEED }).startsWith(boardNeedTitle(NEED)));
+});
+
+test("need state: open, filled by the coach, or closed by date", () => {
+  const now = new Date("2027-01-15T17:00:00Z");
+  const base = { closedAt: null, closesOn: "2027-03-01", endsOn: "2027-09-01" };
+  assert.equal(boardNeedState(base, now), "open");
+  assert.equal(boardNeedState({ ...base, closedAt: new Date("2027-01-10T00:00:00Z") }, now), "filled");
+  assert.equal(boardNeedState({ ...base, closesOn: "2027-01-10" }, now), "closed");
+  assert.equal(boardNeedState({ ...base, closesOn: "2027-01-10", endsOn: "2027-01-12" }, now), "closed");
+});
+
+test("open needs sort first (newest first), then filled or closed needs (latest end first)", () => {
+  const mk = (id: string, needState: "open" | "filled" | "closed", created: string, closedAt: string | null, closesOn: string) => ({
+    id,
+    needState,
+    createdAt: new Date(created),
+    closedAt: closedAt ? new Date(closedAt) : null,
+    closesOn,
+  });
+  const sorted = sortBoardPosts([
+    mk("closed-old", "closed", "2027-01-01T00:00:00Z", null, "2027-01-05"),
+    mk("open-old", "open", "2027-01-02T00:00:00Z", null, "2027-03-01"),
+    mk("filled", "filled", "2027-01-03T00:00:00Z", "2027-01-12T00:00:00Z", "2027-03-01"),
+    mk("open-new", "open", "2027-01-09T00:00:00Z", null, "2027-03-01"),
+    mk("closed-new", "closed", "2027-01-04T00:00:00Z", null, "2027-01-10"),
+  ]);
+  assert.deepEqual(
+    sorted.map((post) => post.id),
+    ["open-new", "open-old", "filled", "closed-new", "closed-old"],
+  );
 });

@@ -6,6 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BoardForm } from "@/components/board-form";
 import { BoardStatus } from "@/components/board-status";
+import { NeedSummary, needTitle } from "@/components/need-summary";
 import { closePost, messageCoach, reportPost } from "@/app/(private)/board/actions";
 import { players } from "@/db/schema";
 import { getDb } from "@/db";
@@ -61,11 +62,19 @@ async function Post({
       <p className="meta">
         <Link href="/board">Coach needs</Link>
       </p>
-      <h1>{post.summary}</h1>
+      <h1 className="need-title need-title-detail">{needTitle(post)}</h1>
+      <NeedSummary need={post} />
       {mine ? <p className="meta">Team on your post: {post.teamName}</p> : null}
       {query.reported ? <p className="meta">Report sent. Our staff can hide or remove this post.</p> : null}
       {query.error ? <p className="field-error">That could not be saved. Check the fields and try again.</p> : null}
-      {post.notes ? <p>{post.notes}</p> : null}
+      {!mine && viewer.role === "parent" && post.needState === "open" ? (
+        <p className="need-apply-cta">
+          <a className="btn gold need-apply-btn" href="#apply">
+            Apply with a Player #
+          </a>
+        </p>
+      ) : null}
+      {post.notes ? <p className="need-note">{post.notes}</p> : null}
       <p className="meta">Coach contact details are not shown. Messages stay in Player Pool.</p>
       {mine && query.edit === "1" ? (
         <BoardForm action="edit" post={post} />
@@ -84,7 +93,7 @@ async function Post({
         </div>
       ) : null}
       {!mine && viewer.role === "parent" ? (
-        <form action={messageCoach} className="section-card">
+        <form action={messageCoach} className="section-card" id="apply">
           <h2>Apply</h2>
           <p className="meta">
             Apply with a Player # profile. The team name is not on this page. It appears in your

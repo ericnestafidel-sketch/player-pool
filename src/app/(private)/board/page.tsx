@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BoardStatus } from "@/components/board-status";
 import { HowApplyingWorks } from "@/components/how-applying-works";
+import { NeedCard } from "@/components/need-card";
 import { boardGate, canPostBoard, listBoardPosts, markNeedAlertsRead } from "@/lib/board";
 import { getRequestViewer } from "@/lib/viewer";
 
@@ -35,7 +36,6 @@ async function Board() {
         Approved coaches post the players they need. County and state only. No email, phone, or links.
         Message inside Player Pool.
       </p>
-      <HowApplyingWorks />
       {canPostBoard(viewer) ? (
         <p>
           <Link className="btn gold" href="/board/new">
@@ -48,15 +48,16 @@ async function Board() {
       ) : (
         <div className="stack">
           {posts.map((post) => (
-            <article className="section-card" key={post.id}>
-              <h2>
-                <Link href={`/board/${post.id}`}>{post.summary}</Link>
-              </h2>
-              {post.mine ? <p className="meta">Your post</p> : null}
-            </article>
+            <NeedCard
+              key={post.id}
+              id={post.id}
+              mine={post.mine}
+              need={post}
+            />
           ))}
         </div>
       )}
+      <HowApplyingWorks />
     </main>
   );
 }

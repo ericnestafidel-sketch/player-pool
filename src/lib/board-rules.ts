@@ -196,3 +196,60 @@ export function boardExpiresAt(now: Date, seasonExpiresAt: Date | null, neededTh
   if (neededThrough && neededThrough < expires) expires = neededThrough;
   return expires;
 }
+
+/** Title line for a Need on the list and the detail page. Age and positions only. */
+export function boardNeedTitle(input: { ageGroup: string; positions: string[] }): string {
+  return [input.ageGroup, formatPositions(input.positions)].filter(Boolean).join(" · ");
+}
+
+/** Chips under the title: USSSA level(s), then county and state. */
+export function boardNeedChips(input: { skillLevels: string[]; county: string; state: string }): string[] {
+  const levels = input.skillLevels.map((level) => (level.startsWith("USSSA ") ? level : "USSSA " + level));
+  return [...levels, formatLocation(input.county, input.state)];
+}
+
+/** One line per fact: the coach's event line (if any), players needed, dates, close date. */
+export function boardNeedFacts(input: {
+  eventName: string | null;
+  startsOn: string;
+  endsOn: string;
+  playersNeeded: number;
+  closesOn: string;
+}): string[] {
+  const event = input.eventName?.trim();
+  return [
+    ...(event ? [event] : []),
+    input.playersNeeded === 1 ? "1 player needed" : input.playersNeeded + " players needed",
+    formatNeedRange(input.startsOn, input.endsOn),
+    "Closes " + formatNeedDay(input.closesOn),
+  ];
+}
+
+export type NeedState = "open" | "filled" | "closed";
+
+/** Filled = the coach closed the post. Closed = past its close date or end date. */
+export function boardNeedState(
+  input: { closedAt: Date | null; closesOn: string; endsOn: string },
+  now: Date,
+): NeedState {
+  if (input.closedAt) return "filled";
+  return needStillOpen(input.closesOn, input.endsOn, now) ? "open" : "closed";
+}
+
+/** Greyed-out Needs stay on the list for this many days after they are filled or close. */
+export const INACTIVE_NEED_DAYS = 30;
+
+/** Open Needs first (newest first), then filled or closed Needs (most recently ended first). */
+export function sortBoardPosts<T extends { needState: NeedState; createdAt: Date; closedAt: Date | null; closesOn: string }>(
+  posts: T[],
+): T[] {
+  const endKey = (post: T) => (post.closedAt ? post.closedAt.getTime() : Date.parse(post.closesOn + "T00:00:00Z"));
+  return [...posts].sort((a, b) => {
+    const aOpen = a.needState === "open";
+    const bOpen = b.needState === "open";
+    if (aOpen !== bOpen) return aOpen ? -1 : 1;
+    if (aOpen) return b.createdAt.getTime() - a.createdAt.getTime();
+    return endKey(b) - endKey(a);
+  });
+}
+
