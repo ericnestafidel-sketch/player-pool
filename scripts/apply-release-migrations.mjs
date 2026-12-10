@@ -105,6 +105,10 @@ try {
   await client.query(`alter table "parents" add column if not exists "retention_notice_sent_at" timestamp with time zone`);
   await recordJournal("0017_parent_retention_notice");
 
+  // 0018: marks a Need an admin posted on the coach's behalf. Nullable, no default.
+  await client.query(`alter table "board_posts" add column if not exists "posted_by_admin_at" timestamp with time zone`);
+  await recordJournal("0018_board_posted_by_admin");
+
   await client.query("commit");
   console.log("[migrate] Release migrations 0011 and 0012 are applied.");
 } catch (error) {

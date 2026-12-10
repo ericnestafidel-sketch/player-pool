@@ -386,6 +386,8 @@ export const boardPosts = pgTable(
     /** Hidden after this date. Defaults to the day before the start, and cannot be after the end. */
     closesOn: date("closes_on").notNull(),
     notes: text("notes"),
+    /** Set when an admin posted this Need on the coach's behalf (done-for-you Coach Needs). Null = the coach posted it. */
+    postedByAdminAt: timestamp("posted_by_admin_at", { withTimezone: true }),
     closedAt: timestamp("closed_at", { withTimezone: true }),
     hiddenAt: timestamp("hidden_at", { withTimezone: true }),
     removedAt: timestamp("removed_at", { withTimezone: true }),
