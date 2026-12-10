@@ -1,0 +1,92 @@
+import { adminApiAuthorized, unauthorized } from "@/lib/admin-api-auth";
+import {
+  listNeedsForCoach,
+  loadNeedForAdmin,
+  lookupCoach,
+  postNeedOnBehalf,
+  type OnBehalfInput,
+} from "@/lib/on-behalf-need";
+
+
+const NO_STORE = { "Cache-Control": "no-store" };
+
+function str(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return "";
+}
+
+function list(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string").map((item) => item.trim());
+  if (typeof value === "string") return value.split(",").map((item) => item.trim()).filter(Boolean);
+  return [];
+}
+
+/**
+ * POST /api/admin/needs  (Authorization: Bearer $ADMIN_API_TOKEN)
+ * Body: { coachEmail | coachId, ageGroup, positions[], skillLevels[], state, county,
+ *         startsOn, endsOn, closesOn?, playersNeeded, eventName?, notes?, teamName? }
+ * Creates a Need under the approved coach's account. 201 { ok, id, title, url }.
+ */
+export async function POST(request: Request) {
+  if (!adminApiAuthorized(request)) return unauthorized();
+  let body: Record<string, unknown>;
+  try {
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return Response.json({ ok: false, error: "Send a JSON object." }, { status: 400, headers: NO_STORE });
+  }
+  const input: OnBehalfInput = {
+    teamName: str(body.teamName),
+    ageGroup: str(body.ageGroup),
+    positions: list(body.positions),
+    skillLevels: list(body.skillLevels),
+    state: str(body.state),
+    county: str(body.county),
+    eventName: str(body.eventName),
+    startsOn: str(body.startsOn),
+    endsOn: str(body.endsOn),
+    closesOn: str(body.closesOn),
+    playersNeeded: str(body.playersNeeded),
+    notes: str(body.notes),
+  };
+  const result = await postNeedOnBehalf(
+    { coachEmail: str(body.coachEmail), coachId: str(body.coachId) },
+    input,
+  );
+  if (!result.ok) {
+    return Response.json(
+      { ok: false, error: result.error, fieldErrors: result.fieldErrors },
+      { status: result.status, headers: NO_STORE },
+    );
+  }
+  return Response.json({ ok: true, id: result.id, title: result.title, url: result.url }, { status: 201, headers: NO_STORE });
+}
+
+/**
+ * GET /api/admin/needs?id=<needId>            -> { ok, need } with live true/false
+ * GET /api/admin/needs?coachEmail=<email>    -> { ok, coach: { exists, approved }, needs: [...] }
+ * GET /api/admin/needs?coachId=<id>          -> same
+ */
+export async function GET(request: Request) {
+  if (!adminApiAuthorized(request)) return unauthorized();
+  const params = new URL(request.url).searchParams;
+  const id = params.get("id")?.trim() ?? "";
+  if (id) {
+    const need = await loadNeedForAdmin(id);
+    if (!need) return Response.json({ ok: false, error: "No Need with that id." }, { status: 404, headers: NO_STORE });
+    return Response.json({ ok: true, need }, { headers: NO_STORE });
+  }
+  const coach = await lookupCoach({
+    coachEmail: params.get("coachEmail") ?? "",
+    coachId: params.get("coachId") ?? "",
+  });
+  if ("error" in coach) return Response.json({ ok: false, error: coach.error }, { status: 400, headers: NO_STORE });
+  const needs = coach.coachId ? await listNeedsForCoach(coach.coachId) : [];
+  return Response.json(
+    { ok: true, coach: { exists: coach.exists, approved: coach.approved, status: coach.status }, needs },
+    { headers: NO_STORE },
+  );
+}

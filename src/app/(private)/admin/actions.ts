@@ -163,3 +163,49 @@ export async function sendParentWelcomeEmailsNow() {
   });
   redirect("/admin?" + query.toString());
 }
+
+function listField(formData: FormData, name: string): string[] {
+  return formData.getAll(name).filter((value): value is string => typeof value === "string");
+}
+
+function field(formData: FormData, name: string): string {
+  const value = formData.get(name);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/**
+ * Admin-only: post a Coach Needs Board Need on an approved coach's behalf (done-for-you Coach Needs),
+ * only after the coach OK'd the wording. Same checks as POST /api/admin/needs.
+ */
+export async function postNeedOnBehalfAction(formData: FormData) {
+  await requireAdminId();
+  const { postNeedOnBehalf } = await import("@/lib/on-behalf-need");
+  const result = await postNeedOnBehalf(
+    { coachEmail: field(formData, "coachEmail") },
+    {
+      ageGroup: field(formData, "ageGroup"),
+      positions: listField(formData, "positions"),
+      skillLevels: listField(formData, "skillLevels"),
+      state: field(formData, "state"),
+      county: field(formData, "county"),
+      eventName: field(formData, "eventName"),
+      startsOn: field(formData, "startsOn"),
+      endsOn: field(formData, "endsOn"),
+      closesOn: field(formData, "closesOn"),
+      playersNeeded: field(formData, "playersNeeded"),
+      notes: field(formData, "notes"),
+    },
+  );
+  revalidatePath("/admin");
+  const query = new URLSearchParams();
+  if (result.ok) {
+    revalidatePath("/board");
+    query.set("onbehalf", "posted");
+    query.set("needId", result.id);
+  } else {
+    query.set("onbehalf", "error");
+    const messages = [result.error, ...Object.values(result.fieldErrors)].filter(Boolean).join(" ");
+    query.set("onbehalfMsg", messages.slice(0, 400) || "Could not post the Need.");
+  }
+  redirect("/admin?" + query.toString() + "#on-behalf");
+}

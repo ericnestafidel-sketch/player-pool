@@ -6,7 +6,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AdminNav } from "@/components/admin-nav";
-import { askForInfo, moderatePost, resendWelcomeEmail, sendParentWelcomeEmailsNow, sendWelcomeEmailsNow, reviewReport, reviewThreadReport, toggleFoundingCoach, updateCoachStatus } from "./actions";
+import { BASEBALL_LEVELS, BASEBALL_POSITIONS } from "@/lib/coach-options";
+import { ON_BEHALF_AGES, ON_BEHALF_STATES } from "@/lib/on-behalf-need";
+import { postNeedOnBehalfAction, askForInfo, moderatePost, resendWelcomeEmail, sendParentWelcomeEmailsNow, sendWelcomeEmailsNow, reviewReport, reviewThreadReport, toggleFoundingCoach, updateCoachStatus } from "./actions";
 import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
 import { listOpenBoardReports } from "@/lib/board";
 import { listOpenThreadReports } from "@/lib/threads";
@@ -42,6 +44,9 @@ type AdminParams = {
   db?: string;
   outcome?: string;
   eligible?: string;
+  onbehalf?: string;
+  onbehalfMsg?: string;
+  needId?: string;
 };
 
 function countParam(value: string | undefined): number {
@@ -250,6 +255,7 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
         </button>
       </form>
       <ParentWelcomeNotice params={params} />
+      <OnBehalfNeedForm params={params} />
       <p className="meta">
         Sends the one-time welcome email to approved coaches who have not had it yet. Coaches already
         marked as welcomed are skipped; use &quot;Resend welcome&quot; on a coach to send it again.
@@ -595,5 +601,72 @@ async function SignupSources() {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Done-for-you Coach Needs: post a Need under an approved coach's account after the coach OK'd the wording. */
+function OnBehalfNeedForm({ params }: { params: AdminParams }) {
+  return (
+    <details className="section-card" id="on-behalf" open={params.onbehalf ? true : undefined}>
+      <summary>Post a Need on a coach&apos;s behalf</summary>
+      <p className="meta">
+        Only after the coach said yes to the done-for-you offer, signed up, was hand-approved, and OK&apos;d the
+        exact wording. Use the approved wording as-is. Indiana, Illinois, or Ohio; 9U&ndash;14U.
+      </p>
+      {params.onbehalf === "posted" && params.needId ? (
+        <p className="meta">
+          Posted. <Link href={"/board/" + encodeURIComponent(params.needId)}>Open the Need</Link>
+        </p>
+      ) : null}
+      {params.onbehalf === "error" ? <p className="field-error">{params.onbehalfMsg}</p> : null}
+      <form action={postNeedOnBehalfAction}>
+        <label htmlFor="ob-coachEmail">Coach account email</label>
+        <input id="ob-coachEmail" name="coachEmail" type="email" required />
+        <label htmlFor="ob-age">Age group</label>
+        <select id="ob-age" name="ageGroup" required defaultValue="">
+          <option value="" disabled>Choose</option>
+          {ON_BEHALF_AGES.map((age) => (
+            <option key={age} value={age}>{age}</option>
+          ))}
+        </select>
+        <fieldset>
+          <legend>Positions</legend>
+          {BASEBALL_POSITIONS.map((position) => (
+            <label key={position}>
+              <input type="checkbox" name="positions" value={position} /> {position}
+            </label>
+          ))}
+        </fieldset>
+        <fieldset>
+          <legend>USSSA level (one or two)</legend>
+          {BASEBALL_LEVELS.map((level) => (
+            <label key={level}>
+              <input type="checkbox" name="skillLevels" value={level} /> {level}
+            </label>
+          ))}
+        </fieldset>
+        <label htmlFor="ob-state">State</label>
+        <select id="ob-state" name="state" required defaultValue="IN">
+          {ON_BEHALF_STATES.map((state) => (
+            <option key={state} value={state}>{state}</option>
+          ))}
+        </select>
+        <label htmlFor="ob-county">County</label>
+        <input id="ob-county" name="county" required />
+        <label htmlFor="ob-event">Tournament or tryout name (optional)</label>
+        <input id="ob-event" name="eventName" maxLength={80} />
+        <label htmlFor="ob-start">Start date</label>
+        <input id="ob-start" name="startsOn" type="date" required />
+        <label htmlFor="ob-end">End date</label>
+        <input id="ob-end" name="endsOn" type="date" required />
+        <label htmlFor="ob-close">Close date (optional, defaults to the day before the start)</label>
+        <input id="ob-close" name="closesOn" type="date" />
+        <label htmlFor="ob-players">Players needed</label>
+        <input id="ob-players" name="playersNeeded" type="number" min={1} max={99} defaultValue={1} required />
+        <label htmlFor="ob-notes">Note (approved wording)</label>
+        <textarea id="ob-notes" name="notes" maxLength={500} rows={3} />
+        <button className="btn navy" type="submit">Post Need for this coach</button>
+      </form>
+    </details>
   );
 }

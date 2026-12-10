@@ -279,6 +279,7 @@ export async function saveBoardPost(
   input: BoardInput,
   postId?: string,
   now = new Date(),
+  options: { postedByAdmin?: boolean } = {},
 ): Promise<{ ok: true; id: string } | { ok: false; error?: string; fieldErrors: Record<string, string> }> {
   if (!canPostBoard(viewer)) return { ok: false, error: "Only an approved coach can post.", fieldErrors: {} };
   const db = getDb();
@@ -335,7 +336,12 @@ export async function saveBoardPost(
   }
   const [created] = await db
     .insert(boardPosts)
-    .values({ ...values, coachId: viewer.userId })
+    .values({
+        ...values,
+        coachId: viewer.userId,
+        // Only named for admin-posted Needs, so a normal coach post never depends on the new column.
+        ...(options.postedByAdmin ? { postedByAdminAt: now } : {}),
+      })
     .returning({ id: boardPosts.id });
   if (!created) return { ok: false, error: "Could not save the post.", fieldErrors: {} };
   try {

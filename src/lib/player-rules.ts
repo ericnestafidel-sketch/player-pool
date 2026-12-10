@@ -748,7 +748,14 @@ const NOT_NAME_WORDS = new Set(
  * names. Only call this when a note is created or changed, so existing notes
  * are grandfathered.
  */
-export function notePrivacyError(value: string, label = "The note"): string | null {
+export function notePrivacyError(
+  value: string,
+  label = "The note",
+  options: {
+    /** Coach Needs Board notes allow town and tournament mentions (Eric, Dec 9). */
+    allowTowns?: boolean;
+  } = {},
+): string | null {
   const base = privateTextError(value, label);
   if (base) return base;
   if (URL_RE.test(value) || HANDLE_RE.test(value) || SOCIAL_RE.test(value)) {
@@ -757,8 +764,10 @@ export function notePrivacyError(value: string, label = "The note"): string | nu
   if (SPELLED_PHONE_RE.test(value)) {
     return `${label} cannot include a phone number.`;
   }
-  const town = townMentionError(value, label);
-  if (town) return town;
+  if (!options.allowTowns) {
+    const town = townMentionError(value, label);
+    if (town) return town;
+  }
   if (RELATION_NAME_RE.test(value) || NAMED_RE.test(value)) {
     return `${label} cannot include a person's name.`;
   }
@@ -805,5 +814,21 @@ export function townMentionError(value: string, label = "The note"): string | nu
   if (STRONG_TOWN_RE.test(value) || PLACE_PHRASE_TOWN_RE.test(value)) {
     return `${label} cannot include a town or city name. Show county and state only.`;
   }
+  return null;
+}
+
+const SCHOOL_RE =
+  /\b(?:high|middle|elementary|grade|junior\s+high|jr\.?\s+high)\s+schools?\b|\bschool\s+(?:district|team)\b|\b[A-Z][a-z]+\s+(?:Academy|High)\b|\b(?:academy|christian\s+school)\b/i;
+
+/**
+ * Note check for a Coach Needs Board Need that an admin posts on a coach's behalf.
+ * Same rules as a parent's note for coaches (emails, phones, addresses, links, social handles,
+ * spelled-out phone numbers, likely person names), plus school names, but town and tournament
+ * mentions are allowed.
+ */
+export function boardOnBehalfNoteError(value: string, label = "Notes"): string | null {
+  const base = notePrivacyError(value, label, { allowTowns: true });
+  if (base) return base;
+  if (SCHOOL_RE.test(value)) return `${label} cannot include a school name.`;
   return null;
 }
