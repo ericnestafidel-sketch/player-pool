@@ -8,6 +8,7 @@ import { playerSignupStatus } from "@/lib/signup-access";
 import { withRedirect } from "@/lib/redirects";
 import { unfinishedSetupNav } from "@/lib/setup-nav";
 import { clerkConfigured, getRequestViewer } from "@/lib/viewer";
+import { TournamentLinks } from "@/components/tournament-links";
 
 export function SiteHeader() {
   return (
@@ -19,9 +20,7 @@ export function SiteHeader() {
         <Link href="/#how">How it works</Link>
         <Link href="/#safety">Safety</Link>
         <Link href="/pricing">Pricing</Link>
-        <a href="https://hoosier-diamond-directory.vercel.app/tournaments.html" target="_blank" rel="noopener">
-          Find 2027 Indiana tournaments
-        </a>
+        <TournamentLinks />
         <Link href="/coaches">Coaches: request access</Link>
         <Suspense
           fallback={
