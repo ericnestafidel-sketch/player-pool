@@ -120,6 +120,13 @@
       "when": 1796842182955,
       "tag": "0016_parent_welcome_email",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796912896317,
+      "tag": "0017_parent_retention_notice",
+      "breakpoints": true
     }
   ]
 }

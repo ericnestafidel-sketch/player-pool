@@ -33,6 +33,9 @@ export type RetentionCounts = {
   viewLogDeleted: number;
   conversationsDeleted: number;
   inactiveParentsFound: number;
+  noticesSent: number;
+  noticesWaiting: number;
+  noticesCleared: number;
   inactiveParentsDeleted: number;
   inactiveParentsAnonymized: number;
   noticeEmailFailed: number;
@@ -46,6 +49,9 @@ function emptyCounts(): RetentionCounts {
     viewLogDeleted: 0,
     conversationsDeleted: 0,
     inactiveParentsFound: 0,
+    noticesSent: 0,
+    noticesWaiting: 0,
+    noticesCleared: 0,
     inactiveParentsDeleted: 0,
     inactiveParentsAnonymized: 0,
     noticeEmailFailed: 0,
@@ -57,6 +63,35 @@ export function retentionCutoff(now: Date, months = RETENTION_MONTHS): Date {
   const cutoff = new Date(now.getTime());
   cutoff.setUTCMonth(cutoff.getUTCMonth() - months);
   return cutoff;
+}
+
+export const NOTICE_GRACE_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export type ParentRetentionAction =
+  | "none"
+  | "send_notice"
+  | "wait"
+  | "delete"
+  | "clear_notice";
+
+/**
+ * Decide what the daily run does for one parent account.
+ * - Active (signed in within 24 months, or has an active listing): clear any pending notice.
+ * - Inactive, no notice yet: send the notice and record the time (only if the email goes out).
+ * - Inactive, notice less than 30 days old: wait.
+ * - Inactive, notice at least 30 days old: delete or anonymize.
+ * A parent who becomes active and later inactive again starts over, because the notice was cleared.
+ */
+export function parentRetentionAction(input: {
+  inactive: boolean;
+  noticeSentAt: Date | null;
+  now: Date;
+}): ParentRetentionAction {
+  if (!input.inactive) return input.noticeSentAt ? "clear_notice" : "none";
+  if (!input.noticeSentAt) return "send_notice";
+  const age = input.now.getTime() - input.noticeSentAt.getTime();
+  return age >= NOTICE_GRACE_DAYS * DAY_MS ? "delete" : "wait";
 }
 
 const DELETED_EMAIL_DOMAIN = "deleted.invalid";
@@ -186,13 +221,13 @@ export function inactivityNoticeCopy(input: { parentLink: string; support: strin
   text: string;
 } {
   return {
-    subject: "Your Player Pool account is being deleted for inactivity",
+    subject: "Your Player Pool account will be deleted in 30 days unless you sign in",
     text: [
       "Hello,",
       "",
-      "Your Player Pool parent account has had no sign-in for 24 months and has no active listing. As our Privacy Policy says, we are now deleting the account and its player profiles.",
+      "Your Player Pool parent account has had no sign-in for 24 months and has no active listing. As our Privacy Policy says, your account and its player profiles will be deleted in 30 days unless you sign in.",
       "",
-      "If you would like to keep using Player Pool, you can create a new account and list your player again:",
+      "To keep your account, just sign in within 30 days:",
       input.parentLink,
       "",
       "Questions? Contact us at " + input.support + ".",
@@ -220,7 +255,12 @@ export async function runRetentionCleanup(now = new Date()): Promise<RetentionCo
   try {
     // Parent accounts only. Coach accounts are not touched by this job.
     const parentRows = await db
-      .select({ userId: parents.userId, email: users.email, createdAt: users.createdAt })
+      .select({
+        userId: parents.userId,
+        email: users.email,
+        createdAt: users.createdAt,
+        noticeSentAt: parents.retentionNoticeSentAt,
+      })
       .from(parents)
       .innerJoin(users, eq(users.id, parents.userId))
       .where(eq(users.role, "parent"));
@@ -249,28 +289,50 @@ export async function runRetentionCleanup(now = new Date()): Promise<RetentionCo
     }
 
     for (const row of candidates) {
-      if (active.has(row.userId)) continue;
       const clerk = activity.get(row.userId);
       // Not in Clerk: the login is already gone. Use our account creation date only if it is
       // itself older than 24 months, so a fresh row is never removed on missing data.
       const lastActivity = clerk?.found
         ? (clerk.lastActivity ?? row.createdAt.getTime())
         : row.createdAt.getTime();
-      if (lastActivity >= cutoff.getTime()) continue;
-      counts.inactiveParentsFound += 1;
+      // Inactive = no sign-in or activity for 24 months AND no active listing.
+      const inactive = lastActivity < cutoff.getTime() && !active.has(row.userId);
+      if (inactive) counts.inactiveParentsFound += 1;
+      const action = parentRetentionAction({ inactive, noticeSentAt: row.noticeSentAt, now });
 
-      // "we email you and then delete it": send the notice first; delete only if it went out.
-      const sent = await sendCoachEmailOutcome(
-        row.email,
-        inactivityNoticeCopy({
-          parentLink: absoluteUrl("/parent", siteOrigin()) ?? "https://player-pool.net/parent",
-          support: supportEmail(),
-        }),
-      );
-      if (sent !== "sent") {
-        counts.noticeEmailFailed += 1;
+      if (action === "clear_notice") {
+        await db
+          .update(parents)
+          .set({ retentionNoticeSentAt: null })
+          .where(eq(parents.userId, row.userId));
+        counts.noticesCleared += 1;
         continue;
       }
+      if (action === "wait" || action === "none") {
+        if (action === "wait") counts.noticesWaiting += 1;
+        continue;
+      }
+      if (action === "send_notice") {
+        // Record the send time only after the email goes out. A failed email records nothing.
+        const sent = await sendCoachEmailOutcome(
+          row.email,
+          inactivityNoticeCopy({
+            parentLink: absoluteUrl("/parent", siteOrigin()) ?? "https://player-pool.net/parent",
+            support: supportEmail(),
+          }),
+        );
+        if (sent !== "sent") {
+          counts.noticeEmailFailed += 1;
+          continue;
+        }
+        await db
+          .update(parents)
+          .set({ retentionNoticeSentAt: now })
+          .where(and(eq(parents.userId, row.userId), isNull(parents.retentionNoticeSentAt)));
+        counts.noticesSent += 1;
+        continue;
+      }
+      // action === "delete": notice is at least 30 days old and the parent is still inactive.
       const outcome = await db.transaction(async (tx) => {
         await tx.execute(sql`select pg_advisory_xact_lock(48304)`);
         return purgeParentAccountData(tx, row.userId);

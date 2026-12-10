@@ -101,6 +101,10 @@ try {
   await client.query(`alter table "parents" add column if not exists "welcome_emailed_at" timestamp with time zone`);
   await recordJournal("0016_parent_welcome_email");
 
+  // 0017: 30-day grace period marker for the 24-month inactive-parent cleanup. Nullable, no default.
+  await client.query(`alter table "parents" add column if not exists "retention_notice_sent_at" timestamp with time zone`);
+  await recordJournal("0017_parent_retention_notice");
+
   await client.query("commit");
   console.log("[migrate] Release migrations 0011 and 0012 are applied.");
 } catch (error) {

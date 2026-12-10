@@ -64,6 +64,11 @@ export const parents = pgTable("parents", {
   heardAbout: text("heard_about"),
   /** Set when the one-time parent welcome email is sent after the first player profile. Null means not sent yet. */
   welcomeEmailedAt: timestamp("welcome_emailed_at", { withTimezone: true }),
+  /**
+   * Set when the 24-month inactivity notice email is sent. The account is deleted 30 days later
+   * if still inactive. Cleared when the parent signs in or becomes active again.
+   */
+  retentionNoticeSentAt: timestamp("retention_notice_sent_at", { withTimezone: true }),
 });
 
 export const coaches = pgTable(
