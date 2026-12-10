@@ -161,6 +161,9 @@ export async function saveParentPlayer(
     if (!id) return { ok: false, error: "That profile is not available." };
     return { ok: true, id };
   } catch (error) {
+    if (error instanceof PlayerLimitError) {
+      return { ok: false, error: PLAYERS_PER_PARENT_MESSAGE };
+    }
     if (error instanceof Error && error.message === "PLAYER_SIGNUP_FULL") {
       return { ok: false, error: "Player sign-ups are full for now, check back soon." };
     }
@@ -168,7 +171,26 @@ export async function saveParentPlayer(
   }
 }
 
+/** M4: most non-deleted player profiles one parent account can have. */
+export const MAX_PLAYERS_PER_PARENT = 5;
+
+export const PLAYERS_PER_PARENT_MESSAGE =
+  `You can have up to ${MAX_PLAYERS_PER_PARENT} player profiles on one account. Delete a profile you no longer need to add another.`;
+
+class PlayerLimitError extends Error {
+  constructor() {
+    super("PLAYER_LIMIT_PER_PARENT");
+  }
+}
+
 async function insertOwnedPlayer(tx: Tx, parentId: string, input: PlayerInput): Promise<string | null> {
+  // M4: serialize this parent's inserts so two at once cannot both pass the cap.
+  await tx.execute(sql`select pg_advisory_xact_lock(48302, hashtext(${parentId}))`);
+  const [owned] = await tx
+    .select({ total: sql<number>`count(*)::int` })
+    .from(players)
+    .where(and(eq(players.parentId, parentId), isNull(players.deletedAt)));
+  if (Number(owned?.total ?? 0) >= MAX_PLAYERS_PER_PARENT) throw new PlayerLimitError();
   const [owner] = await tx
     .select({ role: users.role })
     .from(users)

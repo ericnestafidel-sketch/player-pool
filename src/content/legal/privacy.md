@@ -185,7 +185,8 @@ We keep information only as long as we need it for the purposes above. We never 
 - **pause** the profile so Coaches can't see it;
 - **delete** the profile in one click (see Section 9 for timing). If you may want a refund, ask for it first: refund eligibility depends on whether a Coach has viewed the profile, and deleting the profile also deletes the view record we use to check eligibility (see the [Terms](/terms#refunds));
 - **see which Coaches viewed** the profile, and **block or report** any Coach;
-- **ask for a copy** of their data, a correction, or **closing the whole account** by emailing {{SUPPORT_EMAIL}}. We'll respond within 30 days.
+- **ask for a copy** of their data, a correction, or **closing the whole account** by emailing {{SUPPORT_EMAIL}}. We'll respond within 30 days;
+- **delete their whole account themselves** with "Delete my account" at the bottom of the Parent page. This deletes the account, its player profiles, and its messages, and removes the sign-in.
 
 **Coaches** can update their profile at any time and can ask us to close their account or send a copy of their data by email.
 

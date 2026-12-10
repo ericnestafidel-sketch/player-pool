@@ -1,6 +1,7 @@
 import { isLaunchState, launchStateMessage } from "@/lib/launch";
 import { locationError, PLAYER_STATUS_LABEL } from "@/lib/safety";
 import { isUsState } from "@/lib/states";
+import { STRONG_TOWN_NAMES, WEAK_TOWN_NAMES } from "@/lib/town-names";
 
 export type SportConfig = {
   slug: string;
@@ -756,6 +757,8 @@ export function notePrivacyError(value: string, label = "The note"): string | nu
   if (SPELLED_PHONE_RE.test(value)) {
     return `${label} cannot include a phone number.`;
   }
+  const town = townMentionError(value, label);
+  if (town) return town;
   if (RELATION_NAME_RE.test(value) || NAMED_RE.test(value)) {
     return `${label} cannot include a person's name.`;
   }
@@ -765,6 +768,42 @@ export function notePrivacyError(value: string, label = "The note"): string | nu
     if (!NOT_NAME_WORDS.has(first) && !NOT_NAME_WORDS.has(second)) {
       return `${label} cannot include a person's name.`;
     }
+  }
+  return null;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function townAlternation(names: readonly string[]): string {
+  return [...names]
+    .sort((a, b) => b.length - a.length)
+    .map((name) => escapeRegExp(name).replace(/ /g, "\\s+"))
+    .join("|");
+}
+
+/** Distinctive town names: anywhere in the note. */
+const STRONG_TOWN_RE = new RegExp(`\\b(?:${townAlternation(STRONG_TOWN_NAMES)})\\b(?!\\s+county\\b)`, "i");
+
+/**
+ * A place phrase followed by a town, in any capitalization ("from Crawfordsville",
+ * "lives in marion"). Weak town names only count here. "from Indiana" or
+ * "lives in Boone County" are fine: state and county are the allowed location.
+ */
+const PLACE_PHRASE_TOWN_RE = new RegExp(
+  `\\b(?:from|lives?\\s+in|living\\s+in|lived\\s+in|located\\s+in|based\\s+(?:in|out\\s+of)|resides?\\s+in|residing\\s+in|hometown(?:\\s+is|:)?|home\\s+town(?:\\s+is|:)?|near|outside(?:\\s+of)?|in\\s+the\\s+(?:town|city)\\s+of|(?:town|city)\\s+of)\\s+(?:the\\s+)?(?:${townAlternation([...STRONG_TOWN_NAMES, ...WEAK_TOWN_NAMES])})\\b(?!\\s+county\\b)`,
+  "i",
+);
+
+/**
+ * Town filter for player-profile notes only. Coach Needs Board notes are exempt
+ * (Eric, Dec 9: town and tournament mentions in Need notes are allowed), so this
+ * is not part of privateTextError, which the board uses.
+ */
+export function townMentionError(value: string, label = "The note"): string | null {
+  if (STRONG_TOWN_RE.test(value) || PLACE_PHRASE_TOWN_RE.test(value)) {
+    return `${label} cannot include a town or city name. Show county and state only.`;
   }
   return null;
 }
