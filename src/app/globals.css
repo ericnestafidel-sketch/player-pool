@@ -419,3 +419,66 @@ footer .tournament-links a{margin:0 0 0 8px}
 .seo-links a{font-weight:700;margin:0 10px;white-space:nowrap}
 .board-hints{font-size:14px;margin:0 0 12px}
 @media(min-width:641px){.seo-page{padding-top:44px}.seo-page h1{font-size:2.3rem}.seo-page .cta-row{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
+
+/* Coach Needs Board — Direction C, night game. Scoped so global .btn and .chip stay unchanged. */
+.night-board{max-width:920px;margin:0 auto;padding:28px 20px 56px}
+.night-board .c-wrap{background:#0b1e3f;border-radius:14px;padding:30px;color:#fff}
+.night-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.night-board h1{color:#fff;font-size:clamp(1.7rem,4vw,30px);letter-spacing:-.02em;line-height:1.15;margin:0;flex:1 1 280px}
+.night-board h1 span{color:#ff5a5a}
+.night-board .c-sub{opacity:.85;margin:8px 0 0;line-height:1.5;max-width:640px;color:#fff}
+.night-board .a-count{display:inline-block;background:#d92b2b;color:#fff;font-weight:700;padding:6px 14px;border-radius:999px;margin:16px 0 22px;font-size:14px;font-family:var(--font-display)}
+.night-post{display:inline-flex;align-items:center;justify-content:center;background:transparent;color:#fff;border:2px solid #fff;border-radius:10px;padding:10px 16px;font-weight:800;text-decoration:none;font-family:var(--font-display);white-space:nowrap;min-height:44px}
+.night-post:hover{background:#fff;color:#0b1e3f}
+.night-board .board-hints{color:rgba(255,255,255,.88);margin:0 0 14px}
+.night-board .board-hints a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.night-board .need-filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.night-filter{display:inline-flex;align-items:center;border:1.5px solid rgba(255,255,255,.55);color:#fff;padding:7px 16px;border-radius:999px;font-weight:700;font-size:14px;text-decoration:none;font-family:var(--font-display);min-height:44px}
+.night-filter.on,.night-filter[aria-current="page"]{background:#fff;color:#14213d;border-color:#fff}
+.night-filter:hover{border-color:#fff}
+.night-stack{display:grid;gap:16px}
+.night-empty{border:2px dashed rgba(255,255,255,.45);border-radius:14px;padding:22px 18px;color:#fff;text-align:center;line-height:1.6;margin:0}
+.night-closed{margin-top:28px;padding-top:18px;border-top:1px solid rgba(255,255,255,.18)}
+.night-closed h2{color:#fff;text-align:left;font-size:1.2rem;margin:0 0 8px}
+.night-closed-lead{color:rgba(255,255,255,.88);font-size:14px;line-height:1.5;margin:0 0 14px}
+.night-board .c-trust{display:flex;gap:22px;flex-wrap:wrap;margin:22px 0 0;padding:0;list-style:none;font-size:14px}
+.night-board .c-trust li{color:rgba(255,255,255,.92)}
+.night-follow{margin-top:28px}
+.night-follow h2{text-align:left;font-size:1.35rem;color:var(--navy);margin:0 0 12px}
+.night-follow li{margin:8px 0}
+.c-card{background:#fff;color:#14213d;border-radius:14px;padding:22px;margin:0}
+.c-card-body{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.c-card-main{flex:1 1 260px;min-width:0}
+.c-card h2.a-age,.c-card h3.a-age{background:#14213d;color:#fff;border-radius:12px;padding:16px 18px;text-align:center;margin:0;font-size:inherit;font-weight:700;line-height:1.1;min-width:108px;flex:0 0 auto}
+.c-card .a-age b{font-size:30px;display:block;font-family:var(--font-display);font-weight:800;letter-spacing:-.02em}
+.c-card .a-age small{display:block;margin-top:6px;opacity:.75;letter-spacing:.1em;font-size:11px;font-weight:700}
+.c-card .c-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center}
+.c-card .c-badge{background:#d92b2b;color:#fff;font-weight:800;padding:5px 14px;border-radius:6px;letter-spacing:.05em;font-size:13px;font-family:var(--font-display);white-space:nowrap}
+.c-card .c-loc{font-weight:800;font-size:1.05rem;color:#14213d;overflow-wrap:anywhere}
+.c-card .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0;padding:0;list-style:none}
+.c-card .chip{background:#eef2fa;border:1px solid #c9d6ee;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600;color:#14213d;font-family:var(--font-display);overflow-wrap:anywhere}
+.c-card .chip.red{background:#fdecec;border-color:#f3b8b8;color:#a11}
+.c-card .chip.muted{background:#e5e7eb;border-color:#c5c8d0;color:#374151}
+.c-card p{color:#3d4c68;line-height:1.55;margin:12px 0 0}
+.c-card .night-mine{color:#14213d;font-size:13px;font-weight:800;margin-top:10px}
+.c-card .night-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.c-card .night-actions .btn{background:#d92b2b;color:#fff;border:2px solid #d92b2b;border-radius:10px;padding:12px 22px;font-weight:800;margin:0;text-align:center}
+.c-card .night-actions .btn.ghost{background:#fff;color:#14213d;border:2px solid #14213d}
+.c-card .night-actions .btn:hover{background:#b51f1f;border-color:#b51f1f}
+.c-card .night-actions .btn.ghost:hover{background:#14213d;color:#fff}
+.c-card .night-text-link{display:inline-block;margin-top:12px;color:#14213d;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.c-card.is-inactive{background:#e7e9ef}
+.c-card.is-inactive .c-badge,.c-card.is-inactive h2.a-age,.c-card.is-inactive h3.a-age{background:#5c6578}
+.c-card.is-inactive .chip.red{background:#eee;border-color:#d5d5d5;color:#444}
+.night-post:focus-visible,.night-filter:focus-visible,.c-card a:focus-visible,.night-board .board-hints a:focus-visible{outline:3px solid #ff5a5a;outline-offset:2px}
+@media(max-width:640px){
+  .night-board{padding:16px 14px 40px}
+  .night-board .c-wrap{padding:22px 16px;border-radius:12px}
+  .night-post{width:100%;box-sizing:border-box}
+  .c-card{padding:16px}
+  .c-card h2.a-age,.c-card h3.a-age{width:100%;box-sizing:border-box;display:flex;justify-content:center;align-items:baseline;gap:12px;padding:12px 16px}
+  .c-card .a-age b{display:inline;font-size:28px}
+  .c-card .a-age small{display:inline;margin-top:0}
+  .c-card .night-actions .btn{flex:1 1 100%}
+  .night-board .c-trust{gap:10px 18px}
+}

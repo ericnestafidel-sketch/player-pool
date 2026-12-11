@@ -14,11 +14,28 @@ test("the public card shows the nine fields and Sign in to apply, with no link t
       }}
     />,
   );
-  for (const text of ["12U", "P, C", "USSSA AA", "Boone Co., IN", "2 players needed", "Mar 6–7", "Spring 2027", "weekend tournament", "Sign in to apply"]) {
+  for (const text of [
+    "12U",
+    ">P<",
+    ">C<",
+    "USSSA AA",
+    "Boone Co., IN",
+    "2 PLAYERS NEEDED",
+    "Mar 6–7",
+    "Spring 2027",
+    "weekend tournament",
+    "Sign in to apply",
+    "List my player",
+    'href="/sign-up"',
+    "chip red",
+  ]) {
     assert.ok(html.includes(text), text + " in " + html);
   }
+  assert.ok(!html.includes("2 PLAYER NEEDED"), "plural badge");
   assert.ok(!html.includes("/board/"), "no link to a Need page");
   assert.ok(html.includes("/sign-in"));
+  assert.ok(!html.toLowerCase().includes("team"));
+  assert.ok(!html.toLowerCase().includes("coach"));
 });
 
 test("a Need with no real county shows the state name only", () => {
@@ -28,7 +45,8 @@ test("a Need with no real county shows the state name only", () => {
     />,
   );
   assert.ok(html.includes("Ohio"));
-  assert.ok(html.includes("1 player needed"));
+  assert.ok(html.includes("1 PLAYER NEEDED"));
+  assert.ok(!html.includes("1 PLAYERS"));
 });
 
 test("the state filter links are shareable URLs", () => {

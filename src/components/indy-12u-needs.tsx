@@ -44,7 +44,7 @@ export function Indy12uNeeds({
         <>
           <div className="stack">
             {needs.map((need, index) => (
-              <PublicNeedCard key={index} need={need} />
+              <PublicNeedCard key={index} need={need} listPlayerHref={INDY_PARENT_SIGNUP_HREF} />
             ))}
           </div>
           <p>

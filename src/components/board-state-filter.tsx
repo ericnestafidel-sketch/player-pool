@@ -13,7 +13,7 @@ export function BoardStateFilter({ selected }: { selected: "" | (typeof BOARD_ST
         <Link
           key={option.label}
           href={option.href}
-          className={option.code === selected ? "btn navy" : "btn btn-outline"}
+          className={option.code === selected ? "night-filter on" : "night-filter"}
           aria-current={option.code === selected ? "page" : undefined}
         >
           {option.label}

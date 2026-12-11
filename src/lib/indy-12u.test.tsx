@@ -89,7 +89,7 @@ test("live Needs render as public cards with Sign in to apply and a link to the 
   const html = renderToStaticMarkup(
     <Indy12uNeeds needs={[need({ county: "Hamilton", note: "Need a catcher." })]} signupStatus="open" />,
   );
-  for (const text of ["12U", "USSSA AA", "Hamilton Co., IN", "1 player needed", "Spring 2027", "Need a catcher.", "Sign in to apply", 'href="/board?state=IN"', "See all open spots in Indiana"]) {
+  for (const text of ["12U", "USSSA AA", "Hamilton Co., IN", "1 PLAYER NEEDED", "Spring 2027", "Need a catcher.", "Sign in to apply", "List my player", 'href="/sign-up?ref=seo-indy12u"', 'href="/board?state=IN"', "See all open spots in Indiana"]) {
     assert.ok(html.includes(text), text);
   }
   assert.ok(!html.includes("No open 12U spots"));
