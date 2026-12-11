@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { coaches, users } from "@/db/schema";
 import { getDb } from "@/db";
 import { welcomeGreeting } from "@/lib/coach-welcome";
+import { resendEmailBody } from "@/lib/email-layout";
 import { absoluteUrl, siteOrigin } from "@/lib/launch";
 import { supportEmail } from "@/lib/legal";
 
@@ -16,7 +17,7 @@ export const NEED_EXPIRY_REMINDER_SUBJECT = "Still need players? Extend your spo
 
 export type CoachEmailOutcome = "sent" | "not_configured" | "failed";
 
-/** Send a plain-text account email from alerts@player-pool.net. Never throws. */
+/** Send an account email from alerts@player-pool.net, with HTML and a plain-text fallback. Never throws. */
 export async function sendAlertsEmail(
   to: string,
   copy: { subject: string; text: string },
@@ -33,12 +34,14 @@ export async function sendAlertsEmail(
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        from: ALERTS_FROM_EMAIL,
-        to: [to],
-        subject: copy.subject,
-        text: copy.text,
-      }),
+      body: JSON.stringify(
+        resendEmailBody({
+          from: ALERTS_FROM_EMAIL,
+          to,
+          subject: copy.subject,
+          text: copy.text,
+        }),
+      ),
     });
     if (!response.ok) {
       console.error("Player Pool alert email failed", response.status);

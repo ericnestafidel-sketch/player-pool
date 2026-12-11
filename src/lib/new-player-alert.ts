@@ -3,6 +3,7 @@ import { blocks, coaches, players, users } from "@/db/schema";
 import { getDb } from "@/db";
 import { BASEBALL_LEVELS, BASEBALL_POSITIONS } from "@/lib/coach-options";
 import { coachesNearPlayer, findCounty, NEARBY_MILES, type CountyCenter } from "@/lib/county-distance";
+import { resendEmailBody } from "@/lib/email-layout";
 import { absoluteUrl, siteOrigin } from "@/lib/launch";
 import { listingOpenForCoaches } from "@/lib/player-access";
 import { consumeRateLimits } from "@/lib/rate-limit";
@@ -97,21 +98,20 @@ export async function sendCoachEmailOutcome(
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        from,
-        to: [to],
-        subject: copy.subject,
-        text: copy.text,
-        ...(unsubscribeUrl
-          ? {
-              headers: {
+      body: JSON.stringify(
+        resendEmailBody({
+          from,
+          to,
+          subject: copy.subject,
+          text: copy.text,
+          headers: unsubscribeUrl
+            ? {
                 "List-Unsubscribe": `<${unsubscribeUrl}>`,
                 "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-              },
-            }
-          : {}),
-
-      }),
+              }
+            : undefined,
+        }),
+      ),
     });
     if (!response.ok) {
       console.error("Player Pool coach email failed", response.status);

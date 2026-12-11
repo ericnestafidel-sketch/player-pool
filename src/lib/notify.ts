@@ -1,3 +1,4 @@
+import { resendEmailBody } from "@/lib/email-layout";
 import { absoluteUrl, fallbackOrigin, siteOrigin } from "@/lib/launch";
 import { supportEmail } from "@/lib/legal";
 import { notificationCopy } from "@/lib/message-text";
@@ -30,12 +31,14 @@ export async function sendNotification(to: string, linkPath: string, subject?: s
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        from,
-        to: [to],
-        subject: note.subject,
-        text: note.text,
-      }),
+      body: JSON.stringify(
+        resendEmailBody({
+          from,
+          to,
+          subject: note.subject,
+          text: note.text,
+        }),
+      ),
     });
     if (!response.ok) console.error("Player Pool notification failed", response.status);
   } catch (error) {
@@ -91,12 +94,14 @@ export async function sendPendingCoachAlert(coach: PendingCoachAlert): Promise<v
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        from,
-        to: [to],
-        subject: "New coach pending approval",
-        text,
-      }),
+      body: JSON.stringify(
+        resendEmailBody({
+          from,
+          to,
+          subject: "New coach pending approval",
+          text,
+        }),
+      ),
     });
     if (!response.ok) console.error("Player Pool pending-coach alert failed", response.status);
   } catch (error) {

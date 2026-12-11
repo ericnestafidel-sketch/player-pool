@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { contactIsValid } from "@/lib/contact-form";
+import { resendEmailBody } from "@/lib/email-layout";
 import { supportEmail } from "@/lib/legal";
 import {
   CONTACT_GLOBAL_DAILY,
@@ -54,13 +55,15 @@ export async function sendContact(formData: FormData) {
       Authorization: `Bearer ${key}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      from,
-      to: [to],
-      reply_to: email,
-      subject: "Player Pool contact form",
-      text: `${name} wrote:\n\n${message}`,
-    }),
+    body: JSON.stringify(
+      resendEmailBody({
+        from,
+        to,
+        replyTo: email,
+        subject: "Player Pool contact form",
+        text: `${name} wrote:\n\n${message}`,
+      }),
+    ),
   });
   redirect(response.ok ? "/contact?sent=1" : "/contact?error=1");
 }
