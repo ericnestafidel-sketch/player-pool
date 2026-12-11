@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { contactIsValid } from "@/lib/contact-form";
 import { supportEmail } from "@/lib/legal";
 import {
   CONTACT_GLOBAL_DAILY,
@@ -12,10 +13,6 @@ import {
   hashKeyPart,
 } from "@/lib/rate-limit";
 
-const NAME_MAX = 80;
-const EMAIL_MAX = 120;
-const MESSAGE_MAX = 2000;
-const EMAIL_RE = /^[^\s@<>()[\],;:"]+@[^\s@<>()[\],;:"]+\.[^\s@<>()[\],;:]{2,}$/;
 /** Honeypot field name. People never see it; bots often fill it. */
 const HONEYPOT_FIELD = "website";
 
@@ -36,16 +33,7 @@ export async function sendContact(formData: FormData) {
   const name = text(formData.get("name"));
   const email = text(formData.get("email"));
   const message = text(formData.get("message"));
-  if (
-    name.length < 2 ||
-    name.length > NAME_MAX ||
-    email.length > EMAIL_MAX ||
-    !EMAIL_RE.test(email) ||
-    message.length < 8 ||
-    message.length > MESSAGE_MAX
-  ) {
-    redirect("/contact?error=1");
-  }
+  if (!contactIsValid({ name, email, message })) redirect("/contact?error=invalid");
 
   const ip = hashKeyPart(await clientIp());
   const allowed = await consumeRateLimits([

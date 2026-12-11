@@ -2,7 +2,6 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
-import { CoachSetupChecklist } from "@/components/coach-setup-checklist";
 import { safeRedirectPath } from "@/lib/redirects";
 import { parentPostAuthPath } from "@/lib/parent-nudge";
 import { homeFor, getRequestViewer, usesParentArea } from "@/lib/viewer";
@@ -37,7 +36,6 @@ async function Continue({
   return (
     <main className="form-wrap">
       <h1>Choose account type</h1>
-      <CoachSetupChecklist step={1} />
       <p className="lead">
         Coaches apply for access, then wait for review. Parents list a player. A login cannot be both.
       </p>

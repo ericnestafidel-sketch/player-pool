@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { safeRedirectPath, withRedirect } from "@/lib/redirects";
+import { coachExtendPath, safeRedirectPath, withRedirect } from "@/lib/redirects";
 import { parentPostAuthPath } from "@/lib/parent-nudge";
 import { clerkConfigured, getRequestViewer, homeFor, usesParentArea } from "@/lib/viewer";
 
@@ -49,6 +49,7 @@ async function SignInGate({
     if (canOpenBoard) redirect("/board");
     const addPlayer = await parentPostAuthPath(viewer, destination);
     if (addPlayer) redirect(addPlayer);
+    if (destination && viewer.role === "coach" && coachExtendPath(destination)) redirect(destination);
     if (destination && (usesParentArea(viewer) || viewer.role === null)) redirect(destination);
     redirect(homeFor(viewer));
   }
@@ -56,8 +57,9 @@ async function SignInGate({
     <main className="auth-wrap">
       <h1>Sign in</h1>
       <p className="lead">
-        Parents and guardians sign in here. Coaches who already requested access do too.{" "}
-        <Link href="/coach/signup">Coaches: request access</Link> if you have not applied.
+        Parents and coaches sign in here. New coaches{" "}
+        <Link href="/coach/sign-up">create a coach account</Link>, then send team details for review.
+        You will not see players until that application is approved.
       </p>
       <SignIn
         routing="path"

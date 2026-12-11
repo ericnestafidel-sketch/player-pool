@@ -38,6 +38,11 @@ async function Contact({
         Email us at <a href={`mailto:${email}`}>{email}</a>, or send a note with this form.
       </p>
       {params.sent === "1" ? <p className="meta">Thanks. We received your note.</p> : null}
+      {params.error === "invalid" ? (
+        <p className="field-error">
+          Check the name, email, and message. Use a real email address, and write at least a short note.
+        </p>
+      ) : null}
       {params.error === "1" ? (
         <p className="field-error">We could not deliver that note yet. A mailbox is not connected.</p>
       ) : null}

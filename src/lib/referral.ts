@@ -24,6 +24,7 @@ import {
   CREDIT_CAP,
   creditIsDue,
   decideAssign,
+  emailsEqual,
   decideHoldResolution,
   decideHoldStart,
   decideLinkAttribution,
@@ -964,14 +965,17 @@ export async function redeemReferralCredit(input: {
             referredCoachId: referralCredits.referredCoachId,
           })
           .from(referralCredits)
-          .where(and(eq(referralCredits.assignedEmail, email), eq(referralCredits.status, "assigned")))
+          .where(
+            and(sql`lower(${referralCredits.assignedEmail}) = ${email}`, eq(referralCredits.status, "assigned")),
+          )
           .orderBy(asc(referralCredits.assignedAt))
           .limit(1);
         credit = row ?? null;
       }
       if (!credit) return { ok: false, error: "That credit is not available." };
       const matched = Boolean(
-        (giftCode && credit.giftCode === giftCode) || (email && credit.assignedEmail && email === credit.assignedEmail),
+        (giftCode && credit.giftCode === giftCode) ||
+          (email && credit.assignedEmail && emailsEqual(email, credit.assignedEmail)),
       );
       const decision = decideRedeem({
         status: credit.status as CreditStatus,
@@ -1440,5 +1444,7 @@ export async function parentCreditsForEmail(email: string): Promise<{ id: string
   return db
     .select({ id: referralCredits.id, giftCode: referralCredits.giftCode })
     .from(referralCredits)
-    .where(and(eq(referralCredits.assignedEmail, normalized), eq(referralCredits.status, "assigned")));
+    .where(
+      and(sql`lower(${referralCredits.assignedEmail}) = ${normalized}`, eq(referralCredits.status, "assigned")),
+    );
 }

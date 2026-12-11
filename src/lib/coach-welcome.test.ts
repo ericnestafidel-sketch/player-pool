@@ -5,6 +5,7 @@ import { coachWelcomeCopy, welcomeGreeting, COACH_WELCOME_SUBJECT } from "@/lib/
 const input = {
   fullName: "Sam Rivera",
   searchLink: "https://player-pool.net/coach/search",
+  postLink: "https://player-pool.net/board/new",
   boardLink: "https://player-pool.net/board",
   contactLink: "https://player-pool.net/contact",
   settingsLink: "https://player-pool.net/coach/profile",
@@ -21,6 +22,11 @@ test("the welcome email covers the site, the Needs Board, launch phase, and near
   assert.match(text, /Indiana, Illinois, and Ohio/);
   assert.match(text, /message relay/);
   assert.match(text, /age, position, skill level, and area/);
+  assert.match(text, /Post your first open spot:\nhttps:\/\/player-pool\.net\/board\/new/);
+  assert.match(text, /Search players:\nhttps:\/\/player-pool\.net\/coach\/search/);
+  const postAt = text.indexOf("Post your first open spot:");
+  const searchAt = text.indexOf("Search players:");
+  assert.ok(postAt >= 0 && postAt < searchAt);
   assert.match(text, /Coach Needs Board/);
   assert.match(text, /launch phase/);
   assert.match(text, /Feedback is welcome/);

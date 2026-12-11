@@ -8,6 +8,7 @@ import {
   boardFieldError,
   boardNeedLine,
   boardNeedState,
+  boardNeedTitle,
   boardNoteError,
   boardSchedule,
   closeInstant,
@@ -24,6 +25,7 @@ import { MATCHING_NEED_SUBJECT } from "@/lib/message-text";
 import { sendThrottledNotification } from "@/lib/notify";
 import { NOTIFY_BOARD_WINDOW_MS } from "@/lib/rate-limit";
 import { selectIndianapolis12uNeeds } from "@/lib/indy-12u";
+import { deliverNeedPostedConfirmation } from "@/lib/need-lifecycle";
 import { isPlayerId } from "@/lib/player-access";
 import type { Viewer } from "@/lib/viewer";
 
@@ -451,6 +453,12 @@ export async function saveBoardPost(
     .returning({ id: boardPosts.id });
   if (!created) return { ok: false, error: "Could not save the post.", fieldErrors: {} };
   await noteReferralNeedPosted(viewer.userId, created.id, now);
+  await deliverNeedPostedConfirmation({
+    coachId: viewer.userId,
+    postId: created.id,
+    title: boardNeedTitle({ ageGroup: values.ageGroup, positions: values.positions }),
+    closesOn: values.closesOn,
+  });
   try {
     await notifyMatchingParents({
       id: created.id,

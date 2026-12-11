@@ -7,12 +7,13 @@ import { Suspense } from "react";
 import { BoardForm } from "@/components/board-form";
 import { BoardStatus } from "@/components/board-status";
 import { NeedSummary, needTitle } from "@/components/need-summary";
-import { closePost, messageCoach, reportPost } from "@/app/(private)/board/actions";
+import { closePost, extendPost, messageCoach, reportPost } from "@/app/(private)/board/actions";
 import { players } from "@/db/schema";
 import { getDb } from "@/db";
 import { boardGate, canPostBoard, loadBoardPost } from "@/lib/board";
 import { loadInviteCard } from "@/lib/referral";
 import { coachReferralsEnabled, NEED_POSTED_INVITE_LINE } from "@/lib/referral-rules";
+import { formatLongDate } from "@/lib/board-rules";
 import { formatPlayerLabel } from "@/lib/safety";
 import { getRequestViewer } from "@/lib/viewer";
 
@@ -26,7 +27,14 @@ export default function BoardPostPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ edit?: string; reported?: string; error?: string; posted?: string }>;
+  searchParams: Promise<{
+    edit?: string;
+    reported?: string;
+    error?: string;
+    posted?: string;
+    extended?: string;
+    extend?: string;
+  }>;
 }) {
   return (
     <Suspense fallback={<main className="form-wrap">Loading…</main>}>
@@ -40,7 +48,14 @@ async function Post({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ edit?: string; reported?: string; error?: string; posted?: string }>;
+  searchParams: Promise<{
+    edit?: string;
+    reported?: string;
+    error?: string;
+    posted?: string;
+    extended?: string;
+    extend?: string;
+  }>;
 }) {
   await connection();
   const viewer = await getRequestViewer();
@@ -69,7 +84,26 @@ async function Post({
       <h1 className="need-title need-title-detail">{needTitle(post)}</h1>
       <NeedSummary need={post} />
       {mine ? <p className="meta">Team on your post: {post.teamName}</p> : null}
+      {query.posted === "1" ? (
+        <div className="req-box" role="status">
+          <strong>Your open spot is live on the board.</strong>
+          <p>It closes on {formatLongDate(post.closesOn)}.</p>
+        </div>
+      ) : null}
+      {query.extended === "1" ? (
+        <div className="req-box" role="status">
+          <strong>This spot now closes on {formatLongDate(post.closesOn)}.</strong>
+        </div>
+      ) : null}
+      {query.extended === "0" ? (
+        <p className="meta" role="status">
+          This spot already closes on {formatLongDate(post.closesOn)}.
+        </p>
+      ) : null}
       {query.reported ? <p className="meta">Report sent. Our staff can hide or remove this post.</p> : null}
+      {query.extend === "denied" ? (
+        <p className="field-error">Only the coach who posted this spot can extend it.</p>
+      ) : null}
       {showInviteLine ? (
         <p className="meta">
           {NEED_POSTED_INVITE_LINE}
@@ -99,6 +133,12 @@ async function Post({
           <Link className="btn navy" href={`/board/${post.id}?edit=1`}>
             Edit
           </Link>
+          <form action={extendPost}>
+            <input type="hidden" name="postId" value={post.id} />
+            <button className="btn gold" type="submit">
+              {post.needState === "open" ? "Extend 14 days" : "Repost for 14 days"}
+            </button>
+          </form>
           <form action={closePost}>
             <input type="hidden" name="postId" value={post.id} />
             <button className="btn btn-outline" type="submit">

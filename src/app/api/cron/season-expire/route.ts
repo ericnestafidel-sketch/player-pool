@@ -1,6 +1,7 @@
 import { and, isNotNull, lte, sql } from "drizzle-orm";
 import { subscriptions } from "@/db/schema";
 import { getDb } from "@/db";
+import { sendNeedExpiryReminders } from "@/lib/need-lifecycle";
 import { purgeDeletedPlayers } from "@/lib/player-store";
 import { sweepReferrals } from "@/lib/referral";
 import { runRetentionCleanup } from "@/lib/retention";
@@ -10,7 +11,8 @@ import { runRetentionCleanup } from "@/lib/retention";
  * not when someone happens to open a page. Listings past expires_at are already
  * hidden by search when REQUIRE_PAID_LISTING is on. A season ends the day after
  * its last day: Spring through May 31, Summer through August 31, Fall through October 31.
- * Also runs the 24-month retention cleanup promised in the Privacy Policy (Section 9).
+ * Also runs the 24-month retention cleanup promised in the Privacy Policy (Section 9),
+ * and emails a coach once, a few days before each active Need's close date.
  */
 export async function GET(request: Request) {
   const secret = process.env["CRON_SECRET"];
@@ -27,6 +29,14 @@ export async function GET(request: Request) {
   // M6: 24-month retention (messages, view log, inactive parent accounts). Counts only in logs.
   const retention = await runRetentionCleanup();
   const referrals = await sweepReferrals();
+  const needReminders = await sendNeedExpiryReminders();
   console.info("Retention cleanup", JSON.stringify(retention));
-  return Response.json({ expired: Number(row?.total ?? 0), purged: true, retention, referrals });
+  console.info("Need expiry reminders", JSON.stringify(needReminders));
+  return Response.json({
+    expired: Number(row?.total ?? 0),
+    purged: true,
+    retention,
+    referrals,
+    needReminders,
+  });
 }

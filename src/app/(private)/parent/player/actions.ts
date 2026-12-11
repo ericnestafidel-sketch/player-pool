@@ -139,7 +139,7 @@ export async function savePlayer(
       await sendParentWelcomeOnce(welcomeParentId);
     });
   }
-  if (!existingId) redirect(`/parent/player/${result.id}`);
+  if (!existingId) redirect(`/parent/player/${result.id}?created=1`);
   return { ok: true, fieldErrors: {} };
 }
 

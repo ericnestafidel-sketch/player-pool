@@ -81,7 +81,7 @@ async function ParentSignUp({
       </p>
       <Agreement />
       <p className="meta">
-        Coaches do not use this form. <Link href="/coach/signup">Request coach access</Link>.
+        Coaches do not use this form. <Link href="/coach/sign-up">Create a coach account</Link>.
       </p>
       <HeardAboutCookieForm saved={normalizeHeardAbout((await cookies()).get(HEARD_ABOUT_COOKIE)?.value)} />
       <SignUp

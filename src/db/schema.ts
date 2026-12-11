@@ -47,7 +47,7 @@ export const users = pgTable(
     phone: text("phone"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [uniqueIndex("users_email_unique").on(table.email)],
+  (table) => [uniqueIndex("users_email_unique").on(sql`lower(${table.email})`)],
 );
 
 export const parents = pgTable("parents", {
@@ -400,6 +400,10 @@ export const boardPosts = pgTable(
     playersNeeded: integer("players_needed").notNull(),
     /** Hidden after this date. Defaults to the day before the start, and cannot be after the end. */
     closesOn: date("closes_on").notNull(),
+    /**
+     * Close date the expiry reminder was sent for. A new close date (after an extend) can be reminded once.
+     */
+    expiryRemindedClosesOn: date("expiry_reminded_closes_on"),
     notes: text("notes"),
     /** Set when an admin posted this Need on the coach's behalf (done-for-you Coach Needs). Null = the coach posted it. */
     postedByAdminAt: timestamp("posted_by_admin_at", { withTimezone: true }),
