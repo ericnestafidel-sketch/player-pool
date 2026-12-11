@@ -7,8 +7,12 @@ import {
   boardAgeOptions,
   isLegacyBoardAge,
   playerAgesForBoardAge,
+  playerAgeOptions,
+  coachProfileAgeOptions,
+  searchAgeOptions,
 } from "@/lib/coach-options";
 import { boardFieldError } from "@/lib/board-rules";
+import { parsePlayerForm } from "@/lib/player-rules";
 import { parseCoachApplication } from "@/lib/coach-application";
 
 const FULL = ["8U", "9U", "10U", "11U", "12U", "13U", "14U", "15U", "16U", "17U", "18U"];
@@ -52,10 +56,12 @@ test("Needs Board offers 9U through 17U", () => {
   assert.deepEqual(boardAgeOptions(null), BOARD);
 });
 
-test("coach signup offers 8U-18U plus Multiple, and drops 13U+", () => {
-  assert.deepEqual([...COACH_SIGNUP_AGE_GROUPS], [...FULL, "Multiple"]);
+test("coach signup offers 9U-17U plus Multiple, and drops 8U, 18U, and 13U+", () => {
+  assert.deepEqual([...COACH_SIGNUP_AGE_GROUPS], [...BOARD, "Multiple"]);
   assert.equal(signup("15U").agesCoached, undefined);
-  assert.equal(signup("18U").agesCoached, undefined);
+  assert.equal(signup("17U").agesCoached, undefined);
+  assert.match(signup("18U").agesCoached ?? "", /age group/i);
+  assert.match(signup("8U").agesCoached ?? "", /age group/i);
   assert.equal(signup("Multiple").agesCoached, undefined);
   assert.match(signup("13U+").agesCoached ?? "", /age group/i);
 });
@@ -85,9 +91,43 @@ test("editing an older Needs Board post can keep its legacy age label", () => {
   assert.equal(isLegacyBoardAge(""), false);
 });
 
-test("parent alerts match 13U-18U posts exactly and older labels broadly", () => {
+test("parent alerts match 13U-17U for 13U+ and older labels broadly", () => {
   assert.deepEqual(playerAgesForBoardAge("15U"), ["15U"]);
   assert.deepEqual(playerAgesForBoardAge("13U"), ["13U"]);
-  assert.deepEqual(playerAgesForBoardAge("13U+"), ["13U", "14U", "15U", "16U", "17U", "18U"]);
+  assert.deepEqual(playerAgesForBoardAge("13U+"), ["13U", "14U", "15U", "16U", "17U"]);
   assert.deepEqual(playerAgesForBoardAge("Multiple"), FULL);
+});
+
+test("player listings offer 9U-17U, and an edited 8U or 18U listing keeps its saved age", () => {
+  assert.deepEqual(playerAgeOptions(), BOARD);
+  assert.deepEqual(playerAgeOptions(null), BOARD);
+  assert.deepEqual(playerAgeOptions("12U"), BOARD);
+  assert.deepEqual(playerAgeOptions("8U"), [...BOARD, "8U"]);
+  assert.deepEqual(playerAgeOptions("18U"), [...BOARD, "18U"]);
+});
+
+test("server validation: new listings are 9U-17U; editing may keep a saved 8U or 18U", () => {
+  const sports = [{ slug: "baseball", label: "Baseball", ageLabels: FULL, levelLabels: ["AA"], positionLabels: ["Pitcher"] }];
+  const check = (ageGroup: string, savedAgeGroup?: string | null) => {
+    const data = new FormData();
+    data.set("sport", "baseball");
+    data.set("ageGroup", ageGroup);
+    const result = parsePlayerForm(data, sports, new Date("2026-12-10T12:00:00Z"), { savedAgeGroup });
+    return result.ok ? undefined : result.fieldErrors.ageGroup;
+  };
+  assert.equal(check("9U"), undefined);
+  assert.equal(check("17U"), undefined);
+  assert.match(check("8U") ?? "", /age group/i);
+  assert.match(check("18U") ?? "", /age group/i);
+  assert.equal(check("8U", "8U"), undefined);
+  assert.equal(check("18U", "18U"), undefined);
+  assert.equal(check("12U", "8U"), undefined);
+  assert.match(check("18U", "8U") ?? "", /age group/i);
+});
+
+test("coach profile and search filters offer 9U-17U, plus saved older ages", () => {
+  assert.deepEqual(coachProfileAgeOptions(), BOARD);
+  assert.deepEqual(coachProfileAgeOptions(["12U", "18U"]), [...BOARD, "18U"]);
+  assert.deepEqual(searchAgeOptions(""), BOARD);
+  assert.deepEqual(searchAgeOptions("8U"), [...BOARD, "8U"]);
 });

@@ -4,7 +4,8 @@ import { eq, sql } from "drizzle-orm";
 import { coachReferences, coaches, parents, users } from "@/db/schema";
 import { LEGAL_VERSION } from "@/lib/legal";
 import { getDb } from "@/db";
-import { BASEBALL_AGES, ORGANIZATIONS } from "@/lib/coach-options";
+import { coachProfileAgeOptions, ORGANIZATIONS } from "@/lib/coach-options";
+import { selectedAges } from "@/lib/coach-profile";
 import { parseCoachApplication } from "@/lib/coach-application";
 import { planAdminClaim } from "@/lib/admin-record";
 import { playerSignupStatus, SIGNUP_FULL_MESSAGE } from "@/lib/signup-access";
@@ -393,7 +394,14 @@ export async function updateCoachTeamCard(
   if (organization && !(ORGANIZATIONS as readonly string[]).includes(organization)) {
     fieldErrors.organization = "Choose an organization, or leave it blank.";
   }
-  const uniqueAges = BASEBALL_AGES.filter((age) => ages.includes(age));
+  // 9U-17U, plus an older age (8U, 18U) this coach already has saved, so saving other changes keeps it.
+  const [current] = await db
+    .select({ agesCoached: coaches.agesCoached })
+    .from(coaches)
+    .where(eq(coaches.userId, viewer.userId))
+    .limit(1);
+  const allowedAges = coachProfileAgeOptions(selectedAges(current?.agesCoached ?? ""));
+  const uniqueAges = allowedAges.filter((age) => ages.includes(age));
   if (uniqueAges.length === 0) fieldErrors.ages = "Select at least one age group.";
   let yearsExperience: number | null = null;
   if (yearsRaw) {

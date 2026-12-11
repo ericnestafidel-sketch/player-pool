@@ -20,6 +20,7 @@ import { coaches } from "@/db/schema";
 import { getDb } from "@/db";
 import { listSavedSearches, searchPlayers } from "@/lib/player-store";
 import { formatPositionOption } from "@/lib/positions";
+import { searchAgeOptions } from "@/lib/coach-options";
 import { listSports, preferredSport } from "@/lib/sport";
 import { PLAYER_STATUS_LABEL } from "@/lib/safety";
 import { isLaunchState, launchStateNames, launchStates } from "@/lib/launch";
@@ -89,7 +90,7 @@ async function Search({
           {sport ? (
             <>
               <p className="meta">{sport.label}</p>
-              <FilterSelect label="Age group" name="age" value={filters.ageGroup} options={sport.ageLabels} />
+              <FilterSelect label="Age group" name="age" value={filters.ageGroup} options={searchAgeOptions(filters.ageGroup)} />
               <FilterSelect
                 label="Position"
                 name="position"

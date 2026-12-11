@@ -11,6 +11,7 @@ import {
   type PlayerDraft,
   type SportConfig,
 } from "@/lib/player-rules";
+import { playerAgeOptions } from "@/lib/coach-options";
 import { formatPositionOption } from "@/lib/positions";
 import { PLAYER_STATUS_LABEL } from "@/lib/safety";
 import { US_STATES } from "@/lib/states";
@@ -24,6 +25,8 @@ type PlayerFormFieldsProps = {
   label?: string;
   needsAgreement?: boolean;
   askHeardAbout?: boolean;
+  /** When editing, the age saved on the listing. An older age such as 8U or 18U stays selectable. */
+  savedAgeGroup?: string | null;
   state: PlayerFormState;
   action: (formData: FormData) => void;
   pending: boolean;
@@ -36,6 +39,7 @@ export function PlayerForm({
   label,
   needsAgreement = false,
   askHeardAbout = false,
+  savedAgeGroup = null,
 }: {
   sports: SportConfig[];
   weekends: string[];
@@ -43,6 +47,7 @@ export function PlayerForm({
   label?: string;
   needsAgreement?: boolean;
   askHeardAbout?: boolean;
+  savedAgeGroup?: string | null;
 }) {
   const [state, action, pending] = useActionState(savePlayer, initialState);
   const values = state.draft ?? draft;
@@ -55,6 +60,7 @@ export function PlayerForm({
       label={label}
       needsAgreement={needsAgreement}
       askHeardAbout={askHeardAbout}
+      savedAgeGroup={savedAgeGroup}
       state={state}
       action={action}
       pending={pending}
@@ -69,6 +75,7 @@ function PlayerFormFields({
   label,
   needsAgreement = false,
   askHeardAbout = false,
+  savedAgeGroup = null,
   state,
   action,
   pending,
@@ -82,7 +89,8 @@ function PlayerFormFields({
   const [highlights, setHighlights] = useState(draft.highlights);
   const [birthYear, setBirthYear] = useState(draft.birthYear);
   const sport = sports.find((item) => item.slug === sportSlug) ?? sports[0];
-  const ageValue = sport?.ageLabels.includes(ageGroup) ? ageGroup : "";
+  const ageChoices = playerAgeOptions(draft.playerId ? savedAgeGroup : null);
+  const ageValue = ageChoices.includes(ageGroup) ? ageGroup : "";
   const levelValue = sport?.levelLabels.includes(skillLevel) ? skillLevel : "";
   const levelValue2 =
     sport?.levelLabels.includes(skillLevel2) && skillLevel2 !== levelValue ? skillLevel2 : "";
@@ -158,7 +166,7 @@ function PlayerFormFields({
           onChange={(event) => setAgeGroup(event.target.value)}
         >
           <option value="">Choose an age group</option>
-          {sport.ageLabels.map((age) => (
+          {ageChoices.map((age) => (
             <option key={age} value={age}>
               {age}
             </option>

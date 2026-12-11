@@ -47,8 +47,34 @@ export const BOARD_AGE_GROUPS: readonly string[] = BASEBALL_AGES.filter((label) 
   return age >= 9 && age <= 17;
 });
 
-/** Coach signup: every age 8U–18U, plus "Multiple" for a coach who coaches several ages. */
-export const COACH_SIGNUP_AGE_GROUPS: readonly string[] = [...BASEBALL_AGES, "Multiple"];
+/** Player listings: 9U through 17U (Eric, Dec 10, 2026). Same list as the Needs Board. */
+export const PLAYER_AGE_GROUPS: readonly string[] = BOARD_AGE_GROUPS;
+
+/**
+ * Age choices on the player form. A new listing gets 9U–17U. When editing a listing whose saved age is
+ * outside that range (such as 8U or 18U), that age is added so the parent can keep it.
+ */
+export function playerAgeOptions(savedAge?: string | null): string[] {
+  const options = [...PLAYER_AGE_GROUPS];
+  const saved = savedAge?.trim() ?? "";
+  if (saved && !options.includes(saved)) options.push(saved);
+  return options;
+}
+
+/** Coach signup: 9U–17U, plus "Multiple" for a coach who coaches several ages. */
+export const COACH_SIGNUP_AGE_GROUPS: readonly string[] = [...BOARD_AGE_GROUPS, "Multiple"];
+
+/** Coach profile "ages coached": 9U–17U, plus any older age the coach already has saved (8U, 18U). */
+export function coachProfileAgeOptions(savedAges: readonly string[] = []): string[] {
+  const options: string[] = [...BOARD_AGE_GROUPS];
+  for (const age of savedAges) if (age && !options.includes(age)) options.push(age);
+  return options;
+}
+
+/** Coach search age filter: 9U–17U, plus the age a saved search or link already filters on. */
+export function searchAgeOptions(current?: string | null): string[] {
+  return playerAgeOptions(current);
+}
 
 /**
  * Age choices for the Needs Board form. A new post gets 9U–17U. When editing an older post
@@ -69,13 +95,16 @@ export function isLegacyBoardAge(age: string | null | undefined): boolean {
 
 /**
  * Player age groups that match a Needs Board post's age, for parent alerts.
- * "13U+" matches 13U through 18U, and "Multiple" matches every age. Anything else matches exactly.
+ * "13U+" matches 13U through 17U, and "Multiple" matches every age. Anything else matches exactly.
  */
 export function playerAgesForBoardAge(boardAge: string): string[] {
   const age = boardAge.trim();
   if (age === "Multiple") return [...BASEBALL_AGES];
   if (age === "13U+") {
-    return BASEBALL_AGES.filter((label) => Number.parseInt(label, 10) >= 13);
+    return BASEBALL_AGES.filter((label) => {
+      const n = Number.parseInt(label, 10);
+      return n >= 13 && n <= 17;
+    });
   }
   return [age];
 }
