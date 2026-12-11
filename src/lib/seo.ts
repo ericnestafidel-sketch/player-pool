@@ -7,6 +7,8 @@ export const PUBLIC_PATHS = [
   "/pricing",
   "/coaches",
   "/coaches/how-approval-works",
+  "/indianapolis-12u",
+  "/guest-players",
   "/privacy",
   "/terms",
   "/conduct",
@@ -23,10 +25,12 @@ export function publicMetadata(input: {
   title: string;
   description: string;
   path: PublicPath;
+  /** Exact <title> when the page title must not get the " · Player Pool" suffix. Also used for social cards. */
+  absoluteTitle?: string;
 }): Metadata {
-  const branded = `${input.title} · Player Pool`;
+  const branded = input.absoluteTitle ?? `${input.title} · Player Pool`;
   return {
-    title: input.title,
+    title: input.absoluteTitle ? { absolute: input.absoluteTitle } : input.title,
     description: input.description,
     alternates: { canonical: input.path },
     openGraph: {

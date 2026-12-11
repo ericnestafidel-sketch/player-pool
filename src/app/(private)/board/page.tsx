@@ -85,6 +85,10 @@ async function PublicBoard({ searchParams }: { searchParams: SearchParams }) {
         Approved coaches post the players they need, for ages 8U to 17U in Indiana, Illinois, and Ohio.
         County and state only. Sign in to see a need in full and apply. Messages stay inside Player Pool.
       </p>
+      <p className="board-hints">
+        New here? <Link href="/indianapolis-12u">How Player Pool works for Indianapolis 12U</Link>.{" "}
+        <Link href="/guest-players">How guest players and subs work</Link>.
+      </p>
       <BoardStateFilter selected={filter} />
       <p className="open-needs-count" role="status">
         {needs.length === 0

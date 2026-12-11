@@ -122,6 +122,10 @@ export default async function HomePage({
             </p>
           </div>
         </div>
+        <p className="seo-links">
+          <Link href="/indianapolis-12u">Indianapolis 12U? Start here.</Link>
+          <Link href="/guest-players">How guest players and subs work</Link>
+        </p>
       </section>
       <section className="safety" id="safety">
         <div className="wrap">

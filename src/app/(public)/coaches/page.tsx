@@ -65,7 +65,8 @@ export default async function CoachesPage() {
       <p className="meta">
         Read <Link href="/coaches/how-approval-works">how approval works</Link> and the{" "}
         <Link href="/conduct">Coach Code of Conduct</Link> before you apply. Parents see pricing on the{" "}
-        <Link href="/pricing">pricing page</Link>.
+        <Link href="/pricing">pricing page</Link>. See how it works for an{" "}
+        <Link href="/indianapolis-12u">Indianapolis 12U team looking for a sub or an open spot</Link>.
       </p>
     </main>
   );

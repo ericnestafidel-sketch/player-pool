@@ -11,6 +11,8 @@ export function SiteFooter() {
       <p>
         <Link href="/coaches">Coaches</Link>
         <Link href="/pricing">Pricing</Link>
+        <Link href="/indianapolis-12u">Indianapolis 12U</Link>
+        <Link href="/guest-players">Guest Players</Link>
         <TournamentLinks />
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>

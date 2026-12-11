@@ -45,6 +45,8 @@ const isPublic = createRouteMatcher([
   "/code-of-conduct(.*)",
   "/coaches(.*)",
   "/contact(.*)",
+  "/indianapolis-12u(.*)",
+  "/guest-players(.*)",
 ]);
 
 function stamp(response: NextResponse, request: NextRequest) {
