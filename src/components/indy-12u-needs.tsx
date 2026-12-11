@@ -5,7 +5,7 @@ import type { PublicNeed } from "@/lib/board";
 import type { PlayerSignupStatus } from "@/lib/signup-access";
 
 export const INDY_PARENT_SIGNUP_HREF = "/sign-up?ref=seo-indy12u";
-export const INDY_COACH_SIGNUP_HREF = "/coach/signup";
+export const INDY_COACH_SIGNUP_HREF = "/coach/sign-up";
 
 /**
  * Live open 12U Needs for the Indianapolis metro, or an honest empty state. Real Needs only: this

@@ -7,6 +7,7 @@ import {
   SOURCE_COOKIE_MAX_AGE,
 } from "@/lib/signup-source";
 import { clerkConfigured, clerkSaysAdmin, resolveViewer, type Viewer } from "@/lib/viewer";
+import { coachExtendPath } from "@/lib/redirects";
 import { pathRequiresVerifiedEmail, VERIFY_EMAIL_PATH } from "@/lib/verified-email";
 
 const isCoachSearch = createRouteMatcher(["/coach/search(.*)"]);
@@ -118,7 +119,16 @@ async function authorize(request: NextRequest, userId: string | null) {
     isBoard(request);
   if (!userId) {
     if (isPublicBoardList(request)) return stamp(NextResponse.next(), request);
-    if (needsSession) return redirectTo(request, "/sign-in");
+    if (needsSession) {
+      const extendPath = coachExtendPath(request.nextUrl.pathname);
+      if (extendPath) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/sign-in";
+        url.search = `redirect_url=${encodeURIComponent(extendPath)}`;
+        return stamp(NextResponse.redirect(url), request);
+      }
+      return redirectTo(request, "/sign-in");
+    }
     return stamp(NextResponse.next(), request);
   }
 

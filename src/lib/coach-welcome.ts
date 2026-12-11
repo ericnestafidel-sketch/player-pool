@@ -23,6 +23,8 @@ export function welcomeGreeting(fullName: string): string {
 export function coachWelcomeCopy(input: {
   fullName: string;
   searchLink: string;
+  /** Deep link to post the first open spot. Primary action in the approval email. */
+  postLink: string;
   boardLink: string;
   contactLink: string;
   settingsLink: string;
@@ -50,10 +52,13 @@ export function coachWelcomeCopy(input: {
     ...(input.founding
       ? ["As one of our first " + FOUNDING_COACH_LIMIT + " coaches, you have a Founding Coach badge.", ""]
       : []),
+    "Post your first open spot:",
+    input.postLink,
+    "",
     "Search players:",
     input.searchLink,
     "",
-    "Coach Needs Board: post an open roster spot or a weekend sub need, and the parents of matching players get alerted.",
+    "Coach Needs Board: that spot is listed here, and the parents of matching players get alerted.",
     input.boardLink,
     "",
     launchPhase
@@ -112,13 +117,14 @@ export async function sendCoachWelcomeOnceDetailed(coachId: string): Promise<Wel
     const [user] = await db.select({ email: users.email }).from(users).where(eq(users.id, coachId)).limit(1);
     const origin = siteOrigin();
     const searchLink = absoluteUrl("/coach/search", origin);
+    const postLink = absoluteUrl("/board/new", origin);
     const boardLink = absoluteUrl("/board", origin);
     const contactLink = absoluteUrl("/contact", origin);
     const settingsLink = absoluteUrl("/coach/profile", origin);
     const unsubscribeUrl = absoluteUrl(unsubscribePath(row.token), origin);
     if (!user?.email) {
       outcome = "no_email";
-    } else if (!searchLink || !boardLink || !contactLink || !settingsLink || !unsubscribeUrl) {
+    } else if (!searchLink || !postLink || !boardLink || !contactLink || !settingsLink || !unsubscribeUrl) {
       outcome = "failed";
     } else {
       const inviteLink =
@@ -126,6 +132,7 @@ export async function sendCoachWelcomeOnceDetailed(coachId: string): Promise<Wel
       const copy = coachWelcomeCopy({
         fullName: row.fullName,
         searchLink,
+        postLink,
         boardLink,
         contactLink,
         settingsLink,

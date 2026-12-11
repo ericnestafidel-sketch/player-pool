@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { closeBoardPost, reportBoardPost, saveBoardPost, type BoardInput } from "@/lib/board";
+import { extendBoardPost } from "@/lib/need-lifecycle";
 import type { BoardFormState } from "@/components/board-form";
 import { noteReferralApplication } from "@/lib/referral";
 import { startParentContact } from "@/lib/threads";
@@ -34,8 +35,9 @@ export async function createBoardPost(_previous: BoardFormState, formData: FormD
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
   if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
-  const result = await saveBoardPost(viewer, inputFrom(formData));
-  if (!result.ok) return { fieldErrors: result.fieldErrors, error: result.error };
+  const values = inputFrom(formData);
+  const result = await saveBoardPost(viewer, values);
+  if (!result.ok) return { fieldErrors: result.fieldErrors, error: result.error, values, revision: Date.now() };
   revalidatePath("/board");
   redirect(`/board/${result.id}?posted=1`);
 }
@@ -45,11 +47,24 @@ export async function updateBoardPost(_previous: BoardFormState, formData: FormD
   if (!viewer) redirect("/sign-in");
   if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   const id = text(formData.get("postId"));
-  const result = await saveBoardPost(viewer, inputFrom(formData), id);
-  if (!result.ok) return { fieldErrors: result.fieldErrors, error: result.error };
+  const values = inputFrom(formData);
+  const result = await saveBoardPost(viewer, values, id);
+  if (!result.ok) return { fieldErrors: result.fieldErrors, error: result.error, values, revision: Date.now() };
   revalidatePath("/board");
   revalidatePath(`/board/${id}`);
   redirect(`/board/${id}`);
+}
+
+export async function extendPost(formData: FormData) {
+  const viewer = await getRequestViewer();
+  if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
+  const id = text(formData.get("postId"));
+  const result = await extendBoardPost(viewer, id);
+  revalidatePath("/board");
+  revalidatePath(`/board/${id}`);
+  if (!result.ok) redirect(`/board/${id}?extend=denied`);
+  redirect(`/board/${id}?extended=${result.changed ? "1" : "0"}`);
 }
 
 export async function closePost(formData: FormData) {

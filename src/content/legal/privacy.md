@@ -154,7 +154,24 @@ The Coach Referral Program lets an approved Coach invite another coach and earn 
 
 ## 7. Emails we send
 
-We send only account and service emails, such as sign-in codes, payment receipts (sent by Stripe), approval decisions, and new-message alerts. A new-message alert says only "You have a new message on Player Pool" with a link. A matching-Need alert says only "You have a new matching Need on Player Pool" with a link to the board. Neither email includes a name or anyone's contact information. Approved Coaches also receive account emails from us: a welcome email when they are approved, and an alert when a new player is added within about 25 miles of their home base, which they can turn off from their coach profile or with the unsubscribe link in the email. Parents also receive a one-time welcome email from us after they list their first player. If a Coach gives a family a season credit by email, we send that Parent's email address one email about the credit (see Section 6B). We don't send marketing emails. If we ever do, we'll update this policy first, and every marketing email will include an unsubscribe link.
+We send only account and service emails. The ones we send come from alerts@player-pool.net, except sign-in codes (sent by our sign-in provider) and payment receipts (sent by Stripe). We don't send marketing emails. If we ever do, we'll update this policy first, and every marketing email will include an unsubscribe link.
+
+What we send:
+
+- **Sign-in codes** from our sign-in provider, and **payment receipts** from Stripe.
+- **New-message alerts.** The email says only "You have a new message on Player Pool" with a link. It does not include the message, a name, or anyone's contact information.
+- **Matching-Need alerts** to Parents. The email says only "You have a new matching Need on Player Pool" with a link to the board. It does not include a name or anyone's contact information.
+- **Parent welcome.** One email after a Parent lists their first player. Creating a player also shows a confirmation on that profile page: the profile is live for approved Coaches, the Parent will be emailed when a Coach messages them, and the Parent can pause or delete the profile any time. That on-screen note is not a separate email.
+- **Coach application received.** When a Coach submits an application, we email that Coach to confirm we received it. The email says approval is done by hand, usually takes 24–48 hours, and that we will email them either way once it is reviewed. A failed email does not undo the saved application.
+- **Coach application declined.** If we cannot approve the application, we email the Coach to say we couldn't approve it right now and how to reach us at {{SUPPORT_EMAIL}} if they think it is a mistake or have updated proof.
+- **Coach needs more information.** If our staff saves an ask-for-info note, we email the Coach the request and a link to their application status page at /coach/pending. Saving the note still happens if the email cannot be sent.
+- **Coach approved.** When a Coach is approved, we email them once. That email's main link is posting their first open spot at /board/new, alongside searching players at /coach/search and, when coach referrals are on, their personal invite link.
+- **New player nearby.** An approved Coach gets an email when a new player is added within about 25 miles of their home base. They can turn that off from their coach profile or with the unsubscribe link in the email.
+- **Need posted.** When a Coach posts a Need, we email them the Need's title, a link to that Need, and its close date. A failed email does not undo the post.
+- **Need closing soon.** A daily job emails the Coach a few days before an active Need's close date (about 3 days before, and not on the close date itself). We send that reminder once for each close date. Extending the close date can allow one later reminder for the new date. The email links to a one-tap extend page for that Need. Only the signed-in Coach who owns the Need can use it.
+- **Referral credit.** If a Coach gives a family a season credit by email, we send that Parent's email address one email about the credit (see Section 6B).
+
+A Coach can extend an active Need's close date by 14 days, or repost a closed Need for 14 days, from the Need page or from the link in the closing-soon email. If the event end date is earlier than the new close date, the end date moves to the new close date so the Need can stay on the board. A second tap of the same email link does not add another 14 days.
 
 ---
 
@@ -169,7 +186,7 @@ We share information only with companies that help us run Player Pool, and only 
 | **Clerk** | Sign-in and account security, including Continue with Google | Email, name, sign-in records, security cookies; if you choose Google, the basic account info Google shares |
 | **Google** | Optional sign-in (only if you choose Continue with Google) | Your Google sign-in; shares your email address and basic profile info (name, profile picture) with Clerk |
 | **Stripe** | Payments | Your payment details (we never see your card number) |
-| **Resend** | Sends notification emails | Your email address and the "new message" alert |
+| **Resend** | Sends the account and service emails in Section 7 from alerts@player-pool.net | Your email address and those emails |
 | **YouTube / Hudl** | Host the videos you link | Your videos stay on their sites under their own privacy policies |
 
 These providers are bound by their own privacy and security terms and may use the data only to provide their service. Our data is stored in the United States.

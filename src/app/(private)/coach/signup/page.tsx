@@ -10,7 +10,7 @@ import { ALREADY_ON_PLAYER_POOL } from "@/lib/referral-rules";
 import { clerkConfigured, getRequestViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = {
-  title: "Coaches: request access",
+  title: "Finish coach application",
   robots: { index: false, follow: false },
 };
 
@@ -26,31 +26,6 @@ export default function CoachSignupPage({
   );
 }
 
-function Requirements() {
-  return (
-    <div className="req-box">
-      <strong>What we require</strong>
-      <ul>
-        <li>
-          At least one of: a team website, USSSA or other league listing, team social page, tournament
-          roster link, or a request for a short call with our staff
-        </li>
-        <li>
-          A reference is optional. Staff may ask for one before approval (another coach, director, or
-          parent from your current or recent team)
-        </li>
-        <li>
-          Agreement to the <Link href="/conduct">Coach Code of Conduct</Link> and Terms
-        </li>
-        <li>
-          Review by our experienced baseball staff, usually within 24–48 hours.{" "}
-          <Link href="/coaches/how-approval-works">How approval works</Link>
-        </li>
-      </ul>
-    </div>
-  );
-}
-
 async function CoachSignup({ searchParams }: { searchParams: Promise<{ invite?: string }> }) {
   await connection();
   const query = await searchParams;
@@ -58,39 +33,17 @@ async function CoachSignup({ searchParams }: { searchParams: Promise<{ invite?: 
   if (!clerkConfigured()) {
     return (
       <main className="form-wrap">
-        <h1>Coaches: request access</h1>
+        <h1>Create a coach account</h1>
+        <CoachSetupChecklist step={1} />
         <p className="lead">
-          Player Pool is free for coaches. Every coach is reviewed and approved by our experienced
-          baseball staff. Profiles stay hidden until then.
+          The next step is creating your coach account. That needs Clerk keys, which are not connected
+          yet. Nothing is stored.
         </p>
-        <Requirements />
-        <p>Create-account is waiting on Clerk keys. Nothing is stored yet.</p>
       </main>
     );
   }
   const viewer = await getRequestViewer();
-  if (!viewer) {
-    return (
-      <main className="form-wrap">
-        <h1>Coaches: request access</h1>
-        <CoachSetupChecklist step={1} />
-        <p className="lead">
-          Player Pool is free for coaches. Create a coach account, then send one proof of coaching.
-          Every coach is reviewed and approved by hand. Staff may ask for a reference. You cannot see
-          players while the request is pending.
-        </p>
-        <Requirements />
-        <Link className="btn gold" href="/coach/sign-up">
-          Create coach account
-        </Link>
-        {fromInvite ? (
-          <p className="meta">
-            <Link href="/sign-in">{ALREADY_ON_PLAYER_POOL}</Link>
-          </p>
-        ) : null}
-      </main>
-    );
-  }
+  if (!viewer) redirect(fromInvite ? "/coach/sign-up?invite=1" : "/coach/sign-up");
   if (viewer.role === "admin") redirect("/admin");
   if (viewer.role === "parent" || viewer.signupIntent === "parent") {
     return (
@@ -123,9 +76,9 @@ async function CoachSignup({ searchParams }: { searchParams: Promise<{ invite?: 
   if (!getDb()) {
     return (
       <main className="form-wrap">
-        <h1>Coaches: request access</h1>
-        <Requirements />
-        <p>The database is not connected yet, so this request cannot be saved.</p>
+        <h1>Finish coach application</h1>
+        <CoachSetupChecklist step={2} />
+        <p>The database is not connected yet, so this application cannot be saved.</p>
       </main>
     );
   }
@@ -134,9 +87,9 @@ async function CoachSignup({ searchParams }: { searchParams: Promise<{ invite?: 
       <h1>Finish coach application</h1>
       <CoachSetupChecklist step={2} />
       <p className="lead">
-        You already chose a coach account. Fill in the details and the conduct boxes, then submit. A
-        reference is optional; staff may ask for one before approval. Review is usually within 24–48
-        hours. The Coach Needs Board unlocks after approval.
+        Your coach account is ready. The next step is this application. A reference is optional.
+        Review is usually within 24–48 hours, and we email you either way. The Coach Needs Board
+        unlocks after approval.
       </p>
       <CoachSignupForm />
     </main>

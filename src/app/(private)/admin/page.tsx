@@ -480,7 +480,7 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
                   </ul>
                   {coach.infoRequestNote ? (
                     <p className="meta">
-                      <b>Ask-for-info note (not emailed yet):</b> {coach.infoRequestNote}
+                      <b>Ask-for-info note (emailed to the coach):</b> {coach.infoRequestNote}
                     </p>
                   ) : null}
                   <div className="coach-actions">
@@ -512,7 +512,10 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
                       Save info request
                     </button>
                   </form>
-                  <p className="meta">Email to the coach waits on Resend. This only stores the note.</p>
+                  <p className="meta">
+                    Saving this emails the coach from alerts@player-pool.net and keeps the note on their
+                    application.
+                  </p>
                 </>
               ) : null}
               {coach.status === "approved" ? (

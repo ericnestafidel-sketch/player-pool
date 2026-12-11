@@ -1,7 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { currentUser } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
 import { eq, sql } from "drizzle-orm";
 import { coachReferences, coaches, parents, users } from "@/db/schema";
+import { normalizeAccountEmail, planAccountEmailClaim } from "@/lib/account-email";
+import { deliverCoachApplicationReceived, deliverCoachDeclined, deliverCoachInfoRequest } from "@/lib/alerts-mail";
 import { LEGAL_VERSION } from "@/lib/legal";
 import { getDb } from "@/db";
 import { coachProfileAgeOptions, ORGANIZATIONS } from "@/lib/coach-options";
@@ -55,35 +58,76 @@ export async function claimParent(viewer: Viewer): Promise<{ ok: true } | { ok: 
   if (!db) return { ok: false, error: "Database is not configured yet." };
   const clerkUser = await currentUser();
   if (!clerkUser) return { ok: false, error: "Sign in again to continue." };
-  const email = clerkUser.primaryEmailAddress?.emailAddress ?? clerkUser.emailAddresses[0]?.emailAddress;
-  if (!email) return { ok: false, error: "An email address is required." };
+  const rawEmail = clerkUser.primaryEmailAddress?.emailAddress ?? clerkUser.emailAddresses[0]?.emailAddress;
+  if (!rawEmail) return { ok: false, error: "An email address is required." };
+  const email = normalizeAccountEmail(rawEmail);
   const displayName =
     [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ").trim() || "Parent";
   const phone = clerkUser.primaryPhoneNumber?.phoneNumber ?? null;
   const attribution = await readSignupAttributionCookies();
-  try {
-    await db.transaction(async (tx) => {
-      await tx.insert(users).values({
-        id: viewer.userId,
-        role: "parent",
-        email,
-        phone,
+  const [byId] = await db
+    .select({ role: users.role })
+    .from(users)
+    .where(eq(users.id, viewer.userId))
+    .limit(1);
+  const byEmail = await userByEmail(db as AdminTx, email);
+  const claim = planAccountEmailClaim({
+    userId: viewer.userId,
+    intendedRole: "parent",
+    byIdRole: byId?.role ?? null,
+    emailOwnerId: byEmail?.id ?? null,
+    emailOwnerRole: byEmail?.role ?? null,
+  });
+  if (claim === "blocked") {
+    return { ok: false, error: "This email is already on a Player Pool account. Sign in with that account." };
+  }
+  if (claim === "relink" && byEmail) {
+    try {
+      await db.transaction(async (tx) => {
+        await relinkUserAccount(tx, {
+          oldId: byEmail.id,
+          newId: viewer.userId,
+          role: "parent",
+          email,
+          phone: phone ?? byEmail.phone,
+          hasNewRow: false,
+        });
       });
-      await tx.insert(parents).values({
-        userId: viewer.userId,
-        displayName,
-        signupSource: attribution.signupSource,
-        heardAbout: attribution.heardAbout,
+    } catch (error) {
+      console.error("Could not relink the parent account", error instanceof Error ? error.name : "");
+      return { ok: false, error: "Could not connect this login to the existing parent account." };
+    }
+  } else if (claim === "ready") {
+    try {
+      await db.update(users).set({ email }).where(eq(users.id, viewer.userId));
+    } catch (error) {
+      console.error("Could not normalize the parent email", error instanceof Error ? error.name : "");
+    }
+  } else {
+    try {
+      await db.transaction(async (tx) => {
+        await tx.insert(users).values({
+          id: viewer.userId,
+          role: "parent",
+          email,
+          phone,
+        });
+        await tx.insert(parents).values({
+          userId: viewer.userId,
+          displayName,
+          signupSource: attribution.signupSource,
+          heardAbout: attribution.heardAbout,
+        });
       });
-    });
-  } catch {
-    const [existing] = await db
-      .select({ role: users.role })
-      .from(users)
-      .where(eq(users.id, viewer.userId))
-      .limit(1);
-    if (existing?.role !== "parent") {
-      return { ok: false, error: "Could not create the parent account." };
+    } catch {
+      const [existing] = await db
+        .select({ role: users.role })
+        .from(users)
+        .where(eq(users.id, viewer.userId))
+        .limit(1);
+      if (existing?.role !== "parent") {
+        return { ok: false, error: "Could not create the parent account." };
+      }
     }
   }
   try {
@@ -169,18 +213,27 @@ type AdminTx = Parameters<NonNullable<ReturnType<typeof getDb>>["transaction"]>[
   ? T
   : never;
 
+async function userByEmail(
+  db: AdminTx,
+  email: string,
+): Promise<{ id: string; role: "parent" | "coach" | "admin"; phone: string | null } | null> {
+  const [row] = await db
+    .select({ id: users.id, role: users.role, phone: users.phone })
+    .from(users)
+    .where(sql`lower(${users.email}) = ${normalizeAccountEmail(email)}`)
+    .limit(1);
+  return row ?? null;
+}
+
 /** Move a dev-instance user (same email, old Clerk id) onto the signed-in id. */
-async function claimAdminUser(tx: AdminTx, userId: string, email: string) {
+async function claimAdminUser(tx: AdminTx, userId: string, rawEmail: string) {
+  const email = normalizeAccountEmail(rawEmail);
   const [byId] = await tx
     .select({ role: users.role })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  const [byEmail] = await tx
-    .select({ id: users.id, phone: users.phone })
-    .from(users)
-    .where(sql`lower(${users.email}) = ${email.toLowerCase()}`)
-    .limit(1);
+  const byEmail = await userByEmail(tx, email);
   const plan = planAdminClaim({
     userId,
     byIdRole: byId?.role ?? null,
@@ -197,60 +250,89 @@ async function claimAdminUser(tx: AdminTx, userId: string, email: string) {
   }
   const oldId = byEmail?.id;
   if (!oldId || oldId === userId) return;
+  await relinkUserAccount(tx, {
+    oldId,
+    newId: userId,
+    role: "admin",
+    email,
+    phone: byEmail?.phone ?? null,
+    hasNewRow: Boolean(byId),
+  });
+}
+
+/**
+ * Point an existing account (same email, old Clerk id) at the signed-in id.
+ * Player profiles, coach applications, and Needs move with it. Email is stored lowercase.
+ */
+async function relinkUserAccount(
+  tx: AdminTx,
+  input: {
+    oldId: string;
+    newId: string;
+    role: "parent" | "coach" | "admin";
+    email: string;
+    phone: string | null;
+    hasNewRow: boolean;
+  },
+) {
+  const { oldId, newId } = input;
   await tx
     .update(users)
     .set({ email: `${oldId}@replaced.playerpool.invalid` })
     .where(eq(users.id, oldId));
-  if (byId) {
-    await tx.update(users).set({ role: "admin", email }).where(eq(users.id, userId));
+  if (input.hasNewRow) {
+    await tx.update(users).set({ role: input.role, email: input.email }).where(eq(users.id, newId));
   } else {
     await tx.insert(users).values({
-      id: userId,
-      role: "admin",
-      email,
-      phone: byEmail?.phone ?? null,
+      id: newId,
+      role: input.role,
+      email: input.email,
+      phone: input.phone,
     });
   }
   await tx.execute(sql`
-    insert into parents (user_id, display_name, terms_accepted_at, terms_version)
-    select ${userId}, display_name, terms_accepted_at, terms_version
+    insert into parents (
+      user_id, display_name, terms_accepted_at, terms_version, signup_source, heard_about,
+      welcome_emailed_at, retention_notice_sent_at
+    )
+    select
+      ${newId}, display_name, terms_accepted_at, terms_version, signup_source, heard_about,
+      welcome_emailed_at, retention_notice_sent_at
     from parents where user_id = ${oldId}
     on conflict (user_id) do nothing
   `);
-  await tx.execute(sql`update players set parent_id = ${userId} where parent_id = ${oldId}`);
-  await tx.execute(sql`update subscriptions set parent_id = ${userId} where parent_id = ${oldId}`);
-  await tx.execute(sql`update blocks set parent_id = ${userId} where parent_id = ${oldId}`);
-  await tx.execute(sql`update reports set reporter_parent_id = ${userId} where reporter_parent_id = ${oldId}`);
+  await tx.execute(sql`update players set parent_id = ${newId} where parent_id = ${oldId}`);
+  await tx.execute(sql`update subscriptions set parent_id = ${newId} where parent_id = ${oldId}`);
+  await tx.execute(sql`update blocks set parent_id = ${newId} where parent_id = ${oldId}`);
+  await tx.execute(sql`update reports set reporter_parent_id = ${newId} where reporter_parent_id = ${oldId}`);
+  await tx.execute(sql`update need_alerts set parent_id = ${newId} where parent_id = ${oldId}`);
+  await tx.execute(sql`update need_applications set parent_id = ${newId} where parent_id = ${oldId}`);
+  await tx.execute(sql`update referral_credits set redeemed_parent_id = ${newId} where redeemed_parent_id = ${oldId}`);
   await tx.execute(sql`delete from parents where user_id = ${oldId}`);
-  await tx.execute(sql`
-    with old as (select * from coaches where user_id = ${oldId}),
-    cleared as (update coaches set founding_number = null where user_id = ${oldId})
-    insert into coaches (
-      user_id, full_name, team_name, organization, ages_coached, years_experience,
-      state, county, verify_url, proof_kind, call_requested, founding_coach, founding_number,
-      use_note, status, status_reason, conduct_agreed_at, conduct_version,
-      eligibility_attested_at, safety_rules_agreed_at, approved_at, approved_by,
-      daily_contact_count, contact_count_reset_at, checklist_team_page, checklist_org,
-      checklist_conduct, info_request_note, info_requested_at, created_at
-    )
-    select
-      ${userId}, full_name, team_name, organization, ages_coached, years_experience,
-      state, county, verify_url, proof_kind, call_requested, founding_coach, founding_number,
-      use_note, status, status_reason, conduct_agreed_at, conduct_version,
-      eligibility_attested_at, safety_rules_agreed_at, approved_at, approved_by,
-      daily_contact_count, contact_count_reset_at, checklist_team_page, checklist_org,
-      checklist_conduct, info_request_note, info_requested_at, created_at
-    from old
-    on conflict (user_id) do nothing
-  `);
-  await tx.execute(sql`update coach_references set coach_id = ${userId} where coach_id = ${oldId}`);
-  await tx.execute(sql`update profile_views set coach_id = ${userId} where coach_id = ${oldId}`);
-  await tx.execute(sql`update contact_requests set coach_id = ${userId} where coach_id = ${oldId}`);
-  await tx.execute(sql`update blocks set coach_id = ${userId} where coach_id = ${oldId}`);
-  await tx.execute(sql`update reports set coach_id = ${userId} where coach_id = ${oldId}`);
-  await tx.execute(sql`update coach_notes set coach_id = ${userId} where coach_id = ${oldId}`);
-  await tx.execute(sql`update saved_searches set coach_id = ${userId} where coach_id = ${oldId}`);
-  await tx.execute(sql`update coaches set approved_by = ${userId} where approved_by = ${oldId}`);
+  const [existingCoach] = await tx.select().from(coaches).where(eq(coaches.userId, oldId)).limit(1);
+  if (existingCoach) {
+    // Free the unique founding number, invite code, and alert token before the new row takes them.
+    await tx
+      .update(coaches)
+      .set({ foundingNumber: null, inviteCode: null, alertToken: randomUUID() })
+      .where(eq(coaches.userId, oldId));
+    await tx.insert(coaches).values({ ...existingCoach, userId: newId }).onConflictDoNothing();
+  }
+  await tx.execute(sql`update coach_references set coach_id = ${newId} where coach_id = ${oldId}`);
+  await tx.execute(sql`update profile_views set coach_id = ${newId} where coach_id = ${oldId}`);
+  await tx.execute(sql`update contact_requests set coach_id = ${newId} where coach_id = ${oldId}`);
+  await tx.execute(sql`update blocks set coach_id = ${newId} where coach_id = ${oldId}`);
+  await tx.execute(sql`update reports set coach_id = ${newId} where coach_id = ${oldId}`);
+  await tx.execute(sql`update coach_notes set coach_id = ${newId} where coach_id = ${oldId}`);
+  await tx.execute(sql`update saved_searches set coach_id = ${newId} where coach_id = ${oldId}`);
+  await tx.execute(sql`update board_posts set coach_id = ${newId} where coach_id = ${oldId}`);
+  await tx.execute(sql`update referral_holds set referred_coach_id = ${newId} where referred_coach_id = ${oldId}`);
+  await tx.execute(sql`update referral_credits set owner_coach_id = ${newId} where owner_coach_id = ${oldId}`);
+  await tx.execute(sql`update referral_credits set referred_coach_id = ${newId} where referred_coach_id = ${oldId}`);
+  await tx.execute(sql`update coaches set referred_by_coach_id = ${newId} where referred_by_coach_id = ${oldId}`);
+  await tx.execute(sql`update coaches set approved_by = ${newId} where approved_by = ${oldId}`);
+  await tx.execute(sql`update thread_reports set reporter_id = ${newId} where reporter_id = ${oldId}`);
+  await tx.execute(sql`update board_reports set reporter_id = ${newId} where reporter_id = ${oldId}`);
   await tx.execute(sql`delete from coaches where user_id = ${oldId}`);
   await tx.execute(sql`delete from users where id = ${oldId}`);
 }
@@ -281,26 +363,52 @@ export async function submitCoachApplication(
     return { ok: false, error: "Database is not configured yet.", fieldErrors: {} };
   }
   const clerkUser = await currentUser();
-  const email =
+  const rawEmail =
     clerkUser?.primaryEmailAddress?.emailAddress ?? clerkUser?.emailAddresses[0]?.emailAddress;
-  if (!email) {
+  if (!rawEmail) {
     return { ok: false, error: "Your account needs an email address.", fieldErrors: {} };
   }
-  const [priorAccount] = await db
-    .select({ id: users.id })
+  const email = normalizeAccountEmail(rawEmail);
+  const [byId] = await db
+    .select({ role: users.role })
     .from(users)
-    .where(sql`lower(${users.email}) = ${email.toLowerCase()}`)
+    .where(eq(users.id, viewer.userId))
     .limit(1);
-  if (priorAccount && priorAccount.id !== viewer.userId) {
+  const byEmail = await userByEmail(db as AdminTx, email);
+  const accountClaim = planAccountEmailClaim({
+    userId: viewer.userId,
+    intendedRole: "coach",
+    byIdRole: byId?.role ?? null,
+    emailOwnerId: byEmail?.id ?? null,
+    emailOwnerRole: byEmail?.role ?? null,
+  });
+  if (accountClaim === "blocked") {
     return { ok: false, error: ALREADY_ON_PLAYER_POOL, fieldErrors: {} };
   }
-  if (priorAccount) {
+  if (accountClaim === "relink" && byEmail) {
+    try {
+      await db.transaction(async (tx) => {
+        await relinkUserAccount(tx, {
+          oldId: byEmail.id,
+          newId: viewer.userId,
+          role: "coach",
+          email,
+          phone: byEmail.phone,
+          hasNewRow: false,
+        });
+      });
+    } catch (error) {
+      console.error("Could not relink the coach account", error instanceof Error ? error.name : "");
+      return { ok: false, error: "Could not connect this login to the existing coach account.", fieldErrors: {} };
+    }
+  }
+  if (accountClaim === "ready" || accountClaim === "relink") {
     const [existingCoach] = await db
       .select({ createdAt: coaches.createdAt })
       .from(coaches)
       .where(eq(coaches.userId, viewer.userId))
       .limit(1);
-    if (existingCoach) return { ok: false, error: ALREADY_ON_PLAYER_POOL, fieldErrors: {} };
+    if (existingCoach) return { ok: true };
   }
 
   const parsed = parseCoachApplication(formData);
@@ -335,12 +443,16 @@ export async function submitCoachApplication(
         existingCoachCreatedAt: null,
         alreadyAttributed: false,
       });
-      await tx.insert(users).values({
-        id: viewer.userId,
-        role: "coach",
-        email,
-        phone,
-      });
+      if (accountClaim === "insert") {
+        await tx.insert(users).values({
+          id: viewer.userId,
+          role: "coach",
+          email,
+          phone,
+        });
+      } else {
+        await tx.update(users).set({ role: "coach", email, phone }).where(eq(users.id, viewer.userId));
+      }
       await tx.insert(coaches).values({
         userId: viewer.userId,
         fullName: values.fullName,
@@ -401,6 +513,7 @@ export async function submitCoachApplication(
   } catch (error) {
     console.error("Could not send pending coach alert", error instanceof Error ? error.name : "");
   }
+  await deliverCoachApplicationReceived(email, values.fullName);
   return { ok: true };
 }
 
@@ -533,6 +646,7 @@ export async function setCoachStatus(input: {
     console.error("Could not sync coach status to Clerk", error instanceof Error ? error.name : "");
   }
   if (input.status === "approved") await sendCoachWelcomeOnce(input.coachId);
+  if (input.status === "denied") await deliverCoachDeclined(input.coachId, input.reason);
   return { ok: true };
 }
 
@@ -606,9 +720,12 @@ export async function saveInfoRequest(input: {
   if (note.length < 4) return { ok: false, error: "Write a short note first." };
   const db = getDb();
   if (!db) return { ok: false, error: "Database is not configured yet." };
-  await db
+  const [saved] = await db
     .update(coaches)
     .set({ infoRequestNote: note, infoRequestedAt: new Date() })
-    .where(eq(coaches.userId, input.coachId));
+    .where(eq(coaches.userId, input.coachId))
+    .returning({ userId: coaches.userId });
+  if (!saved) return { ok: false, error: "Coach not found." };
+  await deliverCoachInfoRequest(input.coachId, note);
   return { ok: true };
 }

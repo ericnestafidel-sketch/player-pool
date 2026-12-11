@@ -58,8 +58,8 @@ export default async function CoachesPage() {
         <li>Weekend availability for a sub or a tryout</li>
       </ul>
       <p>
-        <Link className="btn gold" href="/coach/signup">
-          Request coach access
+        <Link className="btn gold" href="/coach/sign-up">
+          Create a coach account
         </Link>
       </p>
       <p className="meta">

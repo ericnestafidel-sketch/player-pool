@@ -36,7 +36,7 @@ function CoachSignupFields({
   return (
     <form action={action}>
       {state.error ? <p className="field-error">{state.error}</p> : null}
-      <h2>2. Coach details and verification links</h2>
+      <h2>2. Coach details and proof</h2>
       <p className="meta">
         Required: full name, team name, age group, state, and county. Also required: at least one
         proof link, or a request for a short call. Phone, organization, years coaching, and the note
@@ -140,7 +140,7 @@ function CoachSignupFields({
       <textarea id="useNote" name="useNote" rows={4} defaultValue={values?.useNote ?? ""} />
       <FieldError message={state.fieldErrors.useNote} />
       <div className="section-card">
-        <h2>3. Reference and conduct checkboxes</h2>
+        <h2>3. Conduct agreement</h2>
         <p className="meta" style={{ marginTop: 0 }}>
           Optional. We may ask for one before approval. If you add a reference, include a name and an
           email or phone. Role and team are optional too. The reference stays on file and is not shown
@@ -195,7 +195,7 @@ function CoachSignupFields({
         </span>
       </label>
       <FieldError message={state.fieldErrors.safetyRules} />
-      <h2>4. Submit, then wait for review</h2>
+      <h2>4. Submit and wait for review</h2>
       <p className="meta">
         After you submit, the application is in review. Board posting unlocks when it is approved.
       </p>

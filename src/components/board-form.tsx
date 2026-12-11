@@ -7,9 +7,26 @@ import { BASEBALL_LEVELS, BASEBALL_POSITIONS, boardAgeOptions, isLegacyBoardAge 
 import { formatPositionOption } from "@/lib/positions";
 import { BOARD_STATES, BOARD_STATE_NAMES, countiesForState } from "@/lib/counties";
 
+export type KeptNeed = {
+  teamName: string;
+  ageGroup: string;
+  positions: string[];
+  skillLevels: string[];
+  state: string;
+  county: string;
+  eventName: string;
+  startsOn: string;
+  endsOn: string;
+  closesOn: string;
+  playersNeeded: string;
+  notes: string;
+};
+
 export type BoardFormState = {
   fieldErrors: Record<string, string>;
   error?: string;
+  values?: KeptNeed;
+  revision?: number;
 };
 
 export function BoardForm({
@@ -37,11 +54,55 @@ export function BoardForm({
     action === "create" ? createBoardPost : updateBoardPost,
     { fieldErrors: {} },
   );
-  const [startsOn, setStartsOn] = useState(post?.startsOn ?? "");
-  const [endsOn, setEndsOn] = useState(post?.endsOn ?? "");
-  const [closesOn, setClosesOn] = useState(post?.closesOn ?? "");
-  const [stateCode, setStateCode] = useState(post?.state ?? "");
-  const [county, setCounty] = useState(post?.county ?? "");
+  return (
+    <BoardFields
+      key={state.revision ?? post?.id ?? "new"}
+      state={state}
+      formAction={formAction}
+      pending={pending}
+      action={action}
+      post={post}
+      values={state.values}
+    />
+  );
+}
+
+function BoardFields({
+  state,
+  formAction,
+  pending,
+  action,
+  post,
+  values,
+}: {
+  state: BoardFormState;
+  formAction: (formData: FormData) => void;
+  pending: boolean;
+  action: "create" | "edit";
+  post?: {
+    id: string;
+    teamName: string;
+    ageGroup: string;
+    positions: string[];
+    skillLevels: string[];
+    state: string;
+    county: string;
+    eventName: string | null;
+    startsOn: string;
+    endsOn: string;
+    playersNeeded: number;
+    closesOn: string;
+    notes: string | null;
+  };
+  values?: KeptNeed;
+}) {
+  const [startsOn, setStartsOn] = useState(values?.startsOn ?? post?.startsOn ?? "");
+  const [endsOn, setEndsOn] = useState(values?.endsOn ?? post?.endsOn ?? "");
+  const [closesOn, setClosesOn] = useState(values?.closesOn ?? post?.closesOn ?? "");
+  const [stateCode, setStateCode] = useState(values?.state ?? post?.state ?? "");
+  const [county, setCounty] = useState(values?.county ?? post?.county ?? "");
+  const positions = values?.positions ?? post?.positions ?? [];
+  const skillLevels = values?.skillLevels ?? post?.skillLevels ?? [];
   const countyOptions = countiesForState(stateCode);
   const countyValue = countyOptions.find(
     (name) => name.toLowerCase() === county.trim().toLowerCase().replace(/\s+(county|co\.?)$/, ""),
@@ -62,10 +123,10 @@ export function BoardForm({
       ) : null}
       {post ? <input type="hidden" name="postId" value={post.id} /> : null}
       <label htmlFor="teamName">Team name</label>
-      <input id="teamName" name="teamName" required defaultValue={post?.teamName ?? ""} />
+      <input id="teamName" name="teamName" required defaultValue={values?.teamName ?? post?.teamName ?? ""} />
       {fieldError("teamName")}
       <label htmlFor="ageGroup">Age group</label>
-      <select id="ageGroup" name="ageGroup" required defaultValue={post?.ageGroup ?? ""}>
+      <select id="ageGroup" name="ageGroup" required defaultValue={values?.ageGroup ?? post?.ageGroup ?? ""}>
         <option value="">Choose</option>
         {boardAgeOptions(post?.ageGroup).map((age) => (
           <option key={age}>{age}</option>
@@ -85,7 +146,7 @@ export function BoardForm({
               type="checkbox"
               name="positions"
               value={position}
-              defaultChecked={post?.positions.includes(position)}
+              defaultChecked={positions.includes(position)}
             />
             <span>{formatPositionOption(position)}</span>
           </label>
@@ -100,7 +161,7 @@ export function BoardForm({
               type="checkbox"
               name="skillLevels"
               value={level}
-              defaultChecked={post?.skillLevels.includes(level)}
+              defaultChecked={skillLevels.includes(level)}
             />
             <span>{level}</span>
           </label>
@@ -148,7 +209,7 @@ export function BoardForm({
         <p className="meta">The county saved on this post is not on the list. Choose a county to save changes.</p>
       ) : null}
       <label htmlFor="eventName">Tournament or tryout name (optional, no town or city name)</label>
-      <input id="eventName" name="eventName" maxLength={80} defaultValue={post?.eventName ?? ""} />
+      <input id="eventName" name="eventName" maxLength={80} defaultValue={values?.eventName ?? post?.eventName ?? ""} />
       {fieldError("eventName")}
       <label htmlFor="startsOn">Event start</label>
       <input
@@ -187,7 +248,7 @@ export function BoardForm({
         min={1}
         max={99}
         step={1}
-        defaultValue={post?.playersNeeded ?? 1}
+        defaultValue={values?.playersNeeded ?? post?.playersNeeded ?? 1}
       />
       {fieldError("playersNeeded")}
       <label htmlFor="closesOn">Close date</label>
@@ -212,7 +273,7 @@ export function BoardForm({
         The need drops off the board after the close date or the end date.
       </p>
       <label htmlFor="notes">Notes</label>
-      <textarea id="notes" name="notes" rows={4} maxLength={500} defaultValue={post?.notes ?? ""} />
+      <textarea id="notes" name="notes" rows={4} maxLength={500} defaultValue={values?.notes ?? post?.notes ?? ""} />
       {fieldError("notes")}
       <p className="meta">
         Optional. No town or city name, school, email, phone number, or link. Use the county only. Parents

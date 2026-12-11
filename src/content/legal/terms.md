@@ -44,6 +44,8 @@ Player Pool **is not** a team, league, club, recruiter, agent, or tournament org
 
 Our experienced baseball staff reviews every Coach request by hand. We look at at least one proof that you coach the team (a website, league listing, social page, tournament roster, or a short call with our staff). A reference is optional, and staff may ask for one before approving access. The Coach also signs a self-attestation in the Coach Code of Conduct.
 
+When you submit a Coach application, we email you from alerts@player-pool.net to confirm we received it. Approval is done by hand and usually takes 24–48 hours, and we email you either way once it is reviewed. If we can't approve the application, that email says so and tells you to write {{SUPPORT_EMAIL}} if you think it's a mistake or you have updated proof. If we need more information, we email you the request and a link back to your application status page. When we approve you, that email links first to posting your first open spot, then to searching players, and to your personal invite link when referrals are on. A failed email does not undo the saved application or the approval decision.
+
 **Player Pool does not run a criminal background check, identity verification, or SafeSport (or equivalent) training check.** We review the materials the Coach submits and may call a reference. We do not independently verify a Coach's criminal history, and approval is not a safety certification, an identity guarantee, or an endorsement of any Coach or team. We can't verify everything a Coach tells us, and we can't monitor what happens off the site.
 
 **Parents are responsible for deciding whether to respond to a Coach, for checking a Coach and team themselves** (for example, by confirming the team with its organization and asking about background checks and SafeSport training), and for supervising every contact and meeting involving their child.
@@ -63,6 +65,8 @@ A profile does not show a player's name, contact information, or address, but a 
 
 You're responsible for the accuracy of everything you post. Stats and descriptions must be honest.
 
+After you create a player profile, that profile page confirms it is live for approved Coaches, that we'll email you when a Coach messages you, and that you can pause or delete it any time. The one-time Parent welcome email still sends after the first player. The on-screen confirmation is not a separate email.
+
 ---
 
 ## 6. Messaging
@@ -80,6 +84,8 @@ Only a Coach we have approved may post a Need. A Need describes players wanted f
 Location on a Need is county and state only. A Need may not contain a player's name, a coach's or parent's name, a school, a town or city, an email address, a phone number, a link, or a promise of payment or a scholarship. Needs are for players aged 8U through 17U. Whether a player is eligible for a particular team or league is the Parent's responsibility; Player Pool does not verify it.
 
 A Need stays on the board until the Coach closes it, or until its close date or end date, whichever comes first. If the Coach leaves the close date blank, it is the day before the event starts. The close date cannot be after the end date. The Coach who posted the Need can edit it or close it early. A Parent or approved Coach can report a Need. We can hide or remove a Need that is spam, misleading, or breaks these rules.
+
+The Coach who posted a Need can extend its close date by 14 days, or repost a closed Need for 14 days, from the Need page or from a link we email them. Only that Coach can do this, and only while signed in to that Coach account. If the event end date is earlier than the new close date, the end date moves with the close date so the Need can stay listed. Opening the same email link again does not add another 14 days. We email the Coach when the Need is posted (the title, a link to the Need, and the close date) and once, a few days before that close date, with a link to extend it. Extending the close date starts a new window for that one reminder. A failed email does not undo the post or the extension.
 
 The Coach Needs Board is public. Anyone, signed in or not, can see the open Needs: age group, positions, USSSA level, county and state, start and end dates, how many players are needed, the season, and the optional note. The full Need page and applying are only for signed-in Parents who have verified their email and signed-in approved Coaches. The board never shows the team name, a coach's name, or contact details, and search engines are told not to index it. A Parent sees the team name only after applying, and only inside the in-app thread.
 

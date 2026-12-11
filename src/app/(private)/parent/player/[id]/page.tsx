@@ -19,20 +19,33 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function ParentPlayerPage({ params }: { params: Promise<{ id: string }> }) {
+export default function ParentPlayerPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ created?: string }>;
+}) {
   return (
     <Suspense fallback={<main className="parent-panel">Checking access…</main>}>
-      <Editor params={params} />
+      <Editor params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Editor({ params }: { params: Promise<{ id: string }> }) {
+async function Editor({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ created?: string }>;
+}) {
   await connection();
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
   if (!usesParentArea(viewer)) redirect("/parent");
   const { id } = await params;
+  const query = await searchParams;
   const now = new Date();
   const [editor, sports, listings] = await Promise.all([
     loadPlayerEditor(viewer.userId, id, now),
@@ -59,6 +72,15 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
         <Link href="/parent">Back to your players</Link>
       </p>
       <h1>{editor.label}</h1>
+      {query.created === "1" ? (
+        <div className="req-box" role="status">
+          <strong>Your player&apos;s profile is live.</strong>
+          <p>
+            Approved coaches can see it now. You&apos;ll get an email when a coach messages you. You
+            can pause or delete this profile any time on this page.
+          </p>
+        </div>
+      ) : null}
       <p className="lead">
         Coaches see {editor.label}, plus state and county. This page does not ask for a name, town,
         or address.

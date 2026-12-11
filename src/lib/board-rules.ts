@@ -153,6 +153,30 @@ export function formatNeedDay(iso: string): string {
   return `${day.month} ${day.day}`;
 }
 
+const LONG_MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+/** Full calendar date for confirmations and emails, for example "March 15, 2027". */
+export function formatLongDate(iso: string): string {
+  if (!isIsoDate(iso)) return iso;
+  const [year, month, day] = iso.split("-").map(Number);
+  const name = LONG_MONTHS[month - 1];
+  if (!name) return iso;
+  return `${name} ${day}, ${year}`;
+}
+
 /** Public list line. Team name, notes, and contact details are not included. */
 export function boardNeedLine(input: {
   ageGroup: string;

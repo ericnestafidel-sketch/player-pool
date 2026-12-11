@@ -1,7 +1,10 @@
 import { SignUp } from "@clerk/nextjs";
+import { connection } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { CoachSetupChecklist } from "@/components/coach-setup-checklist";
+import { ALREADY_ON_PLAYER_POOL } from "@/lib/referral-rules";
 import { clerkConfigured } from "@/lib/viewer";
 
 export const metadata: Metadata = {
@@ -9,61 +12,48 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-function ApprovalRequirements() {
+export default function CoachAccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ invite?: string }>;
+}) {
   return (
-    <section className="approval-panel" aria-labelledby="approval-heading">
-      <h2 id="approval-heading">What it takes to be approved</h2>
-      <p>
-        Player Pool lists minors, so every coach is reviewed and approved by our experienced baseball
-        staff before seeing any player profile. Here&apos;s what we check:
-      </p>
-      <ol className="approval-steps">
-        <li>
-          At least one proof: a team website, league listing, social page, tournament roster, or a
-          short call with our staff.
-        </li>
-        <li>Your name and team. Organization is optional.</li>
-        <li>
-          A reference is optional (another coach, a director, or a parent from a current or recent
-          team). Staff may ask for one before approval. We keep it on file and only contact them if
-          needed.
-        </li>
-        <li>
-          <span>
-            Agreeing to the Player Pool <Link href="/conduct">Coach Code of Conduct</Link>.
-          </span>
-        </li>
-      </ol>
-      <p className="approval-foot">
-        Coaches use Player Pool free. Review is usually within 24–48 hours.{" "}
-        <Link href="/coaches/how-approval-works">How approval works</Link>.
-      </p>
-    </section>
+    <Suspense fallback={<main className="coach-signup">Loading…</main>}>
+      <CoachAccount searchParams={searchParams} />
+    </Suspense>
   );
 }
 
-export default function CoachAccountPage() {
+async function CoachAccount({ searchParams }: { searchParams: Promise<{ invite?: string }> }) {
+  await connection();
+  const query = await searchParams;
+  const fromInvite = query.invite === "1";
   if (!clerkConfigured()) {
     return (
       <main className="coach-signup">
-        <ApprovalRequirements />
         <div className="auth-wrap">
-          <h1>Coach account</h1>
+          <h1>Create a coach account</h1>
+          <CoachSetupChecklist step={1} />
           <p className="lead">Clerk keys are required before a coach account can be created.</p>
-          <Link href="/coach/signup">Back to requirements</Link>
         </div>
       </main>
     );
   }
   return (
     <main className="coach-signup">
-      <ApprovalRequirements />
       <div className="auth-wrap">
         <h1>Create a coach account</h1>
+        <CoachSetupChecklist step={1} />
         <p className="lead">
-          This login is only for coaches. After your account exists you will send team details for
-          our staff to review. You will not see players until you are approved.
+          This account is for coaches. After it exists, the next step is sending team details for
+          review. You will not see players until you are approved.{" "}
+          <Link href="/coaches/how-approval-works">How approval works</Link>.
         </p>
+        {fromInvite ? (
+          <p className="meta">
+            <Link href="/sign-in">{ALREADY_ON_PLAYER_POOL}</Link>
+          </p>
+        ) : null}
         <Suspense fallback={<p className="lead">Loading…</p>}>
           <SignUp
             routing="path"

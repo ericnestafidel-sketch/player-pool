@@ -1,3 +1,12 @@
+/** One-tap Need extend link: /board/{id}/extend/YYYY-MM-DD. No query string. */
+const EXTEND_PATH =
+  /^\/board\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/extend\/\d{4}-\d{2}-\d{2}$/i;
+
+export function coachExtendPath(value: string): string | null {
+  const path = value.replace(/\/+$/, "") || "/";
+  return EXTEND_PATH.test(path) ? path : null;
+}
+
 /** Paths a sign-up or sign-in CTA may send someone to. Anything else is dropped. */
 const ALLOWED = new Set([
   "/admin",
@@ -22,6 +31,8 @@ export function safeRedirectPath(value: unknown): string | null {
     return null;
   }
   const path = decoded.replace(/\/+$/, "") || "/";
+  const extend = coachExtendPath(path);
+  if (extend) return extend;
   return ALLOWED.has(path) ? path : null;
 }
 
