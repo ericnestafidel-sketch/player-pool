@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated December 10, 2026**
+**Last updated December 11, 2026**
 
 **Effective November 20, 2026**
 
@@ -57,6 +57,8 @@ We do not rely on the child for this consent. This notice is intended to follow 
   - weekend availability (available or busy)
 - **Messages** you send to Coaches, and any reports you file about a Coach.
 - **Agreements:** the date you accepted these policies and confirmed you're 18+ and the player's parent or legal guardian.
+- **How you found us (optional):** if you arrive from one of our own links that carries a source tag (for example the Perfect Game link, the Indianapolis 12U page, or the guest players page), we remember that short tag and store it on your Parent account, so we can see which of our pages bring sign-ups. If you answer the optional "How did you hear about us?" question, we store that answer too.
+- **Needs you apply to:** when you apply to a Coach Need, we record which Need and when. The first application on a Need can clear the hold in the Coach Referral Program (Section 6B).
 
 Profile fields and messages are automatically checked so they can't contain an email address, phone number, or other contact details, and the profile form asks you not to include the player's name, jersey number, school, or town.
 
@@ -67,11 +69,17 @@ Profile fields and messages are automatically checked so they can't contain an e
 - An optional reference (name and an email or phone, plus role or team if you give them). Staff may ask for a reference before approval. **We may contact your references.**
 - Your agreement to the Coach Code of Conduct and your answers to our safety questions, with the date
 - Messages you send, private notes you write about players (visible only to you), and searches you save
+- **Invite link and referrals:** each approved Coach gets a personal invite code. If you joined through another Coach's invite link, we store which Coach invited you, when, and whether it came from the link or was added by our staff. If you give a credit to a family by email, we store the Parent's email address you entered (see Section 6B).
 
 ### Collected automatically
 - **Profile view log:** which Coach opened which player profile, and when. Parents can see this list, and it also decides refund eligibility.
 - **Basic technical data:** IP address, browser type, and pages requested. Our hosting and sign-in providers record this for security, fraud prevention, and fixing errors.
-- **Cookies:** we use only the cookies needed to keep you signed in and secure (set by Clerk). We don't use advertising cookies, analytics trackers, or social media pixels. Highlight videos are plain links, not embedded players, so YouTube and Hudl don't load anything on our pages.
+- **Cookies:** besides the cookies needed to keep you signed in and secure (set by Clerk), we set a few first-party cookies of our own:
+  - **`pp_coach_invite`:** set when someone opens a Coach's invite link (`/join?ref=coach-...`). It holds the invite code and the time of the visit, lasts **30 days**, and is HTTP-only (page scripts can't read it). We use it only to record which Coach invited someone who then requests Coach access within 30 days. The first invite link wins.
+  - **`pp_ref`:** set when you arrive from one of our links with a source tag (`?ref=` such as `pg`, `seo-indy12u`, or `seo-guest`). It holds only that short tag, lasts 30 days, is HTTP-only, and is saved on your Parent account when you sign up.
+  - **`pp_heard`:** holds your optional "How did you hear about us?" answer until your Parent account is created, for up to 30 days.
+
+  None of these are used for advertising or to track you across other websites. We don't use advertising cookies, analytics trackers, or social media pixels. Highlight videos are plain links, not embedded players, so YouTube and Hudl don't load anything on our pages.
 
 ### From Stripe
 When you pay, Stripe tells us whether the payment succeeded, the amount, any discount code used, and a payment reference. **We never receive or store your card number.**
@@ -97,7 +105,8 @@ We use information only to:
 - keep the site safe: screen messages for contact details, limit how many new conversations a Coach can start each day, handle blocks and reports, suspend accounts, and investigate misuse;
 - process payments, promotions, and refunds;
 - send account and service emails (see Section 7);
-- follow the law, enforce our Terms, and protect children and other users.
+- follow the law, enforce our Terms, and protect children and other users;
+- run the Coach Referral Program: attribute invites, decide when a credit is earned, deliver gifted credits, and prevent fraud (see Section 6B).
 
 We don't use player information for anything else, and we don't use it to train AI models or build marketing profiles.
 
@@ -126,11 +135,24 @@ Who can see it: the board itself is public, so anyone can see the open Needs' ag
 
 We delete a Need **90 days** after it leaves the board. It leaves the board when the Coach closes it, or when the close date or the end date passes, whichever comes first. A report about a Need is kept with our other safety records (see Section 9).
 
+### 6B. Coach Referral Program
+
+The Coach Referral Program lets an approved Coach invite another coach and earn a free season credit to give to a family. The rules are in [Terms Section 8A](/terms). Here is the information involved.
+
+- **Invite link.** Each approved Coach has a personal invite code and link. The code is random and doesn't contain the Coach's name or email.
+- **Invite cookie.** When someone opens an invite link, we set the `pp_coach_invite` cookie described in Section 3. It lasts 30 days and is used only to attribute the referral.
+- **Who invited whom.** If a person requests Coach access within 30 days of opening an invite link, we store the inviting Coach on their Coach record, the time, and the source (the link, or a manual match by our staff when there is a credible record of the invite). Once stored, it can't be changed. We don't attribute self-referrals or people who were already on Player Pool. Staff can see who invited whom, and flags such as a shared email domain, organization, or similar name, when reviewing an application. The referred Coach doesn't see who invited them in the app. The inviting Coach sees only a count of coaches they invited who have joined, never names or emails of people who didn't finish approval.
+- **Holds and applications.** To decide when a credit is earned, we record the referred Coach's first qualifying Need and whether it stayed up 7 days or got a first Parent application. When a Parent applies to a Need, we record the Need, the Parent's account ID, and the time.
+- **Credits.** For each credit we store which Coach holds it, which referred Coach it came from, its status (banked, waiting in line, given to a family, redeemed, expired, or revoked), dates, and, if it was given by email, the Parent's email address. A gift link uses a random code.
+- **Parent email entered by a Coach.** When a Coach gives a credit by entering a Parent's email address, we use that address only to send one email telling the Parent a Coach gave them a credit, and to match the credit to a Parent account with that address when they redeem it. We don't add it to any marketing list. If you received that email and weren't expecting it, you can ignore it, and we won't email you about it again. A credit can also be given with a gift link, which the Coach sends to the family themselves.
+- **Referral event log.** We keep an append-only log of referral events: invite codes issued, referrals recorded or rejected, approvals, first Needs, holds, credits banked, given, redeemed, expired, or revoked (with the reason), and copy-button clicks. Each entry has the time, who acted (the system, a Coach, or staff), and the account IDs involved. When a Coach gives a credit by email, the log also stores that Parent's email address. The database blocks editing or deleting log entries. We use the log to prevent fraud, to audit the program, and to resolve disputes.
+- **Account deletion.** Referral records are tied to Coach accounts, so they are removed if the Coach account they belong to is removed from our database. A Coach who is denied, suspended, or removed from the site keeps their account record, and so do their referral records. The referral event log is not tied to any account and can't be deleted, so it stays, including a gifted Parent's email address if a credit was given by email. Records of which Needs a Parent applied to are deleted when the Need is deleted, 90 days after it leaves the board. If you delete your Parent account, a credit given to your email address may still show that address. Email us at {{SUPPORT_EMAIL}} if you want us to look at it.
+
 ---
 
 ## 7. Emails we send
 
-We send only account and service emails, such as sign-in codes, payment receipts (sent by Stripe), approval decisions, and new-message alerts. A new-message alert says only "You have a new message on Player Pool" with a link. A matching-Need alert says only "You have a new matching Need on Player Pool" with a link to the board. Neither email includes a name or anyone's contact information. Approved Coaches also receive account emails from us: a welcome email when they are approved, and an alert when a new player is added within about 25 miles of their home base, which they can turn off from their coach profile or with the unsubscribe link in the email. Parents also receive a one-time welcome email from us after they list their first player. We don't send marketing emails. If we ever do, we'll update this policy first, and every marketing email will include an unsubscribe link.
+We send only account and service emails, such as sign-in codes, payment receipts (sent by Stripe), approval decisions, and new-message alerts. A new-message alert says only "You have a new message on Player Pool" with a link. A matching-Need alert says only "You have a new matching Need on Player Pool" with a link to the board. Neither email includes a name or anyone's contact information. Approved Coaches also receive account emails from us: a welcome email when they are approved, and an alert when a new player is added within about 25 miles of their home base, which they can turn off from their coach profile or with the unsubscribe link in the email. Parents also receive a one-time welcome email from us after they list their first player. If a Coach gives a family a season credit by email, we send that Parent's email address one email about the credit (see Section 6B). We don't send marketing emails. If we ever do, we'll update this policy first, and every marketing email will include an unsubscribe link.
 
 ---
 
@@ -174,6 +196,11 @@ We keep information only as long as we need it for the purposes above. We never 
 | Coach Need after it leaves the board | **90 days**, then deleted. It leaves the board when the Coach closes it, or when the close date or end date passes, whichever comes first. | The short keep lets us review a report or a mistake |
 | Safety reports, suspensions, and related records | **5 years** | To protect children and keep removed Coaches off the site |
 | Payment records | Stripe keeps payment records as financial law requires. Our own copy is deleted with the player profile. | Taxes, refunds, and disputes |
+| Coach invite and referral records (invite code, who invited whom, holds) | While the Coach account they belong to stays in our database | To run the Coach Referral Program |
+| Referral credits, including a Parent's email address if a Coach gave the credit by email | While the Coach account that holds or earned the credit stays in our database | To deliver and redeem credits |
+| Need applications (Need, Parent account ID, time) | Deleted with the Need, **90 days** after it leaves the board | To decide when a referral credit is earned |
+| Referral event log (append-only) | Kept; entries can't be edited or deleted | Fraud prevention, audit, and disputes |
+| Invite, source, and "how did you hear" cookies | Up to **30 days**, or until your browser deletes them | Referral attribution and seeing which of our links bring sign-ups |
 | Technical and security logs | Generally less than 30 days (kept by our hosting and sign-in providers) | Security and fixing errors |
 
 ---
