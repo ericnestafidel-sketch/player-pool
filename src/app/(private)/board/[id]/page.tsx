@@ -11,6 +11,8 @@ import { closePost, messageCoach, reportPost } from "@/app/(private)/board/actio
 import { players } from "@/db/schema";
 import { getDb } from "@/db";
 import { boardGate, canPostBoard, loadBoardPost } from "@/lib/board";
+import { loadInviteCard } from "@/lib/referral";
+import { coachReferralsEnabled, NEED_POSTED_INVITE_LINE } from "@/lib/referral-rules";
 import { formatPlayerLabel } from "@/lib/safety";
 import { getRequestViewer } from "@/lib/viewer";
 
@@ -24,7 +26,7 @@ export default function BoardPostPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ edit?: string; reported?: string; error?: string }>;
+  searchParams: Promise<{ edit?: string; reported?: string; error?: string; posted?: string }>;
 }) {
   return (
     <Suspense fallback={<main className="form-wrap">Loading…</main>}>
@@ -38,7 +40,7 @@ async function Post({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ edit?: string; reported?: string; error?: string }>;
+  searchParams: Promise<{ edit?: string; reported?: string; error?: string; posted?: string }>;
 }) {
   await connection();
   const viewer = await getRequestViewer();
@@ -50,6 +52,8 @@ async function Post({
   if (!post) notFound();
   const db = getDb();
   const mine = post.mine && canPostBoard(viewer);
+  const showInviteLine = mine && query.posted === "1" && coachReferralsEnabled();
+  const invite = showInviteLine ? await loadInviteCard(viewer.userId) : null;
   const parentPlayers =
     viewer.role === "parent" && db
       ? await db
@@ -66,6 +70,17 @@ async function Post({
       <NeedSummary need={post} />
       {mine ? <p className="meta">Team on your post: {post.teamName}</p> : null}
       {query.reported ? <p className="meta">Report sent. Our staff can hide or remove this post.</p> : null}
+      {showInviteLine ? (
+        <p className="meta">
+          {NEED_POSTED_INVITE_LINE}
+          {invite ? (
+            <>
+              {" "}
+              <a href={invite.link}>{invite.link}</a>
+            </>
+          ) : null}
+        </p>
+      ) : null}
       {query.error ? <p className="field-error">That could not be saved. Check the fields and try again.</p> : null}
       {!mine && viewer.role === "parent" && post.needState === "open" ? (
         <p className="need-apply-cta">

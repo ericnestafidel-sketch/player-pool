@@ -4,6 +4,7 @@ function Links() {
   return (
     <>
       <Link href="/admin">Admin</Link>
+      <Link href="/admin/referrals">Referrals</Link>
       <Link href="/parent">Parent view</Link>
       <Link href="/coach/search">Coach search preview</Link>
     </>

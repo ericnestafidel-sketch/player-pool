@@ -109,8 +109,18 @@ try {
   await client.query(`alter table "board_posts" add column if not exists "posted_by_admin_at" timestamp with time zone`);
   await recordJournal("0018_board_posted_by_admin");
 
+  // 0019: coach invite codes, immutable attribution, holds, credits, and the audit log.
+  const referralSql = readFileSync("drizzle/0019_coach_referrals.sql", "utf8");
+  for (const statement of referralSql
+    .split("--> statement-breakpoint")
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    await client.query(statement);
+  }
+  await recordJournal("0019_coach_referrals");
+
   await client.query("commit");
-  console.log("[migrate] Release migrations 0011 and 0012 are applied.");
+  console.log("[migrate] Release migrations through 0019 are applied.");
 } catch (error) {
   await client.query("rollback").catch(() => {});
   console.error("[migrate] Migration failed:", error instanceof Error ? error.message : "unknown error");

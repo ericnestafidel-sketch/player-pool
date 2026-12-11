@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import type Stripe from "stripe";
+import { markCreditRedeemedFromCheckout } from "@/lib/referral";
 import { fulfillCheckoutSession, getStripe } from "@/lib/stripe-billing";
 
 export async function POST(request: Request) {
@@ -17,7 +18,20 @@ export async function POST(request: Request) {
   }
   if (event.type === "checkout.session.completed") {
     try {
-      await fulfillCheckoutSession(event.data.object);
+      const session = event.data.object;
+      const result = await fulfillCheckoutSession(session);
+      const creditId = session.metadata?.referral_credit_id ?? "";
+      const parentId = session.metadata?.parent_id ?? "";
+      const playerId = session.metadata?.player_id ?? "";
+      if (
+        creditId &&
+        parentId &&
+        playerId &&
+        session.metadata?.plan === "season" &&
+        (result === "created" || result === "exists")
+      ) {
+        await markCreditRedeemedFromCheckout({ creditId, parentId, playerId });
+      }
       revalidatePath("/parent");
       revalidatePath("/coach/search");
     } catch (error) {

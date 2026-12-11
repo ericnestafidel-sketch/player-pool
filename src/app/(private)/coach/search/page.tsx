@@ -25,6 +25,9 @@ import { listSports, preferredSport } from "@/lib/sport";
 import { PLAYER_STATUS_LABEL } from "@/lib/safety";
 import { isLaunchState, launchStateNames, launchStates } from "@/lib/launch";
 import { AdminNav } from "@/components/admin-nav";
+import { CoachInviteCard } from "@/components/coach-invite-card";
+import { loadInviteCard } from "@/lib/referral";
+import { coachReferralsEnabled } from "@/lib/referral-rules";
 import { getRequestViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = {
@@ -63,7 +66,7 @@ async function Search({
   if (filters.state && !isLaunchState(filters.state)) filters.state = "";
   const stateChoices = launchStates();
   const db = getDb();
-  const [saved, results, badgeRows] = await Promise.all([
+  const [saved, results, badgeRows, invite] = await Promise.all([
     preview ? Promise.resolve([]) : listSavedSearches(viewer.userId, sport, now),
     searchPlayers(viewer.userId, filters, now, { includeAdminTests: preview }),
     db
@@ -76,6 +79,7 @@ async function Search({
           .where(eq(coaches.userId, viewer.userId))
           .limit(1)
       : Promise.resolve([]),
+    !preview && coachReferralsEnabled() ? loadInviteCard(viewer.userId) : Promise.resolve(null),
   ]);
   const badge = badgeRows[0];
   const weekendOptions = upcomingWeekends(WEEKENDS_SHOWN, now);
@@ -168,6 +172,7 @@ async function Search({
             Founding Coach{badge.foundingNumber ? ` #${badge.foundingNumber}` : ""}
           </p>
         ) : null}
+        {invite ? <CoachInviteCard {...invite} /> : null}
         <h1>Coach search</h1>
         <p className="lead">
           Players are listed as Player #NNN, with state and county. Parent and coach email and phone

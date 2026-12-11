@@ -36,6 +36,15 @@ test("the welcome email mentions the Founding Coach badge only for founding coac
   assert.doesNotMatch(coachWelcomeCopy(input).text, /Founding Coach/);
 });
 
+test("the welcome email adds one invite line only when a link is passed", () => {
+  const link = "https://player-pool.net/join?ref=coach-abcdefghjk";
+  assert.doesNotMatch(coachWelcomeCopy(input).text, /invite link/i);
+  const withInvite = coachWelcomeCopy({ ...input, inviteLine: `Know a coach who needs a player? Send them your invite link: ${link}` });
+  assert.match(withInvite.text, new RegExp(link.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(withInvite.text, /The Player Pool team$/);
+  assert.doesNotMatch(withInvite.text, /\bEric\b/);
+});
+
 test("the welcome email has no Eric, no counts, and no affiliation claims", () => {
   const { text } = coachWelcomeCopy(input);
   assert.doesNotMatch(text, /Eric|O'Hair/i);

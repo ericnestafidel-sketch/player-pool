@@ -2,6 +2,7 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import { coaches, users } from "@/db/schema";
 import { getDb } from "@/db";
 import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
+import { coachReferralsEnabled, invitePath, welcomeInviteLine } from "@/lib/referral-rules";
 import { NEARBY_MILES } from "@/lib/county-distance";
 import { absoluteUrl, siteOrigin } from "@/lib/launch";
 import { coachEmailConfigured, sendCoachEmailOutcome, unsubscribePath } from "@/lib/new-player-alert";
@@ -28,6 +29,8 @@ export function coachWelcomeCopy(input: {
   unsubscribeUrl: string;
   /** True when this coach holds a Founding Coach badge. */
   founding?: boolean;
+  /** One invite line. Omitted until coach-facing referrals are turned on. */
+  inviteLine?: string;
   /**
    * True while free launch spots remain (the default). False switches the launch-phase wording to
    * neutral wording once the free launch spots are used.
@@ -63,6 +66,7 @@ export function coachWelcomeCopy(input: {
     "Or stop those emails with one click:",
     input.unsubscribeUrl,
     "",
+    ...(input.inviteLine ? [input.inviteLine, ""] : []),
     "Thank you again for being part of this from the start.",
     "",
     "The Player Pool team",
@@ -97,7 +101,12 @@ export async function sendCoachWelcomeOnceDetailed(coachId: string): Promise<Wel
       .update(coaches)
       .set({ welcomeEmailedAt: new Date() })
       .where(and(eq(coaches.userId, coachId), eq(coaches.status, "approved"), isNull(coaches.welcomeEmailedAt)))
-      .returning({ fullName: coaches.fullName, token: coaches.alertToken, founding: coaches.foundingCoach });
+      .returning({
+        fullName: coaches.fullName,
+        token: coaches.alertToken,
+        founding: coaches.foundingCoach,
+        inviteCode: coaches.inviteCode,
+      });
     if (!row) return "skipped";
     claimed = true;
     const [user] = await db.select({ email: users.email }).from(users).where(eq(users.id, coachId)).limit(1);
@@ -112,6 +121,8 @@ export async function sendCoachWelcomeOnceDetailed(coachId: string): Promise<Wel
     } else if (!searchLink || !boardLink || !contactLink || !settingsLink || !unsubscribeUrl) {
       outcome = "failed";
     } else {
+      const inviteLink =
+        coachReferralsEnabled() && row.inviteCode ? absoluteUrl(invitePath(row.inviteCode), origin) : null;
       const copy = coachWelcomeCopy({
         fullName: row.fullName,
         searchLink,
@@ -121,6 +132,7 @@ export async function sendCoachWelcomeOnceDetailed(coachId: string): Promise<Wel
         unsubscribeUrl,
         founding: row.founding,
         launchPhase: await launchPhaseActive(),
+        inviteLine: inviteLink ? welcomeInviteLine(inviteLink) : undefined,
       });
       outcome = await sendCoachEmailOutcome(user.email, copy, unsubscribeUrl);
     }

@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { CoachSetupChecklist } from "@/components/coach-setup-checklist";
 import { CoachSignupForm } from "@/components/coach-signup-form";
 import { getDb } from "@/db";
+import { ALREADY_ON_PLAYER_POOL } from "@/lib/referral-rules";
 import { clerkConfigured, getRequestViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = {
@@ -13,10 +14,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function CoachSignupPage() {
+export default function CoachSignupPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ invite?: string }>;
+}) {
   return (
     <Suspense fallback={<main className="form-wrap">Loading…</main>}>
-      <CoachSignup />
+      <CoachSignup searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -46,8 +51,10 @@ function Requirements() {
   );
 }
 
-async function CoachSignup() {
+async function CoachSignup({ searchParams }: { searchParams: Promise<{ invite?: string }> }) {
   await connection();
+  const query = await searchParams;
+  const fromInvite = query.invite === "1";
   if (!clerkConfigured()) {
     return (
       <main className="form-wrap">
@@ -76,6 +83,11 @@ async function CoachSignup() {
         <Link className="btn gold" href="/coach/sign-up">
           Create coach account
         </Link>
+        {fromInvite ? (
+          <p className="meta">
+            <Link href="/sign-in">{ALREADY_ON_PLAYER_POOL}</Link>
+          </p>
+        ) : null}
       </main>
     );
   }
@@ -95,6 +107,17 @@ async function CoachSignup() {
     );
   }
   if (viewer.role === "coach") {
+    if (fromInvite) {
+      return (
+        <main className="form-wrap">
+          <h1>{"You're already on Player Pool"}</h1>
+          <p className="lead">{ALREADY_ON_PLAYER_POOL}</p>
+          <Link className="btn navy" href={viewer.coachStatus === "approved" ? "/coach/search" : "/coach/pending"}>
+            Go to your coach account
+          </Link>
+        </main>
+      );
+    }
     redirect(viewer.coachStatus === "approved" ? "/coach/search" : "/coach/pending");
   }
   if (!getDb()) {

@@ -1,5 +1,6 @@
 import { and, arrayOverlaps, count, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { boardPosts, boardReports, coaches, needAlerts, players, users } from "@/db/schema";
+import { noteReferralNeedEnded, noteReferralNeedPosted } from "@/lib/referral";
 import { getDb } from "@/db";
 import { BASEBALL_LEVELS, BASEBALL_POSITIONS, boardAgeOptions, playerAgesForBoardAge } from "@/lib/coach-options";
 import { isLaunchState, launchStateMessage, launchStates } from "@/lib/launch";
@@ -440,6 +441,7 @@ export async function saveBoardPost(
       })
     .returning({ id: boardPosts.id });
   if (!created) return { ok: false, error: "Could not save the post.", fieldErrors: {} };
+  await noteReferralNeedPosted(viewer.userId, created.id, now);
   try {
     await notifyMatchingParents({
       id: created.id,
@@ -528,6 +530,7 @@ export async function closeBoardPost(viewer: Viewer, postId: string): Promise<{ 
     .where(and(eq(boardPosts.id, postId), eq(boardPosts.coachId, viewer.userId), isNull(boardPosts.removedAt)))
     .returning({ id: boardPosts.id });
   if (!updated) return { ok: false, error: "That post is not available." };
+  await noteReferralNeedEnded(postId);
   return { ok: true };
 }
 
@@ -564,6 +567,7 @@ export async function moderateBoardPost(
     .returning({ id: boardPosts.id });
   if (!updated) return { ok: false, error: "That post is not available." };
   await db.update(boardReports).set({ status: "reviewed" }).where(eq(boardReports.postId, postId));
+  await noteReferralNeedEnded(postId);
   return { ok: true };
 }
 

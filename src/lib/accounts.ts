@@ -11,6 +11,8 @@ import { planAdminClaim } from "@/lib/admin-record";
 import { playerSignupStatus, SIGNUP_FULL_MESSAGE } from "@/lib/signup-access";
 import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
 import { sendCoachWelcomeOnce } from "@/lib/coach-welcome";
+import { ALREADY_ON_PLAYER_POOL, COACH_INVITE_COOKIE, parseInviteCookie } from "@/lib/referral-rules";
+import { afterCoachStatusChange, planLinkAttribution, writeReferralAudit } from "@/lib/referral";
 import { sendPendingCoachAlert } from "@/lib/notify";
 import { adminAccess, mergePublicMetadata, type Viewer } from "@/lib/viewer";
 import {
@@ -284,6 +286,22 @@ export async function submitCoachApplication(
   if (!email) {
     return { ok: false, error: "Your account needs an email address.", fieldErrors: {} };
   }
+  const [priorAccount] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(sql`lower(${users.email}) = ${email.toLowerCase()}`)
+    .limit(1);
+  if (priorAccount && priorAccount.id !== viewer.userId) {
+    return { ok: false, error: ALREADY_ON_PLAYER_POOL, fieldErrors: {} };
+  }
+  if (priorAccount) {
+    const [existingCoach] = await db
+      .select({ createdAt: coaches.createdAt })
+      .from(coaches)
+      .where(eq(coaches.userId, viewer.userId))
+      .limit(1);
+    if (existingCoach) return { ok: false, error: ALREADY_ON_PLAYER_POOL, fieldErrors: {} };
+  }
 
   const parsed = parseCoachApplication(formData);
   if (Object.keys(parsed.fieldErrors).length) return { ok: false, fieldErrors: parsed.fieldErrors };
@@ -300,8 +318,23 @@ export async function submitCoachApplication(
   } = parsed;
 
   const now = new Date();
+  let inviteCookie = null;
+  try {
+    const store = await cookies();
+    inviteCookie = parseInviteCookie(store.get(COACH_INVITE_COOKIE)?.value, now);
+  } catch {
+    inviteCookie = null;
+  }
   try {
     await db.transaction(async (tx) => {
+      const attribution = await planLinkAttribution(tx, {
+        cookie: inviteCookie,
+        applicantUserId: viewer.userId,
+        applicantEmail: email,
+        now,
+        existingCoachCreatedAt: null,
+        alreadyAttributed: false,
+      });
       await tx.insert(users).values({
         id: viewer.userId,
         role: "coach",
@@ -327,7 +360,9 @@ export async function submitCoachApplication(
         eligibilityAttestedAt: now,
         safetyRulesAgreedAt: now,
         checklistConduct: true,
+        ...(attribution.columns ?? {}),
       });
+      if (attribution.audit) await writeReferralAudit(tx, attribution.audit);
       if (reference) {
         await tx.insert(coachReferences).values({
           coachId: viewer.userId,
@@ -483,6 +518,12 @@ export async function setCoachStatus(input: {
         foundingNumber,
       })
       .where(eq(coaches.userId, input.coachId));
+    await afterCoachStatusChange(tx, {
+      coachId: input.coachId,
+      status: input.status,
+      adminId: input.adminId,
+      now,
+    });
     return true;
   });
   if (!updated) return { ok: false, error: "Coach not found." };

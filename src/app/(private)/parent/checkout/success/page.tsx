@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { markCreditRedeemedFromCheckout } from "@/lib/referral";
 import { fulfillCheckoutSession, getStripe } from "@/lib/stripe-billing";
 import { getRequestViewer, usesParentArea } from "@/lib/viewer";
 import { revalidatePath } from "next/cache";
@@ -38,6 +39,14 @@ async function Success({ searchParams }: { searchParams: Promise<{ session_id?: 
       if (session.metadata?.parent_id === viewer.userId) {
         const result = await fulfillCheckoutSession(session);
         confirmed = result === "created" || result === "exists";
+        const creditId = session.metadata?.referral_credit_id ?? "";
+        if (confirmed && creditId && session.metadata?.plan === "season" && session.metadata.player_id) {
+          await markCreditRedeemedFromCheckout({
+            creditId,
+            parentId: viewer.userId,
+            playerId: session.metadata.player_id,
+          });
+        }
         if (confirmed) {
           revalidatePath("/parent");
           revalidatePath("/coach/search");

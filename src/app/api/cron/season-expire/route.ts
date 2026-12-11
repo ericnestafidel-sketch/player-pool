@@ -2,6 +2,7 @@ import { and, isNotNull, lte, sql } from "drizzle-orm";
 import { subscriptions } from "@/db/schema";
 import { getDb } from "@/db";
 import { purgeDeletedPlayers } from "@/lib/player-store";
+import { sweepReferrals } from "@/lib/referral";
 import { runRetentionCleanup } from "@/lib/retention";
 
 /**
@@ -25,6 +26,7 @@ export async function GET(request: Request) {
     .where(and(isNotNull(subscriptions.paidAt), lte(subscriptions.expiresAt, new Date())));
   // M6: 24-month retention (messages, view log, inactive parent accounts). Counts only in logs.
   const retention = await runRetentionCleanup();
+  const referrals = await sweepReferrals();
   console.info("Retention cleanup", JSON.stringify(retention));
-  return Response.json({ expired: Number(row?.total ?? 0), purged: true, retention });
+  return Response.json({ expired: Number(row?.total ?? 0), purged: true, retention, referrals });
 }
