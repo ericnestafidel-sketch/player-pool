@@ -79,7 +79,8 @@ Profile fields and messages are automatically checked so they can't contain an e
   - **`pp_ref`:** set when you arrive from one of our links with a source tag (`?ref=` such as `pg`, `seo-indy12u`, or `seo-guest`). It holds only that short tag, lasts 30 days, is HTTP-only, and is saved on your Parent account when you sign up.
   - **`pp_heard`:** holds your optional "How did you hear about us?" answer until your Parent account is created, for up to 30 days.
 
-  None of these are used for advertising or to track you across other websites. We don't use advertising cookies, analytics trackers, or social media pixels. Highlight videos are plain links, not embedded players, so YouTube and Hudl don't load anything on our pages.
+  None of these are used for advertising or to track you across other websites. We don't use advertising cookies or social media pixels. Highlight videos are plain links, not embedded players, so YouTube and Hudl don't load anything on our pages.
+- **Page views (Vercel Web Analytics):** we use Vercel Web Analytics to count page views and see which sites send visitors to us, in aggregate. It doesn't set tracking cookies and doesn't track you across other websites. We use it only to understand how the site is used.
 
 ### From Stripe
 When you pay, Stripe tells us whether the payment succeeded, the amount, any discount code used, and a payment reference. **We never receive or store your card number.**
@@ -162,7 +163,7 @@ We share information only with companies that help us run Player Pool, and only 
 
 | Provider | What it does | What it handles |
 |---|---|---|
-| **Vercel** | Hosts the website | All site traffic and technical logs |
+| **Vercel** | Hosts the website and provides Vercel Web Analytics | All site traffic and technical logs, plus aggregate page-view and referrer counts (no tracking cookies) |
 | **Neon** | Database | Account, profile, and message data |
 | **Clerk** | Sign-in and account security | Email, name, sign-in records, security cookies |
 | **Stripe** | Payments | Your payment details (we never see your card number) |
