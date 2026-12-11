@@ -109,11 +109,12 @@ test("state must be IN, IL, or OH", () => {
   for (const state of ["KY", "MI", "", "Indiana"]) assert.ok(fields({ state }).state, state);
 });
 
-test("a 17U Need posts and an 18U Need is rejected", () => {
+test("an 8U and a 17U Need post, and a 7U or 18U Need is rejected", () => {
   assert.equal(fields({ ageGroup: "17U" }).ageGroup, undefined);
   assert.equal(fields({ ageGroup: "9U" }).ageGroup, undefined);
   assert.match(fields({ ageGroup: "18U" }).ageGroup ?? "", /age group/i);
-  assert.match(fields({ ageGroup: "8U" }).ageGroup ?? "", /age group/i);
+  assert.equal(fields({ ageGroup: "8U" }).ageGroup, undefined);
+  assert.match(fields({ ageGroup: "7U" }).ageGroup ?? "", /age group/i);
   assert.deepEqual([...BOARD_AGE_GROUPS].slice(-1), ["17U"]);
 });
 

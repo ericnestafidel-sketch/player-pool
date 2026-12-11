@@ -25,7 +25,7 @@ type PlayerFormFieldsProps = {
   label?: string;
   needsAgreement?: boolean;
   askHeardAbout?: boolean;
-  /** When editing, the age saved on the listing. An older age such as 8U or 18U stays selectable. */
+  /** When editing, the age saved on the listing. An older age such as 18U stays selectable. */
   savedAgeGroup?: string | null;
   state: PlayerFormState;
   action: (formData: FormData) => void;

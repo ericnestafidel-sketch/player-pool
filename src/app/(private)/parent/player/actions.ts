@@ -78,7 +78,7 @@ export async function savePlayer(
     }
   }
   const id = await parentId();
-  // Editing: the age already saved on this parent's listing stays allowed, even if it is 8U or 18U.
+  // Editing: the age already saved on this parent's listing stays allowed, even if it is 18U.
   let savedAgeGroup: string | null = null;
   if (existingId && isPlayerId(existingId)) {
     const db = getDb();

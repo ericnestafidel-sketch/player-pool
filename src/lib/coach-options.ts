@@ -41,18 +41,18 @@ export const BASEBALL_AGES = [
   "18U",
 ] as const;
 
-/** Needs Board posts: 9U through 17U. Anything outside that range is rejected on a new post. */
+/** Needs Board posts: 8U through 17U. Anything outside that range is rejected on a new post. */
 export const BOARD_AGE_GROUPS: readonly string[] = BASEBALL_AGES.filter((label) => {
   const age = Number.parseInt(label, 10);
-  return age >= 9 && age <= 17;
+  return age >= 8 && age <= 17;
 });
 
-/** Player listings: 9U through 17U (Eric, Dec 10, 2026). Same list as the Needs Board. */
+/** Player listings: 8U through 17U (Eric, Dec 10, 2026). Same list as the Needs Board. */
 export const PLAYER_AGE_GROUPS: readonly string[] = BOARD_AGE_GROUPS;
 
 /**
- * Age choices on the player form. A new listing gets 9U–17U. When editing a listing whose saved age is
- * outside that range (such as 8U or 18U), that age is added so the parent can keep it.
+ * Age choices on the player form. A new listing gets 8U–17U. When editing a listing whose saved age is
+ * outside that range (such as 18U), that age is added so the parent can keep it.
  */
 export function playerAgeOptions(savedAge?: string | null): string[] {
   const options = [...PLAYER_AGE_GROUPS];
@@ -61,23 +61,23 @@ export function playerAgeOptions(savedAge?: string | null): string[] {
   return options;
 }
 
-/** Coach signup: 9U–17U, plus "Multiple" for a coach who coaches several ages. */
+/** Coach signup: 8U–17U, plus "Multiple" for a coach who coaches several ages. */
 export const COACH_SIGNUP_AGE_GROUPS: readonly string[] = [...BOARD_AGE_GROUPS, "Multiple"];
 
-/** Coach profile "ages coached": 9U–17U, plus any older age the coach already has saved (8U, 18U). */
+/** Coach profile "ages coached": 8U–17U, plus any older age the coach already has saved (18U). */
 export function coachProfileAgeOptions(savedAges: readonly string[] = []): string[] {
   const options: string[] = [...BOARD_AGE_GROUPS];
   for (const age of savedAges) if (age && !options.includes(age)) options.push(age);
   return options;
 }
 
-/** Coach search age filter: 9U–17U, plus the age a saved search or link already filters on. */
+/** Coach search age filter: 8U–17U, plus the age a saved search or link already filters on. */
 export function searchAgeOptions(current?: string | null): string[] {
   return playerAgeOptions(current);
 }
 
 /**
- * Age choices for the Needs Board form. A new post gets 9U–17U. When editing an older post
+ * Age choices for the Needs Board form. A new post gets 8U–17U. When editing an older post
  * whose age is a legacy label (such as "13U+"), that label is added so the coach can keep it.
  */
 export function boardAgeOptions(existingAge?: string | null): string[] {

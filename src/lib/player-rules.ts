@@ -455,7 +455,7 @@ export function parsePlayerForm(
   formData: FormData,
   sports: SportConfig[],
   now: Date,
-  /** Set when editing: the age saved on the listing, which stays allowed even if it is 8U or 18U. */
+  /** Set when editing: the age saved on the listing, which stays allowed even if it is 18U. */
   options: { savedAgeGroup?: string | null } = {},
 ): { ok: true; value: PlayerInput } | { ok: false; error: string; fieldErrors: Record<string, string> } {
   const fieldErrors: Record<string, string> = {};
@@ -477,7 +477,7 @@ export function parsePlayerForm(
   }
 
   const ageGroup = formText(formData.get("ageGroup"));
-  // New listings: 9U-17U. Editing: 9U-17U, or the age already saved on that listing (8U, 18U).
+  // New listings: 8U-17U. Editing: 8U-17U, or the age already saved on that listing (18U).
   const allowedAges = playerAgeOptions(options.savedAgeGroup).filter(
     (age) => sport?.ageLabels.includes(age) || (options.savedAgeGroup?.trim() ?? "") === age,
   );

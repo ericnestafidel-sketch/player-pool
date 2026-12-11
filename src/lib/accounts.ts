@@ -394,7 +394,7 @@ export async function updateCoachTeamCard(
   if (organization && !(ORGANIZATIONS as readonly string[]).includes(organization)) {
     fieldErrors.organization = "Choose an organization, or leave it blank.";
   }
-  // 9U-17U, plus an older age (8U, 18U) this coach already has saved, so saving other changes keeps it.
+  // 8U-17U, plus an older age (18U) this coach already has saved, so saving other changes keeps it.
   const [current] = await db
     .select({ agesCoached: coaches.agesCoached })
     .from(coaches)

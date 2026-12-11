@@ -74,7 +74,7 @@ export function BoardForm({
       {fieldError("ageGroup")}
       {isLegacyBoardAge(post?.ageGroup) ? (
         <p className="meta">
-          This post uses an older age label ({post?.ageGroup}). You can keep it, or pick a specific age from 9U to 17U.
+          This post uses an older age label ({post?.ageGroup}). You can keep it, or pick a specific age from 8U to 17U.
         </p>
       ) : null}
       <fieldset>
