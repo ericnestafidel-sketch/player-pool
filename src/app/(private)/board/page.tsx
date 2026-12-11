@@ -1,12 +1,21 @@
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { BoardStateFilter } from "@/components/board-state-filter";
 import { BoardStatus } from "@/components/board-status";
 import { HowApplyingWorks } from "@/components/how-applying-works";
 import { NeedCard } from "@/components/need-card";
-import { boardGate, canPostBoard, listBoardPosts, markNeedAlertsRead } from "@/lib/board";
+import { PublicNeedCard } from "@/components/public-need-card";
+import {
+  boardGate,
+  canPostBoard,
+  listBoardPosts,
+  listPublicNeeds,
+  markNeedAlertsRead,
+  parseStateFilter,
+  stateFilterLabel,
+} from "@/lib/board";
 import { getRequestViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = {
@@ -14,18 +23,20 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function BoardPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default function BoardPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense fallback={<main className="form-wrap">Loading…</main>}>
-      <Board />
+      <Board searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Board() {
+async function Board({ searchParams }: { searchParams: SearchParams }) {
   await connection();
   const viewer = await getRequestViewer();
-  if (!viewer) redirect("/sign-in");
+  if (!viewer) return <PublicBoard searchParams={searchParams} />;
   if (boardGate(viewer) !== "ok") return <BoardStatus viewer={viewer} />;
   if (viewer.role === "parent") await markNeedAlertsRead(viewer.userId);
   const posts = await listBoardPosts(viewer);
@@ -58,6 +69,35 @@ async function Board() {
         </div>
       )}
       <HowApplyingWorks />
+    </main>
+  );
+}
+
+/** Signed-out board: the open Needs with their nine structured fields, and a state filter. */
+async function PublicBoard({ searchParams }: { searchParams: SearchParams }) {
+  const filter = parseStateFilter((await searchParams)["state"]);
+  const needs = await listPublicNeeds(filter);
+  const where = filter ? " in " + stateFilterLabel(filter) : "";
+  return (
+    <main className="form-wrap">
+      <h1>Coach needs</h1>
+      <p className="lead">
+        Approved coaches post the players they need, for ages 9U to 17U in Indiana, Illinois, and Ohio.
+        County and state only. Sign in to see a need in full and apply. Messages stay inside Player Pool.
+      </p>
+      <BoardStateFilter selected={filter} />
+      <p className="open-needs-count" role="status">
+        {needs.length === 0
+          ? "No open needs right now" + where + ". Check back soon."
+          : needs.length + " open " + (needs.length === 1 ? "need" : "needs") + where + " right now."}
+      </p>
+      {needs.length > 0 ? (
+        <div className="stack">
+          {needs.map((need, index) => (
+            <PublicNeedCard key={index} need={need} />
+          ))}
+        </div>
+      ) : null}
     </main>
   );
 }

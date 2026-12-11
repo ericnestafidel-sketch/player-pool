@@ -1,6 +1,7 @@
 import { isLaunchState, launchStateMessage } from "@/lib/launch";
 import { locationError, PLAYER_STATUS_LABEL } from "@/lib/safety";
 import { isUsState } from "@/lib/states";
+import { boardTownError } from "@/lib/town-detect";
 import { STRONG_TOWN_NAMES, WEAK_TOWN_NAMES } from "@/lib/town-names";
 
 export type SportConfig = {
@@ -735,10 +736,14 @@ const NOT_NAME_WORDS = new Set(
     "games", "world", "series", "state", "county", "indy", "ball", "summer", "spring", "fall",
     "winter", "new", "north", "south", "east", "west", "central", "elite", "prospects",
     "tournament", "tournaments", "showcase", "showcases", "triple", "crown", "premier",
-    "indiana", "illinois", "ohio", "kentucky", "michigan", "hoosier", "hoosiers", "diamond",
+    "indiana", "illinois", "ohio", "co", "counties", "kentucky", "michigan", "hoosier", "hoosiers", "diamond",
     "directory", "coach", "pitcher", "catcher", "infield", "outfield", "slugger", "slugfest",
     "nationals", "regional", "regionals", "championship", "championships", "classic", "cup",
     "open", "invite", "youth", "usa", "american", "national", "great", "lakes", "mad", "bumblebee",
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "weekend", "weekends",
+    "january", "february", "march", "july", "september", "october", "november", "december", "double", "doubleheader", "header", "pitching", "catching", "hitting", "fielding",
+    "strong", "good", "solid", "need", "needed", "looking", "must", "bring", "glove", "gloves", "bats",
+    "tryout", "tryouts", "practice", "pickup", "full", "time", "part", "team",
   ],
 );
 
@@ -752,7 +757,7 @@ export function notePrivacyError(
   value: string,
   label = "The note",
   options: {
-    /** Coach Needs Board notes allow town and tournament mentions (Eric, Dec 9). */
+    /** Skip the player-profile town filter. The Needs Board runs its own, stricter town check. */
     allowTowns?: boolean;
   } = {},
 ): string | null {
@@ -821,14 +826,16 @@ const SCHOOL_RE =
   /\b(?:high|middle|elementary|grade|junior\s+high|jr\.?\s+high)\s+schools?\b|\bschool\s+(?:district|team)\b|\b[A-Z][a-z]+\s+(?:Academy|High)\b|\b(?:academy|christian\s+school)\b/i;
 
 /**
- * Note check for a Coach Needs Board Need that an admin posts on a coach's behalf.
- * Same rules as a parent's note for coaches (emails, phones, addresses, links, social handles,
- * spelled-out phone numbers, likely person names), plus school names, but town and tournament
- * mentions are allowed.
+ * Note check for every Coach Needs Board Need, from the coach form and from the admin post-on-behalf API.
+ * Emails, phones, addresses, links, social handles, spelled-out phone numbers, likely person names, school
+ * names, and town or city names are all rejected. Location is county only (Eric, Dec 10, 2026); this
+ * replaces the earlier rule that allowed town mentions. Tournament names are fine unless they name a town.
  */
 export function boardOnBehalfNoteError(value: string, label = "Notes"): string | null {
   const base = notePrivacyError(value, label, { allowTowns: true });
-  if (base) return base;
+  const town = boardTownError(value, label);
+  // "Terre Haute" also looks like a person's name. Tell the coach the real problem.
+  if (base) return town && base.includes("person's name") ? town : base;
   if (SCHOOL_RE.test(value)) return `${label} cannot include a school name.`;
-  return null;
+  return town;
 }

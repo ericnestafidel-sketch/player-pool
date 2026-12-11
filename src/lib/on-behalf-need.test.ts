@@ -59,20 +59,21 @@ test("on-behalf Needs are limited to IN, IL, OH", () => {
   for (const state of ["KY", "MI", "", "Indiana"]) assert.match(onBehalfLimitErrors({ state, ageGroup: "11U" }).state ?? "", /Indiana, Illinois, or Ohio/);
 });
 
-test("on-behalf Needs are limited to 9U through 14U", () => {
-  for (const ageGroup of ["9U", "10U", "11U", "12U", "13U", "14U"]) {
+test("on-behalf Needs are limited to 9U through 17U", () => {
+  for (const ageGroup of ["9U", "10U", "11U", "12U", "13U", "14U", "15U", "16U", "17U"]) {
     assert.equal(onBehalfLimitErrors({ state: "IN", ageGroup }).ageGroup, undefined);
   }
-  for (const ageGroup of ["8U", "15U", "18U", "13U+", ""]) {
-    assert.match(onBehalfLimitErrors({ state: "IN", ageGroup }).ageGroup ?? "", /9U through 14U/);
+  for (const ageGroup of ["8U", "18U", "19U", "13U+", ""]) {
+    assert.match(onBehalfLimitErrors({ state: "IN", ageGroup }).ageGroup ?? "", /9U through 17U/);
   }
 });
 
-test("on-behalf note filter blocks emails, phones, links, names and schools, but allows towns and tournaments", () => {
+test("on-behalf note filter blocks emails, phones, links, names, schools, and towns, but allows county and tournament wording", () => {
   assert.equal(boardOnBehalfNoteError(""), null);
   assert.equal(boardOnBehalfNoteError("Looking for a catcher for the spring season."), null);
-  assert.equal(boardOnBehalfNoteError("Tournament in Fishers the weekend of March 6."), null);
-  assert.equal(boardOnBehalfNoteError("Pickup games in Carmel, USSSA tournament in Noblesville."), null);
+  assert.equal(boardOnBehalfNoteError("USSSA tournament in Hamilton County the weekend of March 6."), null);
+  assert.match(boardOnBehalfNoteError("Tournament in Fishers the weekend of March 6.") ?? "", /town or city.*county only/i);
+  assert.match(boardOnBehalfNoteError("Pickup games in Carmel, USSSA tournament in Noblesville.") ?? "", /county only/i);
   assert.match(boardOnBehalfNoteError("Email coach@example.com") ?? "", /email/);
   assert.match(boardOnBehalfNoteError("Call 317-555-1212") ?? "", /phone/);
   assert.match(boardOnBehalfNoteError("See https://example.com") ?? "", /links/);
@@ -106,5 +107,8 @@ test("a coach who does not exist or is not approved is rejected", () => {
   const approved = { exists: true, approved: true, status: "approved" as const, coachId: "c1", teamName: "Team" };
   assert.equal(onBehalfRejection(approved, { ...good, state: "KY" })?.status, 400);
   assert.equal(onBehalfRejection(approved, { ...good, ageGroup: "8U" })?.status, 400);
+  assert.equal(onBehalfRejection(approved, { ...good, ageGroup: "18U" })?.status, 400);
+  assert.equal(onBehalfRejection(approved, { ...good, ageGroup: "17U" }), null);
+  assert.equal(onBehalfRejection(approved, { ...good, notes: "Tournament in Fishers" })?.status, 400);
   assert.equal(onBehalfRejection(approved, { ...good, notes: "Call 317-555-1212" })?.status, 400);
 });

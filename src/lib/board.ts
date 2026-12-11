@@ -18,6 +18,7 @@ import {
   type NeedState,
 } from "@/lib/board-rules";
 import { toPublicCoach, type PublicCoach } from "@/lib/coach-profile";
+import { BOARD_STATE_NAMES, canonicalCounty, isBoardState, type BoardState } from "@/lib/counties";
 import { MATCHING_NEED_SUBJECT } from "@/lib/message-text";
 import { sendThrottledNotification } from "@/lib/notify";
 import { NOTIFY_BOARD_WINDOW_MS } from "@/lib/rate-limit";
@@ -189,6 +190,101 @@ export async function countOpenNeeds(now = new Date()): Promise<number> {
   return Number(row?.total ?? 0);
 }
 
+/** The state filter on the public board. "" is All states. */
+export type PublicStateFilter = "" | BoardState;
+
+/** Reads the ?state= value. Anything that is not IN, IL, or OH is All states. */
+export function parseStateFilter(raw: string | string[] | undefined): PublicStateFilter {
+  const value = (Array.isArray(raw) ? raw[0] : raw)?.trim().toUpperCase() ?? "";
+  return isBoardState(value) ? value : "";
+}
+
+export function stateFilterLabel(filter: PublicStateFilter): string {
+  return filter ? BOARD_STATE_NAMES[filter] : "All states";
+}
+
+/**
+ * What a signed-out visitor may see for one open Need: the nine structured fields and nothing else.
+ * No id, no team or coach, no contact, no town, no approval status.
+ */
+export type PublicNeed = {
+  ageGroup: string;
+  positions: string[];
+  skillLevels: string[];
+  /** Official county name, or null when the stored county is not a real county in that state. */
+  county: string | null;
+  state: string;
+  startsOn: string;
+  endsOn: string;
+  playersNeeded: number;
+  /** Spring, Summer, or Fall plus the year, from the start date. */
+  season: string;
+  /** The coach's note, or null when there is none or it fails today's note check (older Needs). */
+  note: string | null;
+};
+
+/** Spring is Nov 1 to May 31, Summer Jun 1 to Aug 31, Fall Sep 1 to Oct 31, same as the site's seasons. */
+export function seasonLabelForDate(startsOn: string): string {
+  const [year, month] = startsOn.split("-").map(Number);
+  if (!year || !month) return "";
+  if (month >= 11) return "Spring " + (year + 1);
+  if (month <= 5) return "Spring " + year;
+  if (month <= 8) return "Summer " + year;
+  return "Fall " + year;
+}
+
+export function toPublicNeed(row: {
+  ageGroup: string;
+  positions: string[];
+  skillLevels: string[];
+  county: string;
+  state: string;
+  startsOn: string;
+  endsOn: string;
+  playersNeeded: number;
+  notes: string | null;
+}): PublicNeed {
+  const note = row.notes?.trim() ?? "";
+  return {
+    ageGroup: row.ageGroup,
+    positions: [...row.positions],
+    skillLevels: [...row.skillLevels],
+    county: canonicalCounty(row.state, row.county),
+    state: row.state,
+    startsOn: row.startsOn,
+    endsOn: row.endsOn,
+    playersNeeded: row.playersNeeded,
+    season: seasonLabelForDate(row.startsOn),
+    note: note && boardNoteError(note) === null ? note : null,
+  };
+}
+
+/** Open Needs for the public board, optionally one state. Selects only the public columns. */
+export async function listPublicNeeds(filter: PublicStateFilter, now = new Date()): Promise<PublicNeed[]> {
+  const db = getDb();
+  if (!db) return [];
+  await purgeExpiredNeeds(now);
+  const states = launchStates().filter((code) => !filter || code === filter);
+  if (states.length === 0) return [];
+  const rows = await db
+    .select({
+      ageGroup: boardPosts.ageGroup,
+      positions: boardPosts.positions,
+      skillLevels: boardPosts.skillLevels,
+      county: boardPosts.county,
+      state: boardPosts.state,
+      startsOn: boardPosts.startsOn,
+      endsOn: boardPosts.endsOn,
+      playersNeeded: boardPosts.playersNeeded,
+      notes: boardPosts.notes,
+    })
+    .from(boardPosts)
+    .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
+    .where(and(openConditions(now), inArray(boardPosts.state, states)))
+    .orderBy(desc(boardPosts.createdAt));
+  return rows.map(toPublicNeed);
+}
+
 export async function listBoardPosts(viewer: Viewer, now = new Date()): Promise<BoardPostView[]> {
   if (!canReadBoard(viewer)) return [];
   const db = getDb();
@@ -284,7 +380,7 @@ export async function saveBoardPost(
   if (!canPostBoard(viewer)) return { ok: false, error: "Only an approved coach can post.", fieldErrors: {} };
   const db = getDb();
   // Editing an older post: its saved age (for example "13U+") stays allowed, so saving other changes
-  // does not fail on the age. New posts only accept 8U–18U.
+  // does not fail on the age. New posts only accept 9U–17U.
   let existingAge: string | null = null;
   if (postId) {
     if (!isPlayerId(postId)) return { ok: false, error: "That post is not available.", fieldErrors: {} };
@@ -314,7 +410,7 @@ export async function saveBoardPost(
     positions: input.positions,
     skillLevels: input.skillLevels,
     state: input.state.toUpperCase(),
-    county: input.county.trim(),
+    county: canonicalCounty(input.state, input.county) ?? input.county.trim(),
     eventName: input.eventName.trim() || null,
     startsOn: input.startsOn.trim(),
     endsOn: input.endsOn.trim(),

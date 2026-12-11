@@ -27,7 +27,7 @@ export function SiteHeader() {
         <Suspense
           fallback={
             <>
-              <BoardNavLink signedIn={false} />
+              <BoardNavLink />
               <Link href="/sign-in">Sign in</Link>
             </>
           }
@@ -39,9 +39,9 @@ export function SiteHeader() {
   );
 }
 
-function BoardNavLink({ signedIn }: { signedIn: boolean }) {
+function BoardNavLink() {
   return (
-    <Link href={signedIn ? "/board" : withRedirect("/sign-in", "/board")}>Coach Needs Board</Link>
+    <Link href="/board">Coach Needs Board</Link>
   );
 }
 
@@ -50,7 +50,7 @@ async function HeaderSession() {
   if (!clerkConfigured()) {
     return (
       <>
-        <BoardNavLink signedIn={false} />
+        <BoardNavLink />
         <Link href="/sign-in">Sign in</Link>
       </>
     );
@@ -59,7 +59,7 @@ async function HeaderSession() {
   if (!viewer) {
     return (
       <>
-        <BoardNavLink signedIn={false} />
+        <BoardNavLink />
         <Link href="/sign-in">Sign in</Link>
         <PlayerSignupCallToAction href={withRedirect("/sign-up", "/parent/player/new")} status={signupStatus} tone="nav">
           List a player
@@ -70,7 +70,7 @@ async function HeaderSession() {
   const setup = unfinishedSetupNav(viewer);
   return (
     <>
-      <BoardNavLink signedIn />
+      <BoardNavLink />
       {viewer.role === "parent" ? (
         <>
           <Link href="/parent">Your players</Link>

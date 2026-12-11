@@ -41,14 +41,17 @@ export const BASEBALL_AGES = [
   "18U",
 ] as const;
 
-/** Needs Board posts: the same 8U–18U list player profiles use (sports.age_labels). */
-export const BOARD_AGE_GROUPS: readonly string[] = BASEBALL_AGES;
+/** Needs Board posts: 9U through 17U. Anything outside that range is rejected on a new post. */
+export const BOARD_AGE_GROUPS: readonly string[] = BASEBALL_AGES.filter((label) => {
+  const age = Number.parseInt(label, 10);
+  return age >= 9 && age <= 17;
+});
 
 /** Coach signup: every age 8U–18U, plus "Multiple" for a coach who coaches several ages. */
 export const COACH_SIGNUP_AGE_GROUPS: readonly string[] = [...BASEBALL_AGES, "Multiple"];
 
 /**
- * Age choices for the Needs Board form. A new post gets 8U–18U. When editing an older post
+ * Age choices for the Needs Board form. A new post gets 9U–17U. When editing an older post
  * whose age is a legacy label (such as "13U+"), that label is added so the coach can keep it.
  */
 export function boardAgeOptions(existingAge?: string | null): string[] {

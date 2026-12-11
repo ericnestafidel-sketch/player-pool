@@ -33,8 +33,8 @@ async function NewPost() {
       </p>
       <h1>Post a need</h1>
       <p className="lead">
-        County and state only. Notes cannot include an email, phone number, or link. Parents message you
-        in the app.
+        County and state only. Notes cannot include a town or city name, an email, a phone number, or a link.
+        Parents message you in the app.
       </p>
       <BoardForm action="create" />
     </main>

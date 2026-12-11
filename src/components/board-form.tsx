@@ -5,7 +5,7 @@ import { createBoardPost, updateBoardPost } from "@/app/(private)/board/actions"
 import { boardCloseWarning } from "@/lib/board-rules";
 import { BASEBALL_LEVELS, BASEBALL_POSITIONS, boardAgeOptions, isLegacyBoardAge } from "@/lib/coach-options";
 import { formatPositionOption } from "@/lib/positions";
-import { US_STATES } from "@/lib/states";
+import { BOARD_STATES, BOARD_STATE_NAMES, countiesForState } from "@/lib/counties";
 
 export type BoardFormState = {
   fieldErrors: Record<string, string>;
@@ -40,6 +40,12 @@ export function BoardForm({
   const [startsOn, setStartsOn] = useState(post?.startsOn ?? "");
   const [endsOn, setEndsOn] = useState(post?.endsOn ?? "");
   const [closesOn, setClosesOn] = useState(post?.closesOn ?? "");
+  const [stateCode, setStateCode] = useState(post?.state ?? "");
+  const [county, setCounty] = useState(post?.county ?? "");
+  const countyOptions = countiesForState(stateCode);
+  const countyValue = countyOptions.find(
+    (name) => name.toLowerCase() === county.trim().toLowerCase().replace(/\s+(county|co\.?)$/, ""),
+  );
   const closeWarning = boardCloseWarning(startsOn, closesOn);
   const endBeforeStart = Boolean(startsOn && endsOn && endsOn < startsOn);
   const fieldError = (name: string) =>
@@ -68,7 +74,7 @@ export function BoardForm({
       {fieldError("ageGroup")}
       {isLegacyBoardAge(post?.ageGroup) ? (
         <p className="meta">
-          This post uses an older age label ({post?.ageGroup}). You can keep it, or pick a specific age from 8U to 18U.
+          This post uses an older age label ({post?.ageGroup}). You can keep it, or pick a specific age from 9U to 17U.
         </p>
       ) : null}
       <fieldset>
@@ -101,19 +107,47 @@ export function BoardForm({
         ))}
       </fieldset>
       {fieldError("skillLevels")}
-      <p className="meta">Launching in Indiana, Illinois, and Ohio.</p>
+      <p className="meta">Needs are for Indiana, Illinois, and Ohio. Location is county only.</p>
       <label htmlFor="state">State</label>
-      <select id="state" name="state" required defaultValue={post?.state ?? ""}>
+      <select
+        id="state"
+        name="state"
+        required
+        value={stateCode}
+        onChange={(event) => {
+          setStateCode(event.target.value);
+          setCounty("");
+        }}
+      >
         <option value="">Choose</option>
-        {US_STATES.map((code) => (
-          <option key={code}>{code}</option>
+        {BOARD_STATES.map((code) => (
+          <option key={code} value={code}>
+            {BOARD_STATE_NAMES[code]}
+          </option>
         ))}
       </select>
       {fieldError("state")}
       <label htmlFor="county">County</label>
-      <input id="county" name="county" required defaultValue={post?.county ?? ""} placeholder="County name" />
+      <select
+        id="county"
+        name="county"
+        required
+        disabled={!stateCode}
+        value={countyValue ?? ""}
+        onChange={(event) => setCounty(event.target.value)}
+      >
+        <option value="">{stateCode ? "Choose a county" : "Choose a state first"}</option>
+        {countyOptions.map((name) => (
+          <option key={name} value={name}>
+            {name} County
+          </option>
+        ))}
+      </select>
       {fieldError("county")}
-      <label htmlFor="eventName">Tournament or tryout name (optional)</label>
+      {post && county && !countyValue ? (
+        <p className="meta">The county saved on this post is not on the list. Choose a county to save changes.</p>
+      ) : null}
+      <label htmlFor="eventName">Tournament or tryout name (optional, no town or city name)</label>
       <input id="eventName" name="eventName" maxLength={80} defaultValue={post?.eventName ?? ""} />
       {fieldError("eventName")}
       <label htmlFor="startsOn">Event start</label>
@@ -180,7 +214,10 @@ export function BoardForm({
       <label htmlFor="notes">Notes</label>
       <textarea id="notes" name="notes" rows={4} maxLength={500} defaultValue={post?.notes ?? ""} />
       {fieldError("notes")}
-      <p className="meta">No email, phone number, or link. Parents message you in Player Pool.</p>
+      <p className="meta">
+        Optional. No town or city name, school, email, phone number, or link. Use the county only. Parents
+        message you in Player Pool.
+      </p>
       <button className="btn gold" type="submit" disabled={pending}>
         {pending ? "Saving…" : action === "create" ? "Post" : "Save"}
       </button>

@@ -1,7 +1,7 @@
 import { desc, eq, sql } from "drizzle-orm";
 import { boardPosts, coaches, users } from "@/db/schema";
 import { getDb } from "@/db";
-import { saveBoardPost, type BoardInput } from "@/lib/board";
+import { saveBoardPost, toPublicNeed, type BoardInput } from "@/lib/board";
 import { boardNeedState, boardNeedTitle, type NeedState } from "@/lib/board-rules";
 import { boardOnBehalfNoteError } from "@/lib/player-rules";
 import { isPlayerId } from "@/lib/player-access";
@@ -9,12 +9,12 @@ import type { Viewer } from "@/lib/viewer";
 
 /**
  * Done-for-you Coach Needs: an admin posts a Need on an approved coach's behalf, after the coach
- * OK'd the wording. Only for IN / IL / OH and 9U-14U. The Need is stored under the coach's account
+ * OK'd the wording. Only for IN / IL / OH and 9U-17U. The Need is stored under the coach's account
  * and shows as the coach's Need; board_posts.posted_by_admin_at records the admin posting.
  */
 
 export const ON_BEHALF_STATES = ["IN", "IL", "OH"] as const;
-export const ON_BEHALF_AGES = ["9U", "10U", "11U", "12U", "13U", "14U"] as const;
+export const ON_BEHALF_AGES = ["9U", "10U", "11U", "12U", "13U", "14U", "15U", "16U", "17U"] as const;
 
 export type CoachRef = { coachEmail?: string; coachId?: string };
 
@@ -61,7 +61,7 @@ export function onBehalfLimitErrors(input: { state: string; ageGroup: string }):
     errors.state = "Needs posted on a coach's behalf are for Indiana, Illinois, or Ohio only.";
   }
   if (!(ON_BEHALF_AGES as readonly string[]).includes(input.ageGroup.trim())) {
-    errors.ageGroup = "Needs posted on a coach's behalf are for 9U through 14U only.";
+    errors.ageGroup = "Needs posted on a coach's behalf are for 9U through 17U only.";
   }
   return errors;
 }
@@ -234,6 +234,37 @@ export async function loadNeedForAdmin(id: string, now = new Date()): Promise<Ad
     .where(eq(boardPosts.id, id))
     .limit(1);
   return row ? toAdminNeed(row, now) : null;
+}
+
+export type NeedNoteAudit = {
+  total: number;
+  /** Open on the board right now. */
+  live: number;
+  /** Needs whose note fails today's note check (town, school, name, and so on). Hidden on the public board. */
+  noteHidden: { id: string; live: boolean }[];
+  /** Needs whose stored county is not a real county in its state. Shown as the state only on the public board. */
+  countyNotReal: { id: string; live: boolean }[];
+};
+
+/** Counts only. No note text, county text, or coach details are returned. */
+export async function auditNeedNotes(now = new Date()): Promise<NeedNoteAudit> {
+  const db = getDb();
+  const empty: NeedNoteAudit = { total: 0, live: 0, noteHidden: [], countyNotReal: [] };
+  if (!db) return empty;
+  const rows = await db
+    .select(needColumns)
+    .from(boardPosts)
+    .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
+    .where(sql`${boardPosts.removedAt} is null`);
+  const out: NeedNoteAudit = { total: rows.length, live: 0, noteHidden: [], countyNotReal: [] };
+  for (const row of rows) {
+    const live = toAdminNeed(row, now).live;
+    if (live) out.live += 1;
+    const publicView = toPublicNeed(row);
+    if (row.notes?.trim() && publicView.note === null) out.noteHidden.push({ id: row.id, live });
+    if (publicView.county === null) out.countyNotReal.push({ id: row.id, live });
+  }
+  return out;
 }
 
 export async function listNeedsForCoach(coachId: string, now = new Date()): Promise<AdminNeedView[]> {

@@ -16,6 +16,10 @@ const isPlayerEdit = createRouteMatcher(["/parent/player(.*)"]);
 const isParent = createRouteMatcher(["/parent(.*)"]);
 const isAdmin = createRouteMatcher(["/admin(.*)"]);
 const isBoard = createRouteMatcher(["/board(.*)"]);
+/** The Needs Board list is public. Need detail, posting, and applying (/board/...) stay behind sign-in. */
+function isPublicBoardList(request: NextRequest): boolean {
+  return request.nextUrl.pathname.replace(/\/+$/, "") === "/board";
+}
 const isCoachArea = createRouteMatcher(["/coach/profile(.*)", "/coach/pending(.*)", "/continue(.*)"]);
 const isPrivate = createRouteMatcher([
   "/parent(.*)",
@@ -111,6 +115,7 @@ async function authorize(request: NextRequest, userId: string | null) {
     isCoachArea(request) ||
     isBoard(request);
   if (!userId) {
+    if (isPublicBoardList(request)) return stamp(NextResponse.next(), request);
     if (needsSession) return redirectTo(request, "/sign-in");
     return stamp(NextResponse.next(), request);
   }
@@ -215,7 +220,9 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     return rememberSignupSource(redirectTo(request, "/conduct"), request);
   }
   if (!clerkConfigured()) {
-    if (isPublic(request)) return rememberSignupSource(stamp(NextResponse.next(), request), request);
+    if (isPublic(request) || isPublicBoardList(request)) {
+      return rememberSignupSource(stamp(NextResponse.next(), request), request);
+    }
     const locked =
       isCoachSearch(request) ||
       isCoachMessages(request) ||

@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Last updated December 9, 2026**
+**Last updated December 10, 2026**
 
 **Effective November 20, 2026**
 
@@ -76,11 +76,11 @@ What you choose to share outside Player Pool (for example, if you decide to give
 
 Only a Coach we have approved may post a Need. A Need describes players wanted for a weekend, tryout, or tournament: age group, positions, USSSA level, county and state, start and end dates, how many players are needed, and a close date. A tournament or tryout name is optional.
 
-A Need may not contain a player's name, a coach's or parent's name, a school, a town, an email address, a phone number, a link, or a promise of payment or a scholarship.
+Location on a Need is county and state only. A Need may not contain a player's name, a coach's or parent's name, a school, a town or city, an email address, a phone number, a link, or a promise of payment or a scholarship. Needs are for players aged 9U through 17U. Whether a player is eligible for a particular team or league is the Parent's responsibility; Player Pool does not verify it.
 
 A Need stays on the board until the Coach closes it, or until its close date or end date, whichever comes first. If the Coach leaves the close date blank, it is the day before the event starts. The close date cannot be after the end date. The Coach who posted the Need can edit it or close it early. A Parent or approved Coach can report a Need. We can hide or remove a Need that is spam, misleading, or breaks these rules.
 
-Need details are never public; we only show a count of open needs on our public pages. The Need itself is visible only to signed-in approved Coaches and signed-in Parents who have verified their email. Needs are not a public page and search engines are told not to index them. The team name is not shown on the board. A Parent sees that team name only after applying, and only inside the in-app thread.
+The Coach Needs Board is public. Anyone, signed in or not, can see the open Needs: age group, positions, USSSA level, county and state, start and end dates, how many players are needed, the season, and the optional note. The full Need page and applying are only for signed-in Parents who have verified their email and signed-in approved Coaches. The board never shows the team name, a coach's name, or contact details, and search engines are told not to index it. A Parent sees the team name only after applying, and only inside the in-app thread.
 
 ---
 
