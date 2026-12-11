@@ -207,11 +207,11 @@ We keep information only as long as we need it for the purposes above. We never 
 
 | Information | How long we keep it | Why |
 |---|---|---|
-| Player profile (active, paused, or expired) | While your account is open. If your account has no active listing and you haven't signed in for **24 months**, we email you and then delete it. | To show the player to Coaches and let you relist |
-| Deleted player profile | Hidden from Coaches **immediately**. Erased from our live database within **30 days**. Gone from backups within **30 more days**. | The short delay allows undo for mistakes and safety checks |
+| Player profile (active, paused, or expired) | While your account is open. Staff can delete a profile from the admin page right away. If your account has no active listing and you haven't signed in for **24 months**, we email you and then delete it. | To show the player to Coaches and let you relist |
+| Deleted player profile | Hidden from Coaches **immediately**. A profile you delete yourself is erased from our live database within **30 days**. A profile staff deletes, or one removed because the account or sign-in was closed, is erased right away. Gone from backups within **30 more days**. | The short delay on a profile you delete yourself allows undo for mistakes and safety checks |
 | Messages and the profile view log | Deleted along with the player profile, or **24 months** after the conversation's last activity, whichever comes first | So Parents can see who viewed, for refunds, and for safety |
 | Coach's private notes and saved searches | Deleted when the player profile or Coach account is deleted | Coach's own use |
-| Parent or Coach account (email, name) | Until you ask us to close your account (see Section 10), or 24 months of inactivity | To let you sign in |
+| Parent or Coach account (email, name) | Until you ask us to close your account (see Section 10), until the sign-in account is deleted, or 24 months of inactivity | To let you sign in |
 | Coach applications that are denied | **12 months** after denial | So we can spot repeat applications |
 | Coach Need after it leaves the board | **90 days**, then deleted. It leaves the board when the Coach closes it, or when the close date or end date passes, whichever comes first. | The short keep lets us review a report or a mistake |
 | Safety reports, suspensions, and related records | **5 years** | To protect children and keep removed Coaches off the site |
@@ -235,7 +235,11 @@ We keep information only as long as we need it for the purposes above. We never 
 - **ask for a copy** of their data, a correction, or **closing the whole account** by emailing {{SUPPORT_EMAIL}}. We'll respond within 30 days;
 - **delete their whole account themselves** with "Delete my account" at the bottom of the Parent page. This deletes the account, its player profiles, and its messages, and removes the sign-in.
 
+**Staff can delete a profile** from the admin page (for example a test account). That removes the profile and its messages, views, and listing records right away. If it was the only profile on a Parent account, we also delete that Parent account in our database, unless a safety report must be kept for 5 years. In that case we remove the name, email, and phone and keep the report. That button does not delete the sign-in.
+
 **Coaches** can update their profile at any time and can ask us to close their account or send a copy of their data by email.
+
+If you delete your sign-in account with our sign-in provider (Clerk), we delete the matching Player Pool account and its player profiles. If those records are already gone, nothing new is stored. When a safety report must be kept for 5 years, we remove the name, email, and phone and keep the report instead of deleting the account row.
 
 We may need to confirm it's really you before acting on a request (for example, by asking you to email from the address on your account). We won't treat you differently for using these rights. We'll honor them no matter which state you live in, even where state law doesn't require it.
 

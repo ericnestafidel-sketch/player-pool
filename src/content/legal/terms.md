@@ -245,7 +245,7 @@ If someone brings a claim against Player Pool because of **your** content, **you
 
 ## 17. Ending your use
 
-You can stop using Player Pool at any time. Parents can delete a profile in one click, and anyone can ask us to close their account. We may suspend or close accounts as described in these Terms. If we close a Parent's account for no reason related to a breach of these Terms, we'll refund the unused part of any active paid listing. Sections 9–11 and 13–18 survive after your account ends.
+You can stop using Player Pool at any time. Parents can delete a profile in one click, and anyone can ask us to close their account. We may remove a player profile from the admin tools (for example a test profile). If your sign-in account is deleted, we delete the matching Player Pool records, or anonymize them when a safety report must be kept, as the Privacy Policy describes. We may suspend or close accounts as described in these Terms. If we close a Parent's account for no reason related to a breach of these Terms, we'll refund the unused part of any active paid listing. Sections 9–11 and 13–18 survive after your account ends.
 
 ---
 

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AdminNav } from "@/components/admin-nav";
+import { AdminQueueTabs, PlayersAdmin } from "./players-panel";
 import { BASEBALL_LEVELS, BASEBALL_POSITIONS } from "@/lib/coach-options";
 import { ON_BEHALF_AGES, ON_BEHALF_STATES } from "@/lib/on-behalf-need";
 import { postNeedOnBehalfAction, askForInfo, moderatePost, resendWelcomeEmail, sendParentWelcomeEmailsNow, sendWelcomeEmailsNow, reviewReport, reviewThreadReport, toggleFoundingCoach, updateCoachStatus } from "./actions";
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-type Tab = "pending" | "approved" | "suspended";
+type Tab = "pending" | "approved" | "suspended" | "players";
 
 type AdminParams = {
   tab?: string;
@@ -48,6 +49,7 @@ type AdminParams = {
   onbehalf?: string;
   onbehalfMsg?: string;
   needId?: string;
+  confirm?: string;
 };
 
 function countParam(value: string | undefined): number {
@@ -127,7 +129,9 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
   const adminState = await ensureAdminRecord(viewer.userId);
   const params = await searchParams;
   const tab: Tab =
-    params.tab === "approved" || params.tab === "suspended" ? params.tab : "pending";
+    params.tab === "approved" || params.tab === "suspended" || params.tab === "players"
+      ? params.tab
+      : "pending";
   const db = getDb();
   if (adminState === "denied") {
     return (
@@ -145,6 +149,9 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
         <p>Connect Neon (`DATABASE_URL`) before the queue can load. No coach records are shown.</p>
       </main>
     );
+  }
+  if (tab === "players") {
+    return <PlayersAdmin notice={params.notice} confirm={params.confirm} />;
   }
 
   const approver = alias(users, "approver");
@@ -371,17 +378,7 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
           ))
         )}
       </div>
-      <div className="admin-tabs">
-        <Link className={tab === "pending" ? "on" : ""} href="/admin?tab=pending">
-          Pending ({counts.pending})
-        </Link>
-        <Link className={tab === "approved" ? "on" : ""} href="/admin?tab=approved">
-          Approved ({counts.approved})
-        </Link>
-        <Link className={tab === "suspended" ? "on" : ""} href="/admin?tab=suspended">
-          Suspended / Denied ({counts.suspended})
-        </Link>
-      </div>
+      <AdminQueueTabs tab={tab} counts={counts} />
       <div className="admin-grid">
         {visible.length === 0 ? <p className="meta">No coaches in this bucket.</p> : null}
         {visible.map((coach) => {
