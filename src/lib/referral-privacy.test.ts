@@ -49,3 +49,11 @@ test("privacy policy never names a person or gives a street address", () => {
   assert.doesNotMatch(privacy.replace(/Coach Eric LLC/g, ""), /\bEric\b|O'Hair/);
   assert.doesNotMatch(privacy, /\d{2,5}\s+[A-Z][a-z]+\s+(Street|St|Road|Rd|Ave|Avenue)\b/);
 });
+
+test("privacy policy discloses Vercel Web Analytics and no longer claims no analytics trackers", () => {
+  assert.doesNotMatch(privacy, /don't use advertising cookies, analytics trackers/);
+  assert.match(privacy, /\*\*Page views \(Vercel Web Analytics\):\*\*/);
+  assert.match(privacy, /doesn't set tracking cookies and doesn't track you across other websites/);
+  assert.match(privacy, /We don't use advertising cookies or social media pixels/);
+  assert.match(privacy, /\| \*\*Vercel\*\* \| Hosts the website and provides Vercel Web Analytics \|/);
+});
