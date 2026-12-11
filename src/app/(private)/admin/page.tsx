@@ -21,6 +21,7 @@ import { displayGiven } from "@/lib/coach-profile";
 import { formatLocation } from "@/lib/location";
 import { clerkSaysAdmin, getRequestViewer } from "@/lib/viewer";
 import { heardAboutLabel, signupSourceLabel } from "@/lib/signup-source";
+import { approvalReferralNotes } from "@/lib/referral";
 
 export const metadata: Metadata = {
   title: "Coach approvals",
@@ -222,6 +223,7 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
       .groupBy(contactRequests.coachId),
   ]);
 
+  const referralNotes = await approvalReferralNotes(coachRows.map((row) => row.userId));
   const views = new Map(viewRows.map((row) => [row.coachId, Number(row.total)]));
   const sentToday = new Map(todayRows.map((row) => [row.coachId, Number(row.total)]));
   const openReports = reportRows.filter((report) => report.status === "open");
@@ -384,6 +386,7 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
         {visible.length === 0 ? <p className="meta">No coaches in this bucket.</p> : null}
         {visible.map((coach) => {
           const refs = referenceRows.filter((ref) => ref.coachId === coach.userId);
+          const invited = referralNotes.get(coach.userId);
           const badge =
             coach.status === "approved" ? "badge-ok" : coach.status === "pending" ? "badge-pend" : "badge-bad";
           return (
@@ -413,6 +416,7 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
               <p className="meta">
                 {coach.email} · {displayGiven(coach.phone)}
               </p>
+              <p className="meta">Account id: {coach.userId}</p>
               <p className="meta">
                 Proof:{" "}
                 {coach.verifyUrl ? (
@@ -424,6 +428,16 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
                 )}
                 {coach.callRequested ? " · Call requested" : ""}
               </p>
+              {invited ? (
+                <>
+                  <p className="meta">{invited.line}</p>
+                  {invited.flags.map((flag) => (
+                    <p className="field-error" key={flag}>
+                      {flag}
+                    </p>
+                  ))}
+                </>
+              ) : null}
               {coach.foundingCoach ? (
                 <p className="status-badge badge-founding">
                   Founding Coach{coach.foundingNumber ? ` #${coach.foundingNumber}` : ""}

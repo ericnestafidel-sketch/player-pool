@@ -97,6 +97,19 @@ export const coaches = pgTable(
     alertToken: uuid("alert_token").notNull().defaultRandom(),
     /** Set when the one-time welcome email is sent on approval. Null means not sent yet. */
     welcomeEmailedAt: timestamp("welcome_emailed_at", { withTimezone: true }),
+    /** Opaque invite code. Not a name, email, or row number. Null until the coach is approved. */
+    inviteCode: text("invite_code"),
+    inviteIssuedAt: timestamp("invite_issued_at", { withTimezone: true }),
+    /**
+     * The referring coach, set once when this coach requests access (or by an admin manual match).
+     * Never updated after it is set. Email is not the source of truth.
+     */
+    referredByCoachId: text("referred_by_coach_id"),
+    referralAttributedAt: timestamp("referral_attributed_at", { withTimezone: true }),
+    /** link | manual */
+    referralSource: text("referral_source"),
+    /** When the invite link was first touched, for link attributions. Null for manual matches. */
+    referralLandedAt: timestamp("referral_landed_at", { withTimezone: true }),
     useNote: text("use_note").notNull(),
     status: coachStatus("status").notNull().default("pending"),
     statusReason: text("status_reason"),
@@ -119,6 +132,8 @@ export const coaches = pgTable(
     index("coaches_status_idx").on(table.status),
     uniqueIndex("coaches_founding_number_unique").on(table.foundingNumber),
     uniqueIndex("coaches_alert_token_unique").on(table.alertToken),
+    uniqueIndex("coaches_invite_code_unique").on(table.inviteCode),
+    index("coaches_referred_by_idx").on(table.referredByCoachId),
   ],
 );
 
@@ -454,6 +469,117 @@ export const boardReports = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("board_reports_post_idx").on(table.postId, table.createdAt)],
+);
+
+/**
+ * One hold attempt per Need for a referred coach. A voided hold (Need deleted inside the
+ * 7 days with no application) can be followed by a later Need. A cleared hold is final.
+ */
+export const referralHolds = pgTable(
+  "referral_holds",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    referredCoachId: text("referred_coach_id")
+      .notNull()
+      .references(() => coaches.userId, { onDelete: "cascade" }),
+    needId: uuid("need_id")
+      .notNull()
+      .references(() => boardPosts.id, { onDelete: "cascade" }),
+    postedAt: timestamp("posted_at", { withTimezone: true }).notNull(),
+    /** holding | cleared | void */
+    status: text("status").notNull(),
+    /** seven_days | first_application */
+    clearReason: text("clear_reason"),
+    clearedAt: timestamp("cleared_at", { withTimezone: true }),
+    voidedAt: timestamp("voided_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("referral_holds_referred_need_unique").on(table.referredCoachId, table.needId),
+    index("referral_holds_status_idx").on(table.status, table.postedAt),
+  ],
+);
+
+/**
+ * Transferable parent-season credits. One referrer credit and, when Founding Coach spots
+ * are full, one substitute credit per referred coach. Status changes are also written to
+ * referral_events. Rows are not deleted.
+ */
+export const referralCredits = pgTable(
+  "referral_credits",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ownerCoachId: text("owner_coach_id")
+      .notNull()
+      .references(() => coaches.userId, { onDelete: "cascade" }),
+    /** referrer | referred */
+    kind: text("kind").notNull(),
+    referredCoachId: text("referred_coach_id")
+      .notNull()
+      .references(() => coaches.userId, { onDelete: "cascade" }),
+    needId: uuid("need_id").references(() => boardPosts.id, { onDelete: "set null" }),
+    /** banked | pending_cap | assigned | redeemed | expired | revoked */
+    status: text("status").notNull(),
+    bankedAt: timestamp("banked_at", { withTimezone: true }),
+    assignedAt: timestamp("assigned_at", { withTimezone: true }),
+    assignedEmail: text("assigned_email"),
+    giftCode: text("gift_code"),
+    /** email | gift_link */
+    assignedVia: text("assigned_via"),
+    redeemedAt: timestamp("redeemed_at", { withTimezone: true }),
+    redeemedParentId: text("redeemed_parent_id"),
+    redeemedPlayerId: uuid("redeemed_player_id"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedBy: text("revoked_by"),
+    revokeReason: text("revoke_reason"),
+    noticeSentAt: timestamp("notice_sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("referral_credits_gift_code_unique").on(table.giftCode),
+    index("referral_credits_owner_status_idx").on(table.ownerCoachId, table.status),
+    index("referral_credits_referred_idx").on(table.referredCoachId),
+  ],
+);
+
+/** A parent applied to a Need. The first row for a post can clear that Need's referral hold. */
+export const needApplications = pgTable(
+  "need_applications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => boardPosts.id, { onDelete: "cascade" }),
+    parentId: text("parent_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("need_applications_post_idx").on(table.postId, table.createdAt)],
+);
+
+/**
+ * Append-only referral audit. The database rejects UPDATE and DELETE.
+ * Corrections are new rows.
+ */
+export const referralEvents = pgTable(
+  "referral_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventType: text("event_type").notNull(),
+    /** system | coach | admin */
+    actorType: text("actor_type").notNull(),
+    actorId: text("actor_id"),
+    referrerCoachId: text("referrer_coach_id"),
+    referredCoachId: text("referred_coach_id"),
+    creditId: uuid("credit_id"),
+    needId: uuid("need_id"),
+    detail: jsonb("detail").notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("referral_events_created_idx").on(table.createdAt),
+    index("referral_events_type_idx").on(table.eventType),
+  ],
 );
 
 export const savedSearches = pgTable("saved_searches", {

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { closeBoardPost, reportBoardPost, saveBoardPost, type BoardInput } from "@/lib/board";
 import type { BoardFormState } from "@/components/board-form";
+import { noteReferralApplication } from "@/lib/referral";
 import { startParentContact } from "@/lib/threads";
 import { getRequestViewer } from "@/lib/viewer";
 import { VERIFY_EMAIL_PATH } from "@/lib/verified-email";
@@ -36,7 +37,7 @@ export async function createBoardPost(_previous: BoardFormState, formData: FormD
   const result = await saveBoardPost(viewer, inputFrom(formData));
   if (!result.ok) return { fieldErrors: result.fieldErrors, error: result.error };
   revalidatePath("/board");
-  redirect(`/board/${result.id}`);
+  redirect(`/board/${result.id}?posted=1`);
 }
 
 export async function updateBoardPost(_previous: BoardFormState, formData: FormData): Promise<BoardFormState> {
@@ -83,7 +84,9 @@ export async function messageCoach(formData: FormData) {
     text(formData.get("playerId")),
     note.length >= 8 ? note : "Applying with this player profile.",
   );
-  if (!result.ok) redirect(`/board/${text(formData.get("postId"))}?error=1`);
+  const postId = text(formData.get("postId"));
+  if (!result.ok) redirect(`/board/${postId}?error=1`);
+  await noteReferralApplication(postId, viewer.userId);
   revalidatePath("/parent/inbox");
   revalidatePath("/coach/messages");
   redirect(`/parent/inbox/${result.requestId}`);

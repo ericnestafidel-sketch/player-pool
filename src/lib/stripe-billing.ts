@@ -51,6 +51,7 @@ export async function createCheckoutSession(input: {
   email: string | null;
   origin: string;
   allowPromotionCodes?: boolean;
+  referralCreditId?: string | null;
 }): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   if (!paidCheckoutOpen()) return { ok: false, error: "Paid listings are not open yet." };
   const stripe = getStripe();
@@ -73,6 +74,7 @@ export async function createCheckoutSession(input: {
       plan: input.plan,
       start_season: input.startSeason,
       admin_test: input.allowPromotionCodes === false ? "true" : "false",
+      ...(input.referralCreditId ? { referral_credit_id: input.referralCreditId } : {}),
     },
     consent_collection: { terms_of_service: "required" },
     custom_text: {
