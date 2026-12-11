@@ -22,6 +22,7 @@ import { BOARD_STATE_NAMES, canonicalCounty, isBoardState, type BoardState } fro
 import { MATCHING_NEED_SUBJECT } from "@/lib/message-text";
 import { sendThrottledNotification } from "@/lib/notify";
 import { NOTIFY_BOARD_WINDOW_MS } from "@/lib/rate-limit";
+import { selectIndianapolis12uNeeds } from "@/lib/indy-12u";
 import { isPlayerId } from "@/lib/player-access";
 import type { Viewer } from "@/lib/viewer";
 
@@ -283,6 +284,14 @@ export async function listPublicNeeds(filter: PublicStateFilter, now = new Date(
     .where(and(openConditions(now), inArray(boardPosts.state, states)))
     .orderBy(desc(boardPosts.createdAt));
   return rows.map(toPublicNeed);
+}
+
+/**
+ * Open 12U Needs in the nine-county Indianapolis metro, soonest start first, at most five.
+ * Reads the same public rows as the public board, so it has the same nine fields and nothing else.
+ */
+export async function listIndianapolis12uNeeds(now = new Date()): Promise<PublicNeed[]> {
+  return selectIndianapolis12uNeeds(await listPublicNeeds("IN", now));
 }
 
 export async function listBoardPosts(viewer: Viewer, now = new Date()): Promise<BoardPostView[]> {

@@ -8,7 +8,8 @@ export const HEARD_ABOUT_COOKIE = "pp_heard";
 /** 30 days. */
 export const SOURCE_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
-export const SIGNUP_SOURCES = ["pg"] as const;
+/** pg: Perfect Game link. seo-indy12u and seo-guest: the Indianapolis 12U and guest-player pages. */
+export const SIGNUP_SOURCES = ["pg", "seo-indy12u", "seo-guest"] as const;
 export type SignupSource = (typeof SIGNUP_SOURCES)[number];
 
 export const HEARD_ABOUT_OPTIONS = [
@@ -34,6 +35,8 @@ export function normalizeHeardAbout(value: unknown): HeardAbout | null {
 
 export function signupSourceLabel(code: string | null): string {
   if (code === "pg") return "Perfect Game link (/pg)";
+  if (code === "seo-indy12u") return "Indianapolis 12U page (/indianapolis-12u)";
+  if (code === "seo-guest") return "Guest players page (/guest-players)";
   return "Direct or other";
 }
 
