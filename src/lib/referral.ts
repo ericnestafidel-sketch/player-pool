@@ -32,6 +32,7 @@ import {
   decideRevoke,
   giftPath,
   invitePath,
+  giftCreditEmailText,
   inviteShareText,
   normalizeEmail,
   paidPlansLaunchedAt,
@@ -816,15 +817,7 @@ export async function assignCreditByEmail(
       if (coachReferralsEnabled() && result.email) {
         await sendCoachEmailOutcome(result.email, {
           subject: "A free season listing credit on Player Pool",
-          text: [
-            "A coach gave your family a free season listing on Player Pool.",
-            "",
-            "One player, one season, redeemable when paid listings launch. No cash value, and it cannot be sold or exchanged for cash.",
-            "",
-            "Create a parent account with this email address, then list your player. The credit stays on this email until paid listings launch. If you list during the free launch, the credit waits for the first paid season.",
-            "",
-            "The Player Pool team",
-          ].join("\n"),
+          text: giftCreditEmailText(),
         });
       }
       return { ok: true as const };

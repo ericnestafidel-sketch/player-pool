@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Last updated December 10, 2026**
+**Last updated December 11, 2026**
 
 **Effective November 20, 2026**
 
@@ -110,12 +110,45 @@ Coaches use Player Pool free.
 - **No automatic renewal.** We never charge you unless you agree to a paid listing. When the free season ends, the profile is hidden from Coaches until a later listing option is available and you choose it. Nothing else happens. If paid listings are offered later, they also will not auto-renew: you pay once for the season or period you choose and are never charged again unless you choose another listing.
 - **Payments**, if and when paid listings are offered, will be processed by Stripe under Stripe's terms. We never see or store your card number.
 - **Taxes** will be added if the law requires it and shown before you pay.
+- **Coach credits.** A Coach may give a Parent a free season credit. See Section 8A for how those credits work.
 
 ### Launch offer: FIRST100
 - The first 100 players listed by a Parent automatically get **one Spring 2027 season listing free**. No payment is required and no promo code is needed.
 - Limit one per player. It has no cash value, can't be combined with other offers, and can't be transferred.
 - The offer ends when 100 players have received the free season (or earlier if we announce an end date on the pricing page).
 - After the free season, the profile is hidden from Coaches until a later listing option is available and you choose it. Nothing renews automatically.
+
+---
+
+## 8A. Coach Referral Program
+
+Coaches always use Player Pool free. This program lets an approved Coach invite another coach and earn a free listing credit to give to a family. It applies starting December 11, 2026.
+
+### How it works
+- **Your invite link.** Each approved Coach has one personal invite link on the Coach dashboard. It takes the person you invite to the Coach access request. The link doesn't show your name, your email, or anything else about you. **You send it yourself**, from your own phone or accounts. Player Pool never sends an invite for you.
+- **Who counts as a referred Coach.** A person counts only if they request Coach access through your link within 30 days of first clicking it, and they had no Coach account or Coach request on Player Pool before they clicked. The first invite link someone uses is the one that counts. A Coach can be referred only once, ever. You can't refer yourself, including with a second email address. When there is a credible record that you invited someone who lost your link, we may add the link by hand, and we log who did it and why.
+- **When you earn a credit.** You earn one credit for each referred Coach only when **all** of these are true: (1) our staff approves them as a Coach, and approval is always our decision; (2) they post their first open Need that follows the Need rules in Section 6A; and (3) that Need stays up for **7 days**, or gets its **first Parent application** sooner. We check once a day, so a credit can show up a day or so later. A signup, or an approval alone, earns nothing. Posting more Needs doesn't earn more. If that first Need is closed, removed, or hidden before 7 days and before any Parent applies, it earns nothing, but the referred Coach can still qualify later with another Need. You can see how many coaches you invited have joined, never names or emails of people who didn't finish approval.
+
+### The credit
+- **What it is.** One credit is good for **one free season listing (the single-season plan) for one player**, once paid listings are open. It is a promotional credit, not money. It **has no cash value**. It can't be sold, traded, exchanged for cash, or used for anything else. Paid listings are not open yet, so credits only bank for now, and there is nothing to use until they open. A listing paid for with a credit has no payment to refund, and deleting the profile does not bring the credit back.
+- **Limit.** You can hold up to **10 banked credits** at a time. If you earn another while you hold 10, it waits in line and moves into your bank, oldest first, as you give credits to families.
+- **Giving it to a family.** From your dashboard you can give a credit to a Parent by entering their email address, or by making a one-time gift link to send them yourself. Once you give it, **it belongs to that family. You can't take it back or give it to someone else.** A gift link works for one player, one time. An emailed credit can be used only by a Parent account with that email address, so check the address before you send it, and use the gift link if you aren't sure. We send one short email to the address you enter, telling the Parent that a Coach gave them a credit. Only enter the address of a Parent on your team who would welcome it. A Parent who lists a player during the free launch keeps the credit for their first paid season.
+- **Expiry.** A credit you haven't given away expires **12 months after paid listings open**. If paid listings haven't opened, that 12 months hasn't started. A credit you've given to a family expires **12 months after you gave it** if it hasn't been used. Expired credits can't be used. If paid listings never open, or if we close Player Pool, credits never become usable and have no value.
+- **Taxes.** Credits are not cash payments. We don't currently issue tax forms for them. You're responsible for any taxes that apply to you.
+
+### Founding Coach and the credit
+- The first **30** approved Coaches get the Founding Coach label. It is an early-adopter label only. It is not a safety check, a background check, or an endorsement (see Section 4). Inviting a coach doesn't hold a Founding Coach spot for them.
+- If the person you invite is approved while Founding Coach spots remain, they get the label. If all 30 spots are taken, they instead earn one free season credit on the same terms as yours, after the same steps above (their first Need and the 7-day check). A Coach who got the label doesn't also get that credit.
+- The 30-spot limit never changes the credit you earn as the referring Coach. We show how many spots remain on your dashboard while any are open, and we stop mentioning Founding Coach in invite messages once they're gone.
+
+### Honest sharing and fair use
+- **Tell people you earn a credit.** When you recommend Player Pool with your link, say plainly that you earn a free parent-season credit to give to a family if they join and post a spot. The Copy message button on your dashboard already includes that sentence. If you write your own message, include it too.
+- **Keep it true and personal.** Don't promise results, cash, or a Founding Coach spot. Send your link to coaches you actually know, one at a time. No mass or automated messages, bought or scraped lists, or public posts that push the link. You are the sender, so follow the laws that cover texts and email.
+- **No gaming.** Fake or duplicate accounts, fake or duplicate Needs, referring yourself, or anything else meant to earn a credit without a real new Coach posting a real Need is not allowed. Referring a coach in your own club is welcome, and we may look at it to make sure it is a new person. We may revoke a credit, including one already given to a family, if it was earned this way, and we write down the reason.
+- **If your Coach access ends.** If we deny, suspend, or remove you, credits you hold and haven't given to a family are revoked, and your invite link stops earning. Credits you already gave to a family stay with the family, unless they were earned through abuse as described above.
+- **Records.** We keep a log of invite, approval, Need, credit, and gift events to run and check the program.
+- **Not a vetting claim.** A referral, a credit, or the Founding Coach label is never a safety check or an endorsement of any Coach or team.
+- **Changes.** We may change, pause, or end the program for credits not yet earned. We'll update this section and the date at the top.
 
 ---
 

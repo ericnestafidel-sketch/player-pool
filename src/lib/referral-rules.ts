@@ -26,6 +26,28 @@ export const GIVE_CREDIT_TITLE = "Give this credit to a family";
 export const GIVE_CREDIT_BODY =
   "One free season listing for one player, redeemable when paid listings launch. Enter the parent's email, or copy a gift link to text them. Once you give it, it's theirs — you can't take it back.";
 
+/** FTC material-connection disclosure. Always part of the pre-written share text. */
+export const SHARE_DISCLOSURE =
+  "Heads up: if you join and post your first open spot, I earn a free parent-season credit to give to a family.";
+export const SHARE_DISCLOSURE_NOTE =
+  "The message includes a line saying you earn a credit. Keep that line if you change the message.";
+export const GIVE_CREDIT_NOTE =
+  "Only enter the email of a parent on your team who would welcome it, and check it first. Once it's sent, the credit can't be moved. Not sure of the address? Copy a gift link instead.";
+
+export function giftCreditEmailText(): string {
+  return [
+    "A coach gave your family a free season listing on Player Pool.",
+    "",
+    "One player, one season, redeemable when paid listings launch. No cash value, and it cannot be sold or exchanged for cash.",
+    "",
+    "Create a parent account with this email address, then list your player. The credit stays on this email until paid listings launch. If you list during the free launch, the credit waits for the first paid season.",
+    "",
+    "If you weren't expecting this, you can ignore it. We won't email you about it again.",
+    "",
+    "The Player Pool team",
+  ].join("\n");
+}
+
 export const SHARE_MEASUREMENT_NOTE =
   "Copy clicks are a proxy for shares. The coach sends the invite from their own phone, so actual sends are not counted.";
 
@@ -433,7 +455,7 @@ export function invitedJoinedLine(count: number): string | null {
 }
 
 export function inviteShareText(link: string): string {
-  return `Hey — I've been using Player Pool to find subs. It's free for coaches: you post the open spot (age, positions, county) and parents apply in the app, no names or phone numbers shared. Here's my invite link if you want in: ${link}`;
+  return `Hey — I've been using Player Pool to find subs. It's free for coaches: you post the open spot (age, positions, county) and parents apply in the app, no names or phone numbers shared. ${SHARE_DISCLOSURE} Here's my invite link if you want in: ${link}`;
 }
 
 export function welcomeInviteLine(link: string): string {
