@@ -5,10 +5,12 @@ import type { InviteCardCredit } from "@/lib/referral";
 import {
   CREDIT_EARNED_TEXT,
   GIVE_CREDIT_BODY,
+  GIVE_CREDIT_NOTE,
   GIVE_CREDIT_TITLE,
   INVITE_CARD_BODY,
   INVITE_CARD_TERMS,
   INVITE_CARD_TITLE,
+  SHARE_DISCLOSURE_NOTE,
   SUBSTITUTE_CREDIT_TEXT,
   foundingSpotsLine,
   invitedJoinedLine,
@@ -44,6 +46,7 @@ export function CoachInviteCard({
         <CopyTextButton label="Copy link" text={link} kind="link" />
         <CopyTextButton label="Copy message" text={shareText} kind="message" />
       </div>
+      <p className="meta">{SHARE_DISCLOSURE_NOTE}</p>
       <p className="meta">{INVITE_CARD_TERMS}</p>
       {joined ? <p className="meta">{joined}</p> : null}
       {waiting ? (
@@ -55,6 +58,7 @@ export function CoachInviteCard({
         <div key={credit.id}>
           <h3>{GIVE_CREDIT_TITLE}</h3>
           <p>{GIVE_CREDIT_BODY}</p>
+          <p className="meta">{GIVE_CREDIT_NOTE}</p>
           <form action={assignCreditEmailAction} className="form-actions">
             <input type="hidden" name="creditId" value={credit.id} />
             <label htmlFor={`parent-email-${credit.id}`}>Parent email</label>
