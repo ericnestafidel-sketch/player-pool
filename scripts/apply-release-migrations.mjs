@@ -119,8 +119,20 @@ try {
   }
   await recordJournal("0019_coach_referrals");
 
+  // 0020: closing-soon reminder marker, then case-insensitive account emails.
+  // The file drops and recreates users_email_unique, so a second run is a no-op
+  // on already-lowercase addresses and still ends with the same unique index.
+  const emailCaseSql = readFileSync("drizzle/0020_need_reminder_email_case.sql", "utf8");
+  for (const statement of emailCaseSql
+    .split("--> statement-breakpoint")
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    await client.query(statement);
+  }
+  await recordJournal("0020_need_reminder_email_case");
+
   await client.query("commit");
-  console.log("[migrate] Release migrations through 0019 are applied.");
+  console.log("[migrate] Release migrations through 0020 are applied.");
 } catch (error) {
   await client.query("rollback").catch(() => {});
   console.error("[migrate] Migration failed:", error instanceof Error ? error.message : "unknown error");
