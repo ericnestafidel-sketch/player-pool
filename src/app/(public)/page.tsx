@@ -164,7 +164,7 @@ export default async function HomePage({
         </p>
         <h3>What ages does Player Pool cover?</h3>
         <p>
-          Youth baseball players from 9U through 17U in {launchStateNames("or")}. Whether a player is
+          Youth baseball players from 8U through 17U in {launchStateNames("or")}. Whether a player is
           eligible for a given team or league is up to the parent and the coach.
         </p>
         <h3>What location do coaches see?</h3>

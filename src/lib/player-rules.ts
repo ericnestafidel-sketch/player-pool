@@ -1,3 +1,4 @@
+import { playerAgeOptions } from "@/lib/coach-options";
 import { isLaunchState, launchStateMessage } from "@/lib/launch";
 import { locationError, PLAYER_STATUS_LABEL } from "@/lib/safety";
 import { isUsState } from "@/lib/states";
@@ -454,6 +455,8 @@ export function parsePlayerForm(
   formData: FormData,
   sports: SportConfig[],
   now: Date,
+  /** Set when editing: the age saved on the listing, which stays allowed even if it is 18U. */
+  options: { savedAgeGroup?: string | null } = {},
 ): { ok: true; value: PlayerInput } | { ok: false; error: string; fieldErrors: Record<string, string> } {
   const fieldErrors: Record<string, string> = {};
   const sportSlug = formText(formData.get("sport")) || "baseball";
@@ -474,7 +477,11 @@ export function parsePlayerForm(
   }
 
   const ageGroup = formText(formData.get("ageGroup"));
-  if (!sport || !sport.ageLabels.includes(ageGroup)) fieldErrors.ageGroup = "Choose an age group.";
+  // New listings: 8U-17U. Editing: 8U-17U, or the age already saved on that listing (18U).
+  const allowedAges = playerAgeOptions(options.savedAgeGroup).filter(
+    (age) => sport?.ageLabels.includes(age) || (options.savedAgeGroup?.trim() ?? "") === age,
+  );
+  if (!sport || !allowedAges.includes(ageGroup)) fieldErrors.ageGroup = "Choose an age group.";
 
   const picked = formData
     .getAll("positions")

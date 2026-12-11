@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { and, eq, isNull } from "drizzle-orm";
-import { parents } from "@/db/schema";
+import { parents, players } from "@/db/schema";
 import { getDb } from "@/db";
 import { LEGAL_VERSION } from "@/lib/legal";
 import { notifyCoachesOfNewPlayer } from "@/lib/new-player-alert";
@@ -13,6 +13,7 @@ import { draftFromFormData, parsePlayerForm, type PlayerDraft } from "@/lib/play
 import { saveParentPlayer, setPlayerPaused, softDeletePlayer } from "@/lib/player-store";
 import { listSports } from "@/lib/sport";
 import { playerSignupStatus, SIGNUP_FULL_MESSAGE } from "@/lib/signup-access";
+import { isPlayerId } from "@/lib/player-access";
 import { requireParentActor } from "@/lib/parent-actor";
 import { getRequestViewer } from "@/lib/viewer";
 import { normalizeHeardAbout } from "@/lib/signup-source";
@@ -77,7 +78,20 @@ export async function savePlayer(
     }
   }
   const id = await parentId();
-  const parsed = parsePlayerForm(formData, sports, new Date());
+  // Editing: the age already saved on this parent's listing stays allowed, even if it is 18U.
+  let savedAgeGroup: string | null = null;
+  if (existingId && isPlayerId(existingId)) {
+    const db = getDb();
+    if (db) {
+      const [row] = await db
+        .select({ ageGroup: players.ageGroup })
+        .from(players)
+        .where(and(eq(players.id, existingId), eq(players.parentId, id), isNull(players.deletedAt)))
+        .limit(1);
+      savedAgeGroup = row?.ageGroup ?? null;
+    }
+  }
+  const parsed = parsePlayerForm(formData, sports, new Date(), { savedAgeGroup });
   if (!parsed.ok) {
     return submittedState(formData, sports, existingId, parsed.fieldErrors, parsed.error);
   }

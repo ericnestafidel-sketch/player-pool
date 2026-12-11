@@ -380,7 +380,7 @@ export async function saveBoardPost(
   if (!canPostBoard(viewer)) return { ok: false, error: "Only an approved coach can post.", fieldErrors: {} };
   const db = getDb();
   // Editing an older post: its saved age (for example "13U+") stays allowed, so saving other changes
-  // does not fail on the age. New posts only accept 9U–17U.
+  // does not fail on the age. New posts only accept 8U–17U.
   let existingAge: string | null = null;
   if (postId) {
     if (!isPlayerId(postId)) return { ok: false, error: "That post is not available.", fieldErrors: {} };

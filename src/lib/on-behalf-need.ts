@@ -9,12 +9,12 @@ import type { Viewer } from "@/lib/viewer";
 
 /**
  * Done-for-you Coach Needs: an admin posts a Need on an approved coach's behalf, after the coach
- * OK'd the wording. Only for IN / IL / OH and 9U-17U. The Need is stored under the coach's account
+ * OK'd the wording. Only for IN / IL / OH and 8U-17U. The Need is stored under the coach's account
  * and shows as the coach's Need; board_posts.posted_by_admin_at records the admin posting.
  */
 
 export const ON_BEHALF_STATES = ["IN", "IL", "OH"] as const;
-export const ON_BEHALF_AGES = ["9U", "10U", "11U", "12U", "13U", "14U", "15U", "16U", "17U"] as const;
+export const ON_BEHALF_AGES = ["8U", "9U", "10U", "11U", "12U", "13U", "14U", "15U", "16U", "17U"] as const;
 
 export type CoachRef = { coachEmail?: string; coachId?: string };
 
@@ -61,7 +61,7 @@ export function onBehalfLimitErrors(input: { state: string; ageGroup: string }):
     errors.state = "Needs posted on a coach's behalf are for Indiana, Illinois, or Ohio only.";
   }
   if (!(ON_BEHALF_AGES as readonly string[]).includes(input.ageGroup.trim())) {
-    errors.ageGroup = "Needs posted on a coach's behalf are for 9U through 17U only.";
+    errors.ageGroup = "Needs posted on a coach's behalf are for 8U through 17U only.";
   }
   return errors;
 }

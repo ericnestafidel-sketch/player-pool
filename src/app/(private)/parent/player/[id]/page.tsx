@@ -75,6 +75,7 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
         weekends={weekends}
         draft={editor.draft}
         label={editor.label}
+        savedAgeGroup={editor.draft.ageGroup}
       />
 
       <section className="section-card">

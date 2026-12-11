@@ -82,7 +82,7 @@ async function PublicBoard({ searchParams }: { searchParams: SearchParams }) {
     <main className="form-wrap">
       <h1>Coach needs</h1>
       <p className="lead">
-        Approved coaches post the players they need, for ages 9U to 17U in Indiana, Illinois, and Ohio.
+        Approved coaches post the players they need, for ages 8U to 17U in Indiana, Illinois, and Ohio.
         County and state only. Sign in to see a need in full and apply. Messages stay inside Player Pool.
       </p>
       <BoardStateFilter selected={filter} />

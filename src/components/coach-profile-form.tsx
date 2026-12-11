@@ -5,7 +5,7 @@ import {
   updateCoachProfile,
   type CoachProfileState,
 } from "@/app/(private)/coach/profile/actions";
-import { BASEBALL_AGES, ORGANIZATIONS } from "@/lib/coach-options";
+import { coachProfileAgeOptions, ORGANIZATIONS } from "@/lib/coach-options";
 
 const initial: CoachProfileState = { fieldErrors: {} };
 
@@ -46,7 +46,7 @@ export function CoachProfileForm({
         <p className="meta">Saved ages: {savedAges}. Select the groups to replace that.</p>
       ) : null}
       <div className="age-picks" role="group" aria-labelledby="ages-label">
-        {BASEBALL_AGES.map((age) => (
+        {coachProfileAgeOptions(ages).map((age) => (
           <label className="check" key={age}>
             <input type="checkbox" name="ages" value={age} defaultChecked={picked.has(age)} />
             <span>{age}</span>

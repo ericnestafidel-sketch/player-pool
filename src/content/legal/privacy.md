@@ -120,7 +120,7 @@ We don't use player information for anything else, and we don't use it to train 
 
 ### Coach Needs Board
 
-An approved Coach can post a Need. We store the team name, age group, positions, skill level, county, state, optional tournament or tryout name, start and end dates, how many players are needed, the close date, and an optional note. The note and event name are checked so they cannot contain an email address, a phone number, a link, a town or city name, or a school name. We do not ask for a school, a town, or a player's name on a Need. Needs are for players aged 9U through 17U.
+An approved Coach can post a Need. We store the team name, age group, positions, skill level, county, state, optional tournament or tryout name, start and end dates, how many players are needed, the close date, and an optional note. The note and event name are checked so they cannot contain an email address, a phone number, a link, a town or city name, or a school name. We do not ask for a school, a town, or a player's name on a Need. Needs are for players aged 8U through 17U.
 
 Who can see it: the board itself is public, so anyone can see the open Needs' age group, positions, level, county and state, dates, players needed, season, and note. Opening a Need in full and applying are limited to signed-in approved Coaches and signed-in Parents who have verified their email. The board is not in our sitemap and is marked so search engines should not index it. The team name and coach name stay off the board. After a Parent applies, that Parent sees the team name inside the in-app thread, and the Coach can open the Player # profile. Replies stay in the app. Email addresses and phone numbers are not shared.
 
