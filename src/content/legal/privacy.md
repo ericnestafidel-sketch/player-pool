@@ -45,7 +45,8 @@ We do not rely on the child for this consent. This notice is intended to follow 
 ## 3. What we collect
 
 ### From Parents (you give us this)
-- **Account information:** your email address and name, used to create and secure your account (through our sign-in provider, Clerk). If you give us a phone number, it's used only for account security and support.
+- **Account information:** your email address and name, used to create and secure your account (through our sign-in provider, Clerk). If you give us a phone number, it's used only for account security and support. You can sign up or sign in with an email address and password, or, if you choose, with **Continue with Google** (through Clerk).
+- **Signing in with Google (optional):** if you choose Continue with Google, Google shares your basic account information with Clerk so it can sign you in: your email address and basic profile information such as your name and profile picture. This uses Google's standard `openid`, `email`, and `profile` permissions. Player Pool does not ask for, and does not get, access to your Gmail, Google Drive, Google Calendar, or other Google data. Google handles your Google account under its own privacy policy.
 - **Player profile information you choose to enter:**
   - sport, birth year, and age group
   - positions, USSSA (or similar) skill level, and whether the player is looking for a full-time team, pickup or sub weekends, or neither
@@ -165,7 +166,8 @@ We share information only with companies that help us run Player Pool, and only 
 |---|---|---|
 | **Vercel** | Hosts the website and provides Vercel Web Analytics | All site traffic and technical logs, plus aggregate page-view and referrer counts (no tracking cookies) |
 | **Neon** | Database | Account, profile, and message data |
-| **Clerk** | Sign-in and account security | Email, name, sign-in records, security cookies |
+| **Clerk** | Sign-in and account security, including Continue with Google | Email, name, sign-in records, security cookies; if you choose Google, the basic account info Google shares |
+| **Google** | Optional sign-in (only if you choose Continue with Google) | Your Google sign-in; shares your email address and basic profile info (name, profile picture) with Clerk |
 | **Stripe** | Payments | Your payment details (we never see your card number) |
 | **Resend** | Sends notification emails | Your email address and the "new message" alert |
 | **YouTube / Hudl** | Host the videos you link | Your videos stay on their sites under their own privacy policies |

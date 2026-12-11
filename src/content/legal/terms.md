@@ -36,6 +36,7 @@ Player Pool **is not** a team, league, club, recruiter, agent, or tournament org
 - Give accurate information and keep it current.
 - One account per person. Don't share your login or let anyone else use your account. You're responsible for activity on your account.
 - Tell us right away at {{SUPPORT_EMAIL}} if you think your account has been misused.
+- **How you sign in.** You can create an account and sign in with an email address and password, or, if you choose, with **Continue with Google**. If you use Google, your Google account is also subject to Google's own terms. Either way, the same Player Pool rules apply: Parents must be 18 or older, and Coaches must be approved by us before they can use Coach features. Signing in with Google doesn't change who can use Player Pool.
 
 ---
 
