@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { saveCoachChecklist, saveInfoRequest, setCoachStatus, setFoundingCoach } from "@/lib/accounts";
 import { moderateBoardPost } from "@/lib/board";
 import { resolveReport, resolveThreadReport } from "@/lib/threads";
+import { adminGate, adminPlayerDeleteIntent } from "@/lib/admin-players";
+import { deletePlayerByAdmin } from "@/lib/account-removal";
 import { clerkSaysAdmin, getRequestViewer } from "@/lib/viewer";
 import {
   coachWelcomeDiagnostics,
@@ -13,14 +15,18 @@ import {
   type WelcomeOutcome,
 } from "@/lib/coach-welcome";
 import { parentWelcomeDiagnostics, sendPendingParentWelcomes } from "@/lib/parent-welcome";
-import { VERIFY_EMAIL_PATH } from "@/lib/verified-email";
 
 async function requireAdminId(): Promise<string> {
   const viewer = await getRequestViewer();
+  const needsClerk = Boolean(viewer?.emailVerified && viewer.role !== "admin");
+  const clerkAdmin = needsClerk && viewer ? await clerkSaysAdmin(viewer.userId) : false;
+  const gate = adminGate(
+    viewer ? { role: viewer.role, emailVerified: viewer.emailVerified } : null,
+    clerkAdmin,
+  );
+  if (!gate.ok) redirect(gate.redirectTo);
   if (!viewer) redirect("/sign-in");
-  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
-  if (viewer.role === "admin" || (await clerkSaysAdmin(viewer.userId))) return viewer.userId;
-  redirect("/");
+  return viewer.userId;
 }
 
 function coachId(formData: FormData): string {
@@ -171,6 +177,26 @@ function listField(formData: FormData, name: string): string[] {
 function field(formData: FormData, name: string): string {
   const value = formData.get(name);
   return typeof value === "string" ? value.trim() : "";
+}
+
+/** Admin-only. Confirms, then deletes one player and dependent rows. Does not delete the sign-in. */
+export async function deleteAdminPlayer(formData: FormData) {
+  await requireAdminId();
+  const intent = adminPlayerDeleteIntent({
+    playerId: field(formData, "playerId"),
+    confirm: field(formData, "confirm"),
+  });
+  if (intent.action === "reject") redirect("/admin?tab=players&notice=player-missing");
+  if (intent.action === "confirm") {
+    redirect("/admin?tab=players&confirm=" + encodeURIComponent(intent.playerId));
+  }
+  const result = await deletePlayerByAdmin(intent.playerId);
+  revalidatePath("/admin");
+  revalidatePath("/coach/search");
+  revalidatePath("/parent");
+  revalidatePath("/players/" + intent.playerId);
+  const notice = result.ok ? "player-deleted" : result.reason === "no-db" ? "player-no-db" : "player-missing";
+  redirect("/admin?tab=players&notice=" + notice);
 }
 
 /**
