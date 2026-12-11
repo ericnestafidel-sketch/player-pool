@@ -117,8 +117,8 @@ export default async function HomePage({
             <h3>Message in the app</h3>
             <p>
               Coaches and parents message each other inside Player Pool. Neither side ever sees the
-              other&apos;s email or phone. Approved coaches can also post what they need. Sign in to see
-              those posts.
+              other&apos;s email or phone. Approved coaches can also post what they need, and anyone can
+              see those posts on the Coach Needs Board.
             </p>
           </div>
         </div>
@@ -144,13 +144,13 @@ export default async function HomePage({
         <h2>Coach Needs Board</h2>
         <p>
           Approved coaches post the age group, positions, USSSA level, county and state, weekend or
-          tournament dates, how many players they need, and when the post closes. Parents and approved
-          coaches read those posts after they sign in. Need details are never public; we only show a
-          count. This page does not list teams.
+          tournament dates, and how many players they need. Anyone can read the open needs. Signing in is
+          needed to see a need in full and apply. The board never shows a team, coach, town, or contact
+          details.
         </p>
         <p>
-          <Link className="btn navy" href={withRedirect("/sign-in", "/board")}>
-            Sign in to view the board
+          <Link className="btn navy" href="/board">
+            View the board
           </Link>
         </p>
         <p className="open-needs-count">{openNeedsCopy(openNeeds, launchStates())}</p>
@@ -161,6 +161,11 @@ export default async function HomePage({
         <p>
           Only a parent or guardian creates the account. Kids never sign up. Coaches are approved by
           hand before they can open a profile, and messages stay in the app.
+        </p>
+        <h3>What ages does Player Pool cover?</h3>
+        <p>
+          Youth baseball players from 9U through 17U in {launchStateNames("or")}. Whether a player is
+          eligible for a given team or league is up to the parent and the coach.
         </p>
         <h3>What location do coaches see?</h3>
         <p>

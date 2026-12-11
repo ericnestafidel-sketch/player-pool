@@ -1,5 +1,6 @@
 import { adminApiAuthorized, unauthorized } from "@/lib/admin-api-auth";
 import {
+  auditNeedNotes,
   listNeedsForCoach,
   loadNeedForAdmin,
   lookupCoach,
@@ -66,6 +67,7 @@ export async function POST(request: Request) {
 }
 
 /**
+ * GET /api/admin/needs?audit=1               -> { ok, audit } counts and ids of Needs whose note or county the public board hides
  * GET /api/admin/needs?id=<needId>            -> { ok, need } with live true/false
  * GET /api/admin/needs?coachEmail=<email>    -> { ok, coach: { exists, approved }, needs: [...] }
  * GET /api/admin/needs?coachId=<id>          -> same
@@ -73,6 +75,9 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   if (!adminApiAuthorized(request)) return unauthorized();
   const params = new URL(request.url).searchParams;
+  if (params.get("audit")) {
+    return Response.json({ ok: true, audit: await auditNeedNotes() }, { headers: NO_STORE });
+  }
   const id = params.get("id")?.trim() ?? "";
   if (id) {
     const need = await loadNeedForAdmin(id);

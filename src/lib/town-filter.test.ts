@@ -32,6 +32,6 @@ test("player note filter allows county, state, and baseball phrases", () => {
   }
 });
 
-test("coach Needs Board notes still allow town mentions", () => {
-  assert.equal(boardNoteError("Tournament in Crawfordsville this weekend, lives in Carmel area"), null);
+test("coach Needs Board notes now reject town mentions (county only)", () => {
+  assert.match(boardNoteError("Tournament in Crawfordsville this weekend, lives in Carmel area") ?? "", /county only/i);
 });

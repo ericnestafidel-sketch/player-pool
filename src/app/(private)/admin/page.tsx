@@ -611,7 +611,7 @@ function OnBehalfNeedForm({ params }: { params: AdminParams }) {
       <summary>Post a Need on a coach&apos;s behalf</summary>
       <p className="meta">
         Only after the coach said yes to the done-for-you offer, signed up, was hand-approved, and OK&apos;d the
-        exact wording. Use the approved wording as-is. Indiana, Illinois, or Ohio; 9U&ndash;14U.
+        exact wording. Use the approved wording as-is. Indiana, Illinois, or Ohio; 9U&ndash;17U. County only: no town or city in the note.
       </p>
       {params.onbehalf === "posted" && params.needId ? (
         <p className="meta">

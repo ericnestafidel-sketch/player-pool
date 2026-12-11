@@ -1,7 +1,8 @@
-import { privateTextError } from "@/lib/player-rules";
+import { boardOnBehalfNoteError, privateTextError } from "@/lib/player-rules";
+import { canonicalCounty, isBoardState } from "@/lib/counties";
 import { formatLocation } from "@/lib/location";
 import { formatPositions } from "@/lib/positions";
-import { locationError } from "@/lib/safety";
+import { boardTownError } from "@/lib/town-detect";
 import { indianaCalendar, indianaStart } from "@/lib/seasons";
 
 const NOTE_MAX = 500;
@@ -14,7 +15,9 @@ export function boardNoteError(value: string): string | null {
   const contact = privateTextError(text, "Notes");
   if (contact) return contact;
   if (URL_RE.test(text)) return "Notes cannot include a link. Message through Player Pool instead.";
-  return null;
+  // Same stricter check the admin post-on-behalf API uses: links and social names, person and school
+  // names, and town or city names (county only).
+  return boardOnBehalfNoteError(text, "Notes");
 }
 
 export function boardFieldError(input: {
@@ -37,9 +40,8 @@ export function boardFieldError(input: {
   const levels = input.levelLabels.filter((label) => input.skillLevels.includes(label));
   if (levels.length === 0) errors.skillLevels = "Choose at least one USSSA skill level.";
   if (levels.length > 2) errors.skillLevels = "Choose at most two USSSA skill levels.";
-  const place = locationError(input.state, input.county);
-  if (place === "Choose a state.") errors.state = place;
-  else if (place) errors.county = place;
+  if (!isBoardState(input.state.trim().toUpperCase())) errors.state = "Choose Indiana, Illinois, or Ohio.";
+  else if (!canonicalCounty(input.state, input.county)) errors.county = "Choose a county from the list. County only, no town or address.";
   const note = boardNoteError(input.notes);
   if (note) errors.notes = note;
   return errors;
@@ -83,7 +85,7 @@ export function boardEventError(value: string): string | null {
   const contact = privateTextError(text, "Event name");
   if (contact) return contact;
   if (URL_RE.test(text)) return "Event name cannot include a link.";
-  return null;
+  return boardTownError(text, "Event name");
 }
 
 export function boardSchedule(input: {

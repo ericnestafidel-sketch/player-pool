@@ -12,6 +12,7 @@ import { boardFieldError } from "@/lib/board-rules";
 import { parseCoachApplication } from "@/lib/coach-application";
 
 const FULL = ["8U", "9U", "10U", "11U", "12U", "13U", "14U", "15U", "16U", "17U", "18U"];
+const BOARD = ["9U", "10U", "11U", "12U", "13U", "14U", "15U", "16U", "17U"];
 
 function boardErrors(ageGroup: string, ageLabels: string[]) {
   return boardFieldError({
@@ -44,11 +45,11 @@ function signup(agesCoached: string) {
   return parseCoachApplication(data).fieldErrors;
 }
 
-test("Needs Board offers the same 8U-18U ages as player profiles", () => {
-  assert.deepEqual([...BOARD_AGE_GROUPS], FULL);
-  assert.deepEqual([...BOARD_AGE_GROUPS], [...BASEBALL_AGES]);
-  assert.deepEqual(boardAgeOptions(), FULL);
-  assert.deepEqual(boardAgeOptions(null), FULL);
+test("Needs Board offers 9U through 17U", () => {
+  assert.deepEqual([...BOARD_AGE_GROUPS], BOARD);
+  assert.deepEqual([...BASEBALL_AGES], FULL);
+  assert.deepEqual(boardAgeOptions(), BOARD);
+  assert.deepEqual(boardAgeOptions(null), BOARD);
 });
 
 test("coach signup offers 8U-18U plus Multiple, and drops 13U+", () => {
@@ -59,17 +60,20 @@ test("coach signup offers 8U-18U plus Multiple, and drops 13U+", () => {
   assert.match(signup("13U+").agesCoached ?? "", /age group/i);
 });
 
-test("a new Needs Board post accepts 13U-18U and rejects older labels", () => {
-  for (const age of ["13U", "14U", "15U", "16U", "17U", "18U"]) {
+test("a new Needs Board post accepts 9U-17U and rejects 8U, 18U, and older labels", () => {
+  for (const age of BOARD) {
     assert.equal(boardErrors(age, boardAgeOptions()).ageGroup, undefined, age);
+  }
+  for (const age of ["8U", "18U", "19U"]) {
+    assert.match(boardErrors(age, boardAgeOptions()).ageGroup ?? "", /age group/i, age);
   }
   assert.match(boardErrors("13U+", boardAgeOptions()).ageGroup ?? "", /age group/i);
   assert.match(boardErrors("Multiple", boardAgeOptions()).ageGroup ?? "", /age group/i);
 });
 
 test("editing an older Needs Board post can keep its legacy age label", () => {
-  assert.deepEqual(boardAgeOptions("13U+"), [...FULL, "13U+"]);
-  assert.deepEqual(boardAgeOptions("15U"), FULL);
+  assert.deepEqual(boardAgeOptions("13U+"), [...BOARD, "13U+"]);
+  assert.deepEqual(boardAgeOptions("15U"), BOARD);
   assert.equal(boardErrors("13U+", boardAgeOptions("13U+")).ageGroup, undefined);
   assert.equal(boardErrors("Multiple", boardAgeOptions("Multiple")).ageGroup, undefined);
   // A legacy label from a different post is still not accepted.

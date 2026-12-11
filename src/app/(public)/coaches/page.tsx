@@ -5,7 +5,6 @@ import { countOpenNeeds } from "@/lib/board";
 import { openNeedsCopy } from "@/lib/board-rules";
 import { HowApplyingWorks } from "@/components/how-applying-works";
 import { launchStates } from "@/lib/launch";
-import { withRedirect } from "@/lib/redirects";
 import { publicMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = publicMetadata({
@@ -40,13 +39,13 @@ export default async function CoachesPage() {
       <h2>Coach Needs Board</h2>
       <p>
         Approved coaches post the age group, positions, USSSA level, county and state, weekend or
-        tournament dates, how many players they need, and when the post closes. Parents and approved
-        coaches read those posts after they sign in. Need details are never public; we only show a
-        count. This page does not list teams.
+        tournament dates, and how many players they need. Anyone can read the open needs. Signing in is
+        needed to see a need in full and apply. The board never shows a team, coach, town, or contact
+        details.
       </p>
       <p>
-        <Link className="btn navy" href={withRedirect("/sign-in", "/board")}>
-          Sign in to view the board
+        <Link className="btn navy" href="/board">
+          View the board
         </Link>
       </p>
       <p className="open-needs-count">{openNeedsCopy(openNeeds, launchStates())}</p>
