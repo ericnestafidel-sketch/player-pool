@@ -1,7 +1,13 @@
 import { connection } from "next/server";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { LAUNCH_FREE_SEASON_SPOTS, PLAN_FEATURES } from "@/lib/pricing";
+import {
+  formatUsd,
+  LAUNCH_FREE_SEASON_SPOTS,
+  PLAN_FEATURES,
+  SEASON_PRICE_CENTS,
+  YEARLY_PRICE_CENTS,
+} from "@/lib/pricing";
 import { PlayerSignupCallToAction } from "@/components/player-signup-gate";
 import { launchStateNames } from "@/lib/launch";
 import { withRedirect } from "@/lib/redirects";
@@ -66,6 +72,10 @@ export default async function PricingPage() {
             </div>
           </article>
         </div>
+        <p className="pricing-foot">
+          After the first {LAUNCH_FREE_SEASON_SPOTS} free launch spots fill and paid listings open, a season
+          listing is {formatUsd(SEASON_PRICE_CENTS)}, or {formatUsd(YEARLY_PRICE_CENTS)} for a year.
+        </p>
         <p className="pricing-foot">
           Player Pool memberships do not auto-renew. You pay once for the season or period you
           choose and are never charged again unless you choose to.
