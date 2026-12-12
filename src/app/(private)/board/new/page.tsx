@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { BoardForm } from "@/components/board-form";
 import { BoardStatus } from "@/components/board-status";
 import { canPostBoard } from "@/lib/board";
+import { NEARBY_MILES } from "@/lib/county-distance";
 import { getRequestViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = {
@@ -34,7 +35,8 @@ async function NewPost() {
       <h1>Post a need</h1>
       <p className="lead">
         County and state only. Notes cannot include a town or city name, an email, a phone number, or a link.
-        Parents message you in the app.
+        Parents message you in the app. We email you when a new player within about {NEARBY_MILES} miles matches
+        this open Need on age group, position, and skill level. You can turn those emails off in your coach profile.
       </p>
       <BoardForm action="create" />
     </main>

@@ -9,6 +9,7 @@ import { CoachProfileForm } from "@/components/coach-profile-form";
 import { coaches } from "@/db/schema";
 import { getDb } from "@/db";
 import { selectedAges, toPublicCoach } from "@/lib/coach-profile";
+import { NEARBY_MILES } from "@/lib/county-distance";
 import { getRequestViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = {
@@ -79,8 +80,8 @@ async function Profile() {
           <h2>New player emails</h2>
           <p className="meta">
             {row.newPlayerAlerts
-              ? "On. We email you when a new player is added within about 25 miles of your home base. The email shows only age group, position, skill level, and county."
-              : "Off. You won't get an email when a new player is added near you."}
+              ? `On. We email you when a new player within about ${NEARBY_MILES} miles matches an open Need you posted. The email shows only age group, position, skill level, and county.`
+              : "Off. You won't get an email when a new player matches an open Need you posted."}
           </p>
           <form action={updateNewPlayerAlerts}>
             <input type="hidden" name="enabled" value={row.newPlayerAlerts ? "false" : "true"} />

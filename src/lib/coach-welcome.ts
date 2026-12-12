@@ -66,7 +66,7 @@ export function coachWelcomeCopy(input: {
       : "The pool keeps growing as new families join. Feedback is welcome, and you can send it here:",
     input.contactLink,
     "",
-    `You will also get an email whenever a new player is added within ${NEARBY_MILES} miles of your home base. Change that any time in your coach profile:`,
+    `You will also get an email when a new player within about ${NEARBY_MILES} miles matches an open Need you posted. Change that any time in your coach profile:`,
     input.settingsLink,
     "Or stop those emails with one click:",
     input.unsubscribeUrl,

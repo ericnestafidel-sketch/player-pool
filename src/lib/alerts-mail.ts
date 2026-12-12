@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { welcomeGreeting } from "@/lib/coach-welcome";
 import { resendEmailBody } from "@/lib/email-layout";
 import { absoluteUrl, siteOrigin } from "@/lib/launch";
+import { NEARBY_MILES } from "@/lib/county-distance";
 import { supportEmail } from "@/lib/legal";
 
 /** Public transactional From address. Resend still needs RESEND_API_KEY. */
@@ -126,6 +127,8 @@ export function needPostedCopy(input: {
     input.link,
     "",
     `It closes on ${input.closesOnLabel}.`,
+    "",
+    `If new-player emails are on, we email you when a new player within about ${NEARBY_MILES} miles matches this Need on age group, position, and skill level.`,
     "",
     "The Player Pool team",
   ].join("\n");

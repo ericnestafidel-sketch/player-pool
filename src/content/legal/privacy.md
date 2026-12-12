@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated December 11, 2026**
+**Last updated December 12, 2026**
 
 **Effective November 20, 2026**
 
@@ -165,8 +165,8 @@ What we send:
 - **Coach application received.** When a Coach submits an application, we email that Coach to confirm we received it. The email says approval is done by hand, usually takes 24–48 hours, and that we will email them either way once it is reviewed. A failed email does not undo the saved application.
 - **Coach application declined.** If we cannot approve the application, we email the Coach to say we couldn't approve it right now and how to reach us at {{SUPPORT_EMAIL}} if they think it is a mistake or have updated proof.
 - **Coach needs more information.** If our staff saves an ask-for-info note, we email the Coach the request and a link to their application status page at /coach/pending. Saving the note still happens if the email cannot be sent.
-- **Coach approved.** When a Coach is approved, we email them once. That email's main link is posting their first open spot at /board/new, alongside searching players at /coach/search and, when coach referrals are on, their personal invite link.
-- **New player nearby.** An approved Coach gets an email when a new player is added within about 25 miles of their home base. They can turn that off from their coach profile or with the unsubscribe link in the email.
+- **Coach approved.** When a Coach is approved, we email them once. That email's main link is posting their first open spot at /board/new, alongside searching players at /coach/search and, when coach referrals are on, their personal invite link. It also says they will be emailed when a new player within about 25 miles matches an open Need they posted, and how to turn that off.
+- **New player matching a Need.** An approved Coach with new-player emails turned on gets one email when a new player, visible to coaches, is within about 25 miles of an open Need that Coach posted and matches that Need's age group, position, and skill level (when the Need lists a skill level). Distance is measured from the Need's county, or from the Coach's county if that Need's county cannot be matched to a Census county. A closed, hidden, removed, or expired Need does not count, and a Coach with no open Need is not emailed. If more than one open Need matches, we still send only one email. The email shows only the age group, positions, skill level, and Census county and state, a link to sign in, and a one-click unsubscribe link. It never includes a player's name, town, address, email, or phone. The Coach can turn these emails off from their coach profile or with that unsubscribe link.
 - **Need posted.** When a Coach posts a Need, we email them the Need's title, a link to that Need, and its close date. A failed email does not undo the post.
 - **Need closing soon.** A daily job emails the Coach a few days before an active Need's close date (about 3 days before, and not on the close date itself). We send that reminder once for each close date. Extending the close date can allow one later reminder for the new date. The email links to a one-tap extend page for that Need. Only the signed-in Coach who owns the Need can use it.
 - **Referral credit.** If a Coach gives a family a season credit by email, we send that Parent's email address one email about the credit (see Section 6B).
