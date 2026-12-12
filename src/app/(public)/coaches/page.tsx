@@ -4,6 +4,7 @@ import Link from "next/link";
 import { countOpenNeeds } from "@/lib/board";
 import { openNeedsCopy } from "@/lib/board-rules";
 import { HowApplyingWorks } from "@/components/how-applying-works";
+import { NEARBY_MILES } from "@/lib/county-distance";
 import { launchStates } from "@/lib/launch";
 import { publicMetadata } from "@/lib/seo";
 
@@ -40,7 +41,8 @@ export default async function CoachesPage() {
         Approved coaches post the age group, positions, USSSA level, county and state, weekend or
         tournament dates, and how many players they need. Anyone can read the open needs. Signing in is
         needed to see a need in full and apply. The board never shows a team, coach, town, or contact
-        details.
+        details. Approved coaches can get an email when a new player within about {NEARBY_MILES} miles
+        matches an open Need they posted. That email shows only age group, position, skill level, and county.
       </p>
       <p>
         <Link className="btn navy" href="/board">

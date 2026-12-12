@@ -91,7 +91,7 @@ export const coaches = pgTable(
     callRequested: boolean("call_requested").notNull().default(false),
     foundingCoach: boolean("founding_coach").notNull().default(false),
     foundingNumber: integer("founding_number"),
-    /** Email this coach when a new player is added within about 25 miles. On by default. */
+    /** Email this coach when a new player within about 25 miles matches an open Need. On by default. */
     newPlayerAlerts: boolean("new_player_alerts").notNull().default(true),
     /** Random token for the one-click unsubscribe link in those emails. Never shown to anyone else. */
     alertToken: uuid("alert_token").notNull().defaultRandom(),

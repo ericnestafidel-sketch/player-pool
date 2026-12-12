@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import { COUNTY_CENTER_DATA } from "@/lib/county-centers-data";
 import {
@@ -9,7 +11,17 @@ import {
   NEARBY_MILES,
   normalizeCountyName,
 } from "@/lib/county-distance";
-import { isAlertToken, newPlayerAlertCopy, unsubscribePath } from "@/lib/new-player-alert";
+import {
+  isAlertToken,
+  newPlayerAlertCopy,
+  notifyCoachesOfNewPlayer,
+  openNeedMatchesPlayer,
+  playerCanTriggerNewPlayerAlert,
+  selectCoachesForNewPlayerAlert,
+  unsubscribePath,
+  type NewPlayerAlertCoach,
+  type NewPlayerAlertNeed,
+} from "@/lib/new-player-alert";
 
 function county(state: string, name: string) {
   const found = findCounty(state, name);
@@ -105,7 +117,9 @@ function copyFor(player: Parameters<typeof newPlayerAlertCopy>[0]["player"]) {
 
 test("the alert email says only age, positions, skill level, and county", () => {
   const { subject, text } = copyFor(PLAYER);
-  assert.equal(subject, "A new player joined Player Pool near you");
+  assert.equal(subject, "A new player matches an open Need you posted");
+  assert.match(text, /within about 25 miles of an open Need you posted, and they match that Need/);
+  assert.doesNotMatch(text, /home base/);
   assert.match(text, /Age group: 12U/);
   assert.match(text, /Position\(s\): Pitcher, Shortstop/);
   assert.match(text, /Skill level: AA/);
@@ -160,4 +174,172 @@ test("unsubscribe tokens must be UUIDs", () => {
   assert.ok(isAlertToken("22222222-2222-4222-8222-222222222222"));
   assert.ok(!isAlertToken("abc"));
   assert.ok(!isAlertToken("22222222-2222-4222-8222-222222222222; drop table"));
+});
+
+test("a player id that is not a UUID sends no email", async () => {
+  assert.deepEqual(await notifyCoachesOfNewPlayer("not-a-player"), { sent: 0 });
+});
+
+/** Noon in Indiana on this date, so "today" for open-Need dates is 2026-06-15. */
+const NOW = new Date("2026-06-15T16:00:00.000Z");
+
+const ALERT_PLAYER = {
+  parentId: "parent-1",
+  ageGroup: "12U",
+  positions: ["Pitcher", "Shortstop"],
+  skillLevels: ["AA"],
+  state: "IN",
+  county: "Marion",
+};
+
+function coach(overrides: Partial<NewPlayerAlertCoach> = {}): NewPlayerAlertCoach {
+  return {
+    coachId: "coach-1",
+    state: "IN",
+    county: "Marion",
+    email: "coach@example.com",
+    status: "approved",
+    newPlayerAlerts: true,
+    blocked: false,
+    ...overrides,
+  };
+}
+
+function need(overrides: Partial<NewPlayerAlertNeed> = {}): NewPlayerAlertNeed {
+  return {
+    coachId: "coach-1",
+    ageGroup: "12U",
+    positions: ["Pitcher"],
+    skillLevels: ["AA"],
+    state: "IN",
+    county: "Hamilton",
+    closedAt: null,
+    hiddenAt: null,
+    removedAt: null,
+    closesOn: "2026-06-20",
+    endsOn: "2026-06-21",
+    ...overrides,
+  };
+}
+
+function matched(coaches: NewPlayerAlertCoach[], needs: NewPlayerAlertNeed[], player = ALERT_PLAYER) {
+  return selectCoachesForNewPlayerAlert({ player, coaches, needs, now: NOW }).map((row) => row.coachId);
+}
+
+test("an open Need within 25 miles that matches age, position, and skill emails that coach", () => {
+  assert.deepEqual(matched([coach()], [need()]), ["coach-1"]);
+  assert.ok(openNeedMatchesPlayer(ALERT_PLAYER, need({ county: "Marion" }), coach(), NOW));
+  assert.ok(milesBetween(county("IN", "Marion"), county("IN", "Hamilton")) <= NEARBY_MILES);
+});
+
+test("a Need more than 25 miles away does not email the coach", () => {
+  assert.ok(milesBetween(county("IN", "Marion"), county("IN", "Allen")) > NEARBY_MILES);
+  assert.deepEqual(matched([coach()], [need({ county: "Allen", state: "IN" })]), []);
+  assert.deepEqual(matched([coach()], [need({ county: "Cook", state: "IL" })]), []);
+});
+
+test("a mismatched age group, position, or skill level does not email the coach", () => {
+  assert.deepEqual(matched([coach()], [need({ ageGroup: "10U" })]), []);
+  assert.deepEqual(matched([coach()], [need({ ageGroup: "13U+" })]), []);
+  assert.deepEqual(matched([coach()], [need({ positions: ["Catcher"] })]), []);
+  assert.deepEqual(matched([coach()], [need({ positions: [] })]), []);
+  assert.deepEqual(matched([coach()], [need({ skillLevels: ["Major"] })]), []);
+  assert.deepEqual(matched([coach()], [need({ positions: ["Shortstop"], skillLevels: ["AA", "A"] })]), ["coach-1"]);
+});
+
+test("a Need with no skill level does not filter on skill", () => {
+  assert.deepEqual(matched([coach()], [need({ skillLevels: [] })]), ["coach-1"]);
+  const unspecified = { ...ALERT_PLAYER, skillLevels: [] as string[] };
+  assert.deepEqual(matched([coach()], [need({ skillLevels: [] })], unspecified), ["coach-1"]);
+  assert.deepEqual(matched([coach()], [need({ skillLevels: ["AA"] })], unspecified), []);
+});
+
+test("a closed, hidden, removed, or expired Need does not email the coach", () => {
+  assert.deepEqual(matched([coach()], [need({ closedAt: NOW })]), []);
+  assert.deepEqual(matched([coach()], [need({ hiddenAt: NOW })]), []);
+  assert.deepEqual(matched([coach()], [need({ removedAt: NOW })]), []);
+  assert.deepEqual(matched([coach()], [need({ closesOn: "2026-06-14", endsOn: "2026-06-21" })]), []);
+  assert.deepEqual(matched([coach()], [need({ closesOn: "2026-06-20", endsOn: "2026-06-14" })]), []);
+  assert.deepEqual(matched([coach()], [need({ closesOn: "2026-06-15", endsOn: "2026-06-15" })]), ["coach-1"]);
+});
+
+test("a coach with no open Need is not emailed", () => {
+  assert.deepEqual(matched([coach()], []), []);
+  assert.deepEqual(matched([coach()], [need({ coachId: "someone-else" })]), []);
+});
+
+test("several matching Needs for one coach send one recipient", () => {
+  const needs = [
+    need({ county: "Hamilton" }),
+    need({ county: "Marion", positions: ["Shortstop"] }),
+    need({ county: "Hamilton", skillLevels: ["AA", "A"] }),
+  ];
+  assert.deepEqual(matched([coach(), coach()], needs), ["coach-1"]);
+  assert.deepEqual(
+    matched(
+      [coach(), coach({ coachId: "coach-2", email: "other@example.com" })],
+      [need(), need({ coachId: "coach-2", county: "Marion" })],
+    ),
+    ["coach-1", "coach-2"],
+  );
+});
+
+test("an unresolved Need county falls back to the coach county, and a resolved far county does not", () => {
+  assert.deepEqual(matched([coach({ county: "Hamilton" })], [need({ county: "Carmel" })]), ["coach-1"]);
+  assert.deepEqual(matched([coach({ county: "Allen" })], [need({ county: "Carmel" })]), []);
+  assert.deepEqual(matched([coach({ county: "Marion" })], [need({ county: "Allen" })]), []);
+  assert.deepEqual(matched([coach({ county: "Not A County" })], [need({ county: "Carmel" })]), []);
+  assert.deepEqual(
+    matched([coach()], [need()], { ...ALERT_PLAYER, county: "Indianapolis" }),
+    [],
+  );
+});
+
+test("a blocked coach, a coach who is the parent, and a coach who opted out are not emailed", () => {
+  const open = [need()];
+  assert.deepEqual(matched([coach({ blocked: true })], open), []);
+  assert.deepEqual(matched([coach({ coachId: ALERT_PLAYER.parentId })], [need({ coachId: ALERT_PLAYER.parentId })]), []);
+  assert.deepEqual(matched([coach({ newPlayerAlerts: false })], open), []);
+  assert.deepEqual(matched([coach({ status: "pending" })], open), []);
+  assert.deepEqual(matched([coach({ status: "suspended" })], open), []);
+  assert.deepEqual(matched([coach({ email: null })], open), []);
+  assert.deepEqual(matched([coach({ email: "" })], open), []);
+});
+
+test("only a visible listing can trigger the alert", () => {
+  const visible = { adminTest: false, status: "full", paused: false, deletedAt: null };
+  assert.equal(playerCanTriggerNewPlayerAlert(visible), true);
+  assert.equal(playerCanTriggerNewPlayerAlert({ ...visible, status: "pickup" }), true);
+  assert.equal(playerCanTriggerNewPlayerAlert({ ...visible, adminTest: true }), false);
+  assert.equal(playerCanTriggerNewPlayerAlert({ ...visible, status: "not" }), false);
+  assert.equal(playerCanTriggerNewPlayerAlert({ ...visible, paused: true }), false);
+  assert.equal(playerCanTriggerNewPlayerAlert({ ...visible, deletedAt: NOW }), false);
+});
+
+test("coach-facing copy and the legal pages describe Need matching, not home base", () => {
+  const root = process.cwd();
+  const read = (file: string) => readFileSync(path.join(root, file), "utf8");
+  const privacy = read("src/content/legal/privacy.md");
+  const terms = read("src/content/legal/terms.md");
+  const profile = read("src/app/(private)/coach/profile/page.tsx");
+  const coachesPage = read("src/app/(public)/coaches/page.tsx");
+  const postPage = read("src/app/(private)/board/new/page.tsx");
+  for (const doc of [privacy, terms]) {
+    assert.match(doc, new RegExp(`within about ${NEARBY_MILES} miles`));
+    assert.match(doc, /open Need/);
+    assert.doesNotMatch(doc, /home base/);
+  }
+  for (const doc of [profile, coachesPage, postPage]) {
+    assert.match(doc, /NEARBY_MILES/);
+    assert.match(doc, /open Need/);
+    assert.doesNotMatch(doc, /home base/);
+  }
+  assert.match(privacy, /New player matching a Need/);
+  assert.match(privacy, /one email/);
+  assert.match(privacy, /never includes a player's name, town, address, email, or phone/);
+  assert.match(terms, /More than one matching Need still sends only one email/);
+  assert.match(terms, /closed, hidden, removed, or past its close date or end date/);
+  assert.match(profile, /matches an open Need you posted/);
+  assert.doesNotMatch(privacy.replace(/Coach Eric LLC/g, ""), /\bEric\b|O'Hair/);
+  assert.doesNotMatch(terms.replace(/Coach Eric LLC/g, ""), /\bEric\b|O'Hair/);
 });

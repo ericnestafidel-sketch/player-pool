@@ -67,6 +67,7 @@ test("Need posted and expiry emails name the spot, the close date, and the one-c
   assert.match(posted.text, /live on the Coach Needs Board/);
   assert.match(posted.text, /12U · Pitcher/);
   assert.match(posted.text, /June 10, 2027/);
+  assert.match(posted.text, /within about 25 miles matches this Need on age group, position, and skill level/);
   assertTeamEmail(posted.text);
 
   const extend = "https://player-pool.net/board/11111111-1111-4111-8111-111111111111/extend/2027-06-24";

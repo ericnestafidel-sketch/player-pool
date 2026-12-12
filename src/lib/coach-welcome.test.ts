@@ -30,7 +30,7 @@ test("the welcome email covers the site, the Needs Board, launch phase, and near
   assert.match(text, /Coach Needs Board/);
   assert.match(text, /launch phase/);
   assert.match(text, /Feedback is welcome/);
-  assert.match(text, /within 25 miles of your home base/);
+  assert.match(text, /within about 25 miles matches an open Need you posted/);
   for (const link of Object.values(input).filter((value) => value.startsWith("https://"))) {
     assert.ok(text.includes(link), link);
   }
