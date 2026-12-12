@@ -10,8 +10,7 @@ export function ViewerList({ viewers, returnTo }: { viewers: ProfileViewer[]; re
   return (
     <>
       <p className="meta">
-        Team card only. Block hides your players from that coach. Report suspends them until our staff
-        reviews.
+        Team card only. Block hides your players from that coach. Report suspends them until we review.
       </p>
       <div className="contact-list">
         {viewers.map((view) => (

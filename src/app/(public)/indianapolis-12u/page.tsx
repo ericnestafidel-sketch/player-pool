@@ -1,14 +1,22 @@
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IndyNightHero } from "@/components/indy-night-hero";
 import {
   Indy12uNeeds,
   INDY_COACH_SIGNUP_HREF,
   INDY_PARENT_SIGNUP_HREF,
 } from "@/components/indy-12u-needs";
 import { PlayerSignupCallToAction } from "@/components/player-signup-gate";
-import { listIndianapolis12uNeeds } from "@/lib/board";
-import { INDY_FAQ, indyFaqJsonLd, jsonLdScript } from "@/lib/indy-12u";
+import { listPublicNeeds } from "@/lib/board";
+import {
+  countIndianapolis12uNeeds,
+  INDY_FAQ,
+  indyFaqJsonLd,
+  jsonLdScript,
+  PERFECT_GAME_FACT,
+  selectIndianapolis12uNeeds,
+} from "@/lib/indy-12u";
 import { publicMetadata } from "@/lib/seo";
 import { playerSignupStatus } from "@/lib/signup-access";
 
@@ -25,25 +33,16 @@ export const instant = false;
 
 export default async function Indianapolis12uPage() {
   await connection();
-  const [needs, signupStatus] = await Promise.all([listIndianapolis12uNeeds(), playerSignupStatus()]);
+  const [indianaOpen, signupStatus] = await Promise.all([listPublicNeeds("IN"), playerSignupStatus()]);
+  const needs = selectIndianapolis12uNeeds(indianaOpen);
+  const openCount = countIndianapolis12uNeeds(indianaOpen);
   return (
-    <main className="wrap seo-page">
+    <main>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(indyFaqJsonLd()) }} />
-      <h1>Indianapolis 12U Baseball: Find a Sub, Fill an Open Spot</h1>
-      <p className="lead">
-        Every 12U coach in the Indianapolis area knows the scramble: two kids are out, the doubleheader
-        starts at noon, and you&apos;re texting everyone you know to find one more player. And plenty of 12U
-        players want to play a few tournaments without signing up for a full travel season. Player Pool
-        connects the two. Coaches post open spots free. Parents list their player as an anonymous Player
-        # — no name, no town, no phone number shared.
-      </p>
-      <p className="cta-row">
-        <Link className="btn gold" href="/board?state=IN">
-          See open spots in Indiana
-        </Link>
-      </p>
-
-      <Indy12uNeeds needs={needs} signupStatus={signupStatus} />
+      <IndyNightHero openCount={openCount}>
+        <Indy12uNeeds needs={needs} signupStatus={signupStatus} />
+      </IndyNightHero>
+      <div className="wrap seo-page">
 
       <section>
         <h2>For coaches — need one more player?</h2>
@@ -135,8 +134,9 @@ export default async function Indianapolis12uPage() {
           </Link>
         </p>
         <p>Coaches: post your open spot free. Parents: list your player as a Player #.</p>
-        <p className="meta">Perfect Game has been sharing Player Pool with teams registered for their 2027 events.</p>
+        <p className="meta">{PERFECT_GAME_FACT}</p>
       </section>
+      </div>
     </main>
   );
 }

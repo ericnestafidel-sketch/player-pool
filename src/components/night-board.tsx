@@ -1,7 +1,18 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 
-const TRUST = ["Hand-approved coaches", "Anonymous Player #s", "Messages stay in-app"] as const;
+export const NIGHT_TRUST = ["Hand-approved coaches", "Anonymous Player #s", "Messages stay in-app"] as const;
+
+/** The same trust row the night-game board shows under its live count. */
+export function NightTrustRow() {
+  return (
+    <ul className="c-trust">
+      {NIGHT_TRUST.map((item) => (
+        <li key={item}>✓ {item}</li>
+      ))}
+    </ul>
+  );
+}
 
 /** Live count on the night-game board. One need stays singular; zero and every other count are plural. */
 export function openNeedsNowLabel(total: number): string {
@@ -45,11 +56,7 @@ export function NightBoard({
           {openNeedsNowLabel(openCount)}
         </p>
         {children}
-        <ul className="c-trust">
-          {TRUST.map((item) => (
-            <li key={item}>✓ {item}</li>
-          ))}
-        </ul>
+        <NightTrustRow />
       </div>
       {footer ? <div className="night-follow">{footer}</div> : null}
     </main>

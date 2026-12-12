@@ -1,6 +1,6 @@
 # Player Pool
 
-Private youth travel baseball pool. Parents list a player. Coaches our staff has approved can search. Players are shown as **Player #NNN**, with **state and county only**.
+Private youth travel baseball pool. Parents list a player. Hand-approved coaches can search. Players are shown as **Player #NNN**, with **state and county only**.
 
 Parents can create, edit, pause, and delete player profiles. Approved coaches can search, filter, save searches, and keep private notes. Relay email and payments come later.
 
@@ -98,4 +98,4 @@ One-time payments, no auto-renew. Season **$25** for the season you choose. Year
 
 Run `npm run stripe:setup` with `STRIPE_SECRET_KEY`, then set `STRIPE_WEBHOOK_SECRET`. Set `REQUIRE_PAID_LISTING=true` at launch. `CRON_SECRET` protects the daily expiry check.
 
-Approved coaches message parents from a player profile. Parents reply in `/parent/inbox`. Neither side sees the other's email or phone. If `RESEND_API_KEY` and `NOTIFY_FROM_EMAIL` are set, each new message also sends a notice with a link and no message body, and a new pending coach request emails `SUPPORT_EMAIL` (falling back to coachericllc@gmail.com) with only the coach's name, team or organization, state, and a link to `/admin`. A parent can block or report a coach from a thread or the viewed list. A report suspends that coach until staff reinstates them on `/admin`.
+Approved coaches message parents from a player profile. Parents reply in `/parent/inbox`. Neither side sees the other's email or phone. If `RESEND_API_KEY` and `NOTIFY_FROM_EMAIL` are set, each new message also sends a notice with a link and no message body, and a new pending coach request emails `SUPPORT_EMAIL` (falling back to coachericllc@gmail.com) with only the coach's name, team or organization, state, and a link to `/admin`. A parent can block or report a coach from a thread or the viewed list. A report suspends that coach until an admin reinstates them on `/admin`.
