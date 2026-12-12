@@ -1,7 +1,7 @@
 import { connection } from "next/server";
-import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { HomeHero } from "@/components/home-hero";
 import { countOpenNeeds } from "@/lib/board";
 import { openNeedsCopy } from "@/lib/board-rules";
 import { PlayerSignupCallToAction } from "@/components/player-signup-gate";
@@ -46,28 +46,7 @@ export default async function HomePage({
           ? "Player sign-ups are full for now, check back soon."
           : `Launch offer: the first ${LAUNCH_FREE_SEASON_SPOTS} players in ${launchStates().join("/")} get their first season, Spring 2027, free through May 31, 2027, no payment needed — ${spotsLeft} of ${LAUNCH_FREE_SEASON_SPOTS} spots left.`}
       </Link>
-      <section className="hero">
-        <Image
-          className="hero-logo"
-          src="/player-pool-logo.png"
-          alt="Player Pool travel baseball logo"
-          width={192}
-          height={192}
-          priority
-        />
-        <h1>Get your player seen by travel coaches</h1>
-        <p>
-          Parents list their player in a private pool that approved travel coaches search by age, position,
-          USSSA level, state, and county. Player Pool is launching in Indiana, Illinois, and Ohio
-          first. No names, no addresses, no phone numbers shown.
-        </p>
-        <PlayerSignupCallToAction href={withRedirect("/sign-up", "/parent/player/new")} status={signupStatus}>
-          List my player
-        </PlayerSignupCallToAction>{" "}
-        <Link className="btn ghost" href="/coaches">
-          I&apos;m a coach — request access
-        </Link>
-      </section>
+      <HomeHero openNeeds={openNeeds} states={launchStates()} signupStatus={signupStatus} />
       <section className="wrap" id="how">
         <h2>How it works</h2>
         <div className="cols">
@@ -82,7 +61,7 @@ export default async function HomePage({
           <div className="box">
             <h3>For coaches</h3>
             <p>
-              Search is free after our experienced baseball staff approves you. Filter for a pickup weekend or a tryout by
+              Search is free after we hand-approve you. Filter for a pickup weekend or a tryout by
               age, USSSA level, state, and county, then message the parent inside Player Pool.{" "}
               <Link href="/coaches">See how coaches request access</Link>.
             </p>
@@ -107,7 +86,7 @@ export default async function HomePage({
             <div className="num">3</div>
             <h3>Coaches search</h3>
             <p>
-              Only coaches our experienced baseball staff has approved can see profiles. They filter by age, position,
+              Only hand-approved coaches can see profiles. They filter by age, position,
               level, state, county, status, and available weekends — handy when you need a pickup
               player.
             </p>
@@ -178,7 +157,7 @@ export default async function HomePage({
         </p>
         <h3>Who can see a player?</h3>
         <p>
-          Signed-in coaches our experienced baseball staff has approved. A public page, a search engine,
+          Signed-in, hand-approved coaches. A public page, a search engine,
           and a coach who is still waiting on approval cannot open the profile.{" "}
           <Link href="/coaches/how-approval-works">How coach approval works</Link>.
         </p>

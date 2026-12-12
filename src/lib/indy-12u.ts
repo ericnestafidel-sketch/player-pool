@@ -27,6 +27,30 @@ export function isIndyMetroCounty(state: string, county: string | null): boolean
 }
 
 /**
+ * Factual line only. Do not add a Perfect Game logo — permission is still pending.
+ * The homepage and /indianapolis-12u both render this exact sentence.
+ */
+export const PERFECT_GAME_FACT =
+  "Perfect Game has been sharing Player Pool with teams registered for their 2027 events.";
+
+/** Every open 12U Need in the Indianapolis metro, including ones past the on-page card limit. */
+export function countIndianapolis12uNeeds(needs: readonly PublicNeed[]): number {
+  return needs.filter((need) => need.ageGroup === INDY_AGE_GROUP && isIndyMetroCounty(need.state, need.county)).length;
+}
+
+/**
+ * Live badge for the Indianapolis 12U hero. A positive count is the real total.
+ * Zero stays honest and reads as an opening, never as a fake number or an empty room.
+ */
+export function indyOpenCountLabel(total: number): string {
+  const count = Number.isFinite(total) && total > 0 ? Math.trunc(total) : 0;
+  if (count === 0) return "No open 12U needs yet — be the first one parents see";
+  return count === 1
+    ? "1 open 12U need in Indianapolis right now"
+    : count + " open 12U needs in Indianapolis right now";
+}
+
+/**
  * The open 12U Needs in the Indianapolis metro, soonest start first, at most INDY_NEEDS_LIMIT.
  * Takes the same PublicNeed rows the public board shows, so no team, coach, or contact detail is here.
  */

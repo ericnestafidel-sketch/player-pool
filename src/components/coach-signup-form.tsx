@@ -132,7 +132,7 @@ function CoachSignupFields({
             type="checkbox"
             defaultChecked={values?.callRequested ?? false}
           />
-          <span>Request a short call with our staff instead</span>
+          <span>Request a short call with us instead</span>
         </label>
         <FieldError message={state.fieldErrors.proof} />
       </fieldset>

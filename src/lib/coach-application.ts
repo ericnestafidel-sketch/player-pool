@@ -152,7 +152,7 @@ export function parseCoachApplication(formData: FormData): ParsedCoachApplicatio
     }
   }
   if (!provided.length && !values.callRequested) {
-    fieldErrors.proof = "Add one link, or request a short call with our staff.";
+    fieldErrors.proof = "Add one link, or request a short call with us.";
   }
 
   if (values.useNote.length > USE_NOTE_MAX) {

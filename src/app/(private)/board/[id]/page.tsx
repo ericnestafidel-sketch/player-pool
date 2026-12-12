@@ -100,7 +100,7 @@ async function Post({
           This spot already closes on {formatLongDate(post.closesOn)}.
         </p>
       ) : null}
-      {query.reported ? <p className="meta">Report sent. Our staff can hide or remove this post.</p> : null}
+      {query.reported ? <p className="meta">Report sent. We can hide or remove this post.</p> : null}
       {query.extend === "denied" ? (
         <p className="field-error">Only the coach who posted this spot can extend it.</p>
       ) : null}

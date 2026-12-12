@@ -3,12 +3,16 @@ import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Indy12uNeeds } from "@/components/indy-12u-needs";
 import type { PublicNeed } from "@/lib/board";
+import { IndyNightHero } from "@/components/indy-night-hero";
 import {
+  countIndianapolis12uNeeds,
   INDY_FAQ,
   INDY_METRO_COUNTIES,
   indyFaqJsonLd,
+  indyOpenCountLabel,
   isIndyMetroCounty,
   jsonLdScript,
+  PERFECT_GAME_FACT,
   selectIndianapolis12uNeeds,
 } from "@/lib/indy-12u";
 import robots from "@/app/robots";
@@ -67,6 +71,52 @@ test("only 12U Needs in the metro are picked, soonest start first, at most five"
     ["2027-03-01", "2027-03-15", "2027-03-20", "2027-04-01", "2027-05-01"],
   );
   assert.deepEqual(selectIndianapolis12uNeeds([]), []);
+});
+
+test("the Indianapolis count includes needs past the five-card limit, and zero stays an opening", () => {
+  const rows = [
+    need({ county: "Marion" }),
+    need({ county: "Hamilton" }),
+    need({ county: "Hendricks" }),
+    need({ county: "Johnson" }),
+    need({ county: "Boone" }),
+    need({ county: "Madison" }),
+    need({ ageGroup: "11U", county: "Marion" }),
+    need({ state: "IL", county: "Marion" }),
+  ];
+  assert.equal(countIndianapolis12uNeeds(rows), 6);
+  assert.equal(selectIndianapolis12uNeeds(rows).length, 5);
+  assert.equal(indyOpenCountLabel(0), "No open 12U needs yet — be the first one parents see");
+  assert.equal(indyOpenCountLabel(1), "1 open 12U need in Indianapolis right now");
+  assert.equal(indyOpenCountLabel(6), "6 open 12U needs in Indianapolis right now");
+  assert.equal(indyOpenCountLabel(Number.NaN), indyOpenCountLabel(0));
+  assert.equal(
+    PERFECT_GAME_FACT,
+    "Perfect Game has been sharing Player Pool with teams registered for their 2027 events.",
+  );
+});
+
+test("the night hero shows the real count, trust row, and no Perfect Game logo", () => {
+  const empty = renderToStaticMarkup(<IndyNightHero openCount={0} />);
+  for (const text of [
+    "Indianapolis 12U Baseball: Find a Sub, ",
+    "Fill an Open Spot",
+    "No open 12U needs yet — be the first one parents see",
+    "See open spots in Indiana",
+    'href="/board?state=IN"',
+    "Hand-approved coaches",
+    "Anonymous Player #s",
+    "Messages stay in-app",
+    "no name, no town, no phone number shared",
+    "night-board",
+  ]) {
+    assert.ok(empty.includes(text), text);
+  }
+  assert.equal(empty.includes("<img"), false);
+  assert.equal(empty.includes("0 open"), false);
+  const live = renderToStaticMarkup(<IndyNightHero openCount={2} />);
+  assert.ok(live.includes("2 open 12U needs in Indianapolis right now"));
+  assert.equal(live.includes("be the first one parents see"), false);
 });
 
 test("the empty state is the exact honest copy with both buttons and no Need cards", () => {

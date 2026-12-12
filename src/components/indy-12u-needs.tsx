@@ -20,7 +20,7 @@ export function Indy12uNeeds({
   signupStatus: PlayerSignupStatus;
 }) {
   return (
-    <section aria-labelledby="indy-open-spots">
+    <section className="indy-spots" aria-labelledby="indy-open-spots">
       <h2 id="indy-open-spots">Open 12U spots in the Indianapolis area</h2>
       {needs.length === 0 ? (
         <div className="section-card indy-empty">
