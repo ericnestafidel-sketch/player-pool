@@ -1,10 +1,10 @@
 import { UserButton } from "@clerk/nextjs";
 import { connection } from "next/server";
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AdminNav } from "@/components/admin-nav";
 import { PlayerSignupCallToAction } from "@/components/player-signup-gate";
+import { SiteHeaderFrame } from "@/components/site-header-frame";
 import { playerSignupStatus } from "@/lib/signup-access";
 import { withRedirect } from "@/lib/redirects";
 import { unfinishedSetupNav } from "@/lib/setup-nav";
@@ -13,29 +13,23 @@ import { TournamentLinks } from "@/components/tournament-links";
 
 export function SiteHeader() {
   return (
-    <header className="site-header">
-      <Link className="logo" href="/">
-        <Image className="logo-badge" src="/player-pool-logo.png" alt="" width={40} height={40} />
-        Player Pool
-      </Link>
-      <nav>
-        <Link href="/#how">How it works</Link>
-        <Link href="/#safety">Safety</Link>
-        <Link href="/pricing">Pricing</Link>
-        <TournamentLinks />
-        <Link href="/coaches">Coaches: request access</Link>
-        <Suspense
-          fallback={
-            <>
-              <BoardNavLink />
-              <Link href="/sign-in">Sign in</Link>
-            </>
-          }
-        >
-          <HeaderSession />
-        </Suspense>
-      </nav>
-    </header>
+    <SiteHeaderFrame>
+      <Link href="/#how">How it works</Link>
+      <Link href="/#safety">Safety</Link>
+      <Link href="/pricing">Pricing</Link>
+      <TournamentLinks />
+      <Link href="/coaches">Coaches: request access</Link>
+      <Suspense
+        fallback={
+          <>
+            <BoardNavLink />
+            <Link href="/sign-in">Sign in</Link>
+          </>
+        }
+      >
+        <HeaderSession />
+      </Suspense>
+    </SiteHeaderFrame>
   );
 }
 

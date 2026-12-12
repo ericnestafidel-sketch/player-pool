@@ -8,7 +8,7 @@ export function SiteFooter() {
   return (
     <footer>
       <p>Built by a youth travel coach · {BUSINESS_LEGAL_NAME}</p>
-      <p>
+      <p className="footer-links">
         <Link href="/coaches">Coaches</Link>
         <Link href="/pricing">Pricing</Link>
         <Link href="/indianapolis-12u">Indianapolis 12U</Link>
@@ -19,7 +19,7 @@ export function SiteFooter() {
         <Link href="/terms#refunds">Refunds</Link>
         <Link href="/conduct">Coach Code of Conduct</Link>
       </p>
-      <p>
+      <p className="footer-links">
         <a href={`mailto:${email}`}>{email}</a>
         {" · "}
         <Link href="/contact">Contact</Link>
