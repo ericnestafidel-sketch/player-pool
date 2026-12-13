@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated December 12, 2026**
+**Last updated December 13, 2026**
 
 **Effective November 20, 2026**
 
@@ -15,6 +15,7 @@ This policy explains what Player Pool collects, why, who can see it, how long we
 - **Only adults use Player Pool.** Parents and legal guardians ("Parents") list their player. Travel coaches ("Coaches") who we approve by hand search for players. Children never create accounts or use the site.
 - **We don't show names, contact info, or addresses publicly.** A player appears as "Player #NNN." We never show a player's name, town, street address, school, email, or phone. Location is county and state only. A highlight video can show your child's face and is visible to approved Coaches, and may make the player identifiable.
 - **Profiles are private.** Only signed-in, hand-approved Coaches can see player profiles. Profiles are not public and are blocked from search engines.
+- **The Coach Needs Board is public and search engines may index it.** That page shows the count of open Needs and each open Need's age group, positions, county, and state. It does not show a team name, a coach's name, a town, or contact details. Player profiles stay off that page.
 - **Messages stay inside Player Pool.** Coaches and Parents message each other in the app. Neither side ever sees the other's email address or phone number.
 - **We don't sell or share your data for advertising.** We have no ads and no ad trackers.
 - **You're in control.** Parents can edit, pause, or delete a profile in one click and see which Coaches viewed it.
@@ -123,7 +124,7 @@ We don't use player information for anything else, and we don't use it to train 
 | Coach's team name, organization, age group coached, years of experience | Parents (for example in the "who viewed" list and in messages), and Player Pool. |
 | Coach's email, phone, references, and safety answers | Only Player Pool. Never Parents. |
 | Messages | The Parent and Coach in that conversation. Player Pool may review messages connected to a report, a safety concern, or a legal requirement. |
-| Coach Need (age group, positions, level, county and state, dates, players needed, season, optional note) | Anyone who visits the Coach Needs Board, signed in or not. These fields contain no names, no town, no team or coach identity, and no contact details. The full Need page, the optional event name, and applying are for signed-in approved Coaches and signed-in Parents who have verified their email. Search engines are told not to index the board. |
+| Coach Need on the public board (the count of open Needs, plus age group, positions, level, county and state, dates, players needed, season, and optional note) | Anyone, signed in or not, and search engines. The board is in our sitemap. These fields contain no names, no town, no team or coach identity, and no contact details. The full Need page, the optional event name, and applying are for signed-in approved Coaches and signed-in Parents who have verified their email. |
 | Coach's private notes and saved searches | Only that Coach (and Player Pool when needed for safety or legal reasons). |
 | Profile view log | The Parent (as a list of which Coach teams viewed the profile) and Player Pool. |
 
@@ -133,7 +134,9 @@ We don't use player information for anything else, and we don't use it to train 
 
 An approved Coach can post a Need. We store the team name, age group, positions, skill level, county, state, optional tournament or tryout name, start and end dates, how many players are needed, the close date, and an optional note. The note and event name are checked so they cannot contain an email address, a phone number, a link, a town or city name, or a school name. We do not ask for a school, a town, or a player's name on a Need. Needs are for players aged 8U through 17U.
 
-Who can see it: the board itself is public, so anyone can see the open Needs' age group, positions, level, county and state, dates, players needed, season, and note. Opening a Need in full and applying are limited to signed-in approved Coaches and signed-in Parents who have verified their email. The board is not in our sitemap and is marked so search engines should not index it. The team name and coach name stay off the board. After a Parent applies, that Parent sees the team name inside the in-app thread, and the Coach can open the Player # profile. Replies stay in the app. Email addresses and phone numbers are not shared.
+Who can see it: the board is public and included in our sitemap, so search engines may index it. The indexed page shows the count of open Needs and each open Need's age group, positions, county, and state. The same public page also shows skill level, dates, how many players are needed, the season, and the optional note. It never shows a team name, a coach's name, a town, or contact details. Opening a Need in full and applying are limited to signed-in approved Coaches and signed-in Parents who have verified their email. After a Parent applies, that Parent sees the team name inside the in-app thread, and the Coach can open the Player # profile. Replies stay in the app. Email addresses and phone numbers are not shared.
+
+Player Pool staff may post a Need on an approved Coach's behalf. We store that Need on the Coach's account. Staff may reassign a Need, including one posted by staff on another Coach's account, to the approved Coach it belongs to. Existing relay message threads for Parents who applied to that Need move with it, so later messages in those threads go to the Coach it now belongs to. A reassignment does not put a team name, a coach's name, a town, or contact details on the public board.
 
 We delete a Need **90 days** after it leaves the board. It leaves the board when the Coach closes it, or when the close date or the end date passes, whichever comes first. A report about a Need is kept with our other safety records (see Section 9).
 

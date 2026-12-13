@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Last updated December 12, 2026**
+**Last updated December 13, 2026**
 
 **Effective November 20, 2026**
 
@@ -79,7 +79,7 @@ What you choose to share outside Player Pool (for example, if you decide to give
 
 ## 6A. Coach Needs Board
 
-Only a Coach we have approved may post a Need. A Need describes players wanted for a weekend, tryout, or tournament: age group, positions, USSSA level, county and state, start and end dates, how many players are needed, and a close date. A tournament or tryout name is optional.
+An approved Coach may post a Need, and Player Pool staff may post a Need on an approved Coach's behalf. A Need describes players wanted for a weekend, tryout, or tournament: age group, positions, USSSA level, county and state, start and end dates, how many players are needed, and a close date. A tournament or tryout name is optional. A Need posted by staff is stored on that approved Coach's account.
 
 Location on a Need is county and state only. A Need may not contain a player's name, a coach's or parent's name, a school, a town or city, an email address, a phone number, a link, or a promise of payment or a scholarship. Needs are for players aged 8U through 17U. Whether a player is eligible for a particular team or league is the Parent's responsibility; Player Pool does not verify it.
 
@@ -89,7 +89,9 @@ The Coach who posted a Need can extend its close date by 14 days, or repost a cl
 
 An approved Coach with new-player emails turned on gets one email when a newly added player is visible to coaches, is within about 25 miles of an open Need that Coach posted, and matches that Need's age group, position, and skill level when the Need lists one. We measure that distance from the Need's county, or from the Coach's county if the Need's county cannot be matched. A Need that is closed, hidden, removed, or past its close date or end date does not count. A Coach with no open Need is not emailed. More than one matching Need still sends only one email for that player. The email lists only the age group, positions, skill level, and Census county and state, with a link to sign in and a one-click unsubscribe link. It does not include a player's name, town, address, email, or phone. The Coach can turn these emails off from their coach profile or with the unsubscribe link.
 
-The Coach Needs Board is public. Anyone, signed in or not, can see the open Needs: age group, positions, USSSA level, county and state, start and end dates, how many players are needed, the season, and the optional note. The full Need page and applying are only for signed-in Parents who have verified their email and signed-in approved Coaches. The board never shows the team name, a coach's name, or contact details, and search engines are told not to index it. A Parent sees the team name only after applying, and only inside the in-app thread.
+The Coach Needs Board is public, and search engines may index it. Anyone, signed in or not, can see the count of open Needs and each open Need's age group, positions, county, and state. The same public page also shows USSSA level, start and end dates, how many players are needed, the season, and the optional note. It does not show a team name, a coach's name, a town, or contact details. The full Need page and applying are only for signed-in Parents who have verified their email and signed-in approved Coaches. A Parent sees the team name only after applying, and only inside the in-app thread.
+
+Player Pool staff may reassign a Need, including one we posted on a Coach's behalf, to the approved Coach it belongs to. Existing relay message threads for Parents who applied move with the Need, so later messages in those threads go to that Coach. We do not move a Need to a Coach who is not approved. Reassignment does not add a team name, a coach's name, a town, or contact details to the public board.
 
 ---
 
