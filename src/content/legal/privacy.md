@@ -77,7 +77,7 @@ Profile fields and messages are automatically checked so they can't contain an e
 - **Basic technical data:** IP address, browser type, and pages requested. Our hosting and sign-in providers record this for security, fraud prevention, and fixing errors.
 - **Cookies:** besides the cookies needed to keep you signed in and secure (set by Clerk), we set a few first-party cookies of our own:
   - **`pp_coach_invite`:** set when someone opens a Coach's invite link (`/join?ref=coach-...`). It holds the invite code and the time of the visit, lasts **30 days**, and is HTTP-only (page scripts can't read it). We use it only to record which Coach invited someone who then requests Coach access within 30 days. The first invite link wins.
-  - **`pp_ref`:** set when you arrive from one of our links with a source tag (`?ref=` such as `pg`, `seo-indy12u`, or `seo-guest`). It holds only that short tag, lasts 30 days, is HTTP-only, and is saved on your Parent account when you sign up.
+  - **`pp_ref`:** set when you arrive from one of our links with a source tag (`?ref=` such as `pg`, `seo-indy12u`, `seo-chicago12u`, `seo-cincinnati12u`, or `seo-guest`). It holds only that short tag, lasts 30 days, is HTTP-only, and is saved on your Parent account when you sign up.
   - **`pp_heard`:** holds your optional "How did you hear about us?" answer until your Parent account is created, for up to 30 days.
 
   None of these are used for advertising or to track you across other websites. We don't use advertising cookies or social media pixels. Highlight videos are plain links, not embedded players, so YouTube and Hudl don't load anything on our pages.

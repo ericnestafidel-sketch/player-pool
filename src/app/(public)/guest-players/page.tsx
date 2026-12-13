@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PlayerSignupCallToAction } from "@/components/player-signup-gate";
+import { BreadcrumbJsonLd } from "@/components/site-jsonld";
 import { publicMetadata } from "@/lib/seo";
 import { playerSignupStatus } from "@/lib/signup-access";
 
@@ -21,6 +22,7 @@ export default async function GuestPlayersPage() {
   const signupStatus = await playerSignupStatus();
   return (
     <main className="wrap seo-page">
+      <BreadcrumbJsonLd path="/guest-players" />
       <h1>How Guest Players and Subs Work in Travel Baseball</h1>
       <p className="lead">
         A guest player — a sub, a pickup player — is a kid who plays a tournament or a weekend with a team
@@ -59,6 +61,8 @@ export default async function GuestPlayersPage() {
       </div>
       <p>
         Looking in the Indianapolis area? <Link href="/indianapolis-12u">Indianapolis 12U: find a sub or fill an open spot</Link>.
+        In Illinois, start with <Link href="/chicago-12u">Chicago 12U</Link>. In Ohio, start with{" "}
+        <Link href="/cincinnati-12u">Cincinnati 12U</Link>.
       </p>
     </main>
   );

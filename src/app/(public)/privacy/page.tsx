@@ -3,6 +3,7 @@ import path from "node:path";
 import type { Metadata } from "next";
 import { LegalDocument } from "@/components/legal-document";
 import { LEGAL_VERSION } from "@/lib/legal";
+import { BreadcrumbJsonLd } from "@/components/site-jsonld";
 import { publicMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = publicMetadata({
@@ -16,6 +17,7 @@ export default function PrivacyPage() {
   const source = readFileSync(path.join(process.cwd(), "src/content/legal/privacy.md"), "utf8");
   return (
     <>
+      <BreadcrumbJsonLd path="/privacy" />
       <LegalDocument source={source} versionLabel={`Privacy version ${LEGAL_VERSION}`} />
     </>
   );

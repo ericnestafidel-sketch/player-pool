@@ -13,6 +13,7 @@ import { launchStateNames } from "@/lib/launch";
 import { withRedirect } from "@/lib/redirects";
 import { playerSignupStatus } from "@/lib/signup-access";
 import { freeSeasonSpotsRemaining } from "@/lib/stripe-billing";
+import { BreadcrumbJsonLd } from "@/components/site-jsonld";
 import { publicMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = publicMetadata({
@@ -30,6 +31,7 @@ export default async function PricingPage() {
   const [spotsLeft, signupStatus] = await Promise.all([freeSeasonSpotsRemaining(), playerSignupStatus()]);
   return (
     <main>
+      <BreadcrumbJsonLd path="/pricing" />
       <section className="pricing-hero">
         <h1>Spring 2027 is free through May 31, 2027, for the first {LAUNCH_FREE_SEASON_SPOTS} players.</h1>
       </section>

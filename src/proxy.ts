@@ -36,6 +36,7 @@ const isPrivate = createRouteMatcher([
   "/api(.*)",
   "/board(.*)",
   "/unsubscribe(.*)",
+  "/verify-email(.*)",
 ]);
 const isPublic = createRouteMatcher([
   "/",
@@ -47,11 +48,14 @@ const isPublic = createRouteMatcher([
   "/coaches(.*)",
   "/contact(.*)",
   "/indianapolis-12u(.*)",
+  "/chicago-12u(.*)",
+  "/cincinnati-12u(.*)",
   "/guest-players(.*)",
 ]);
 
 function stamp(response: NextResponse, request: NextRequest) {
-  if (isPublic(request) || !isPrivate(request)) return response;
+  // /board is indexable. Need detail, posting, and applying stay noindex.
+  if (isPublic(request) || isPublicBoardList(request) || !isPrivate(request)) return response;
   response.headers.set("X-Robots-Tag", "noindex, nofollow");
   response.headers.set("Cache-Control", "private, no-store");
   return response;

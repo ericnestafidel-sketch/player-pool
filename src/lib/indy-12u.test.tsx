@@ -19,7 +19,7 @@ import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { metadata as hubMetadata } from "@/app/(public)/indianapolis-12u/page";
 import { metadata as guestMetadata } from "@/app/(public)/guest-players/page";
-import { metadata as boardMetadata } from "@/app/(private)/board/page";
+import { boardPageMetadata } from "@/app/(private)/board/page";
 
 function need(overrides: Partial<PublicNeed> = {}): PublicNeed {
   return {
@@ -193,9 +193,18 @@ test("both new pages are indexable with their own canonical, exact titles, and a
   assert.ok(rule?.allow?.includes("/indianapolis-12u"));
   assert.ok(rule?.allow?.includes("/guest-players"));
   assert.equal((rule?.disallow as string[]).includes("/indianapolis-12u"), false);
-  assert.ok((rule?.disallow as string[]).includes("/board"));
+  assert.equal((rule?.disallow as string[]).includes("/board"), false);
+  assert.ok(rule?.allow?.includes("/board"));
 });
 
-test("/board stays noindex", () => {
-  assert.deepEqual(boardMetadata.robots, { index: false, follow: false });
+test("/board is indexable with one canonical and the open-needs count in the description", () => {
+  const meta = boardPageMetadata(4);
+  assert.deepEqual(meta.robots, { index: true, follow: true });
+  assert.deepEqual(meta.title, {
+    absolute: "Travel Baseball Roster Openings — Coach Needs Board IN IL OH | Player Pool",
+  });
+  assert.equal(meta.alternates?.canonical, "/board");
+  assert.match(String(meta.description), /4 open needs/);
+  assert.equal(boardPageMetadata(1).description?.includes("1 open need"), true);
+  assert.equal(boardPageMetadata(0).description?.includes("0 open needs"), true);
 });

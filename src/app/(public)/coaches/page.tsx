@@ -6,6 +6,7 @@ import { openNeedsCopy } from "@/lib/board-rules";
 import { HowApplyingWorks } from "@/components/how-applying-works";
 import { NEARBY_MILES } from "@/lib/county-distance";
 import { launchStates } from "@/lib/launch";
+import { BreadcrumbJsonLd } from "@/components/site-jsonld";
 import { publicMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = publicMetadata({
@@ -23,6 +24,7 @@ export default async function CoachesPage() {
   const openNeeds = await countOpenNeeds();
   return (
     <main className="wrap">
+      <BreadcrumbJsonLd path="/coaches" />
       <h1>Find players for a travel team</h1>
       <p className="lead">
         Player Pool is launching in Indiana, Illinois, and Ohio first. It is a private list for travel baseball tryouts and pickup weekends.

@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { IndyNightHero } from "@/components/indy-night-hero";
+import { BreadcrumbJsonLd } from "@/components/site-jsonld";
 import {
   Indy12uNeeds,
   INDY_COACH_SIGNUP_HREF,
@@ -38,6 +39,7 @@ export default async function Indianapolis12uPage() {
   const openCount = countIndianapolis12uNeeds(indianaOpen);
   return (
     <main>
+      <BreadcrumbJsonLd path="/indianapolis-12u" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(indyFaqJsonLd()) }} />
       <IndyNightHero openCount={openCount}>
         <Indy12uNeeds needs={needs} signupStatus={signupStatus} />

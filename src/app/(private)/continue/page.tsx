@@ -1,10 +1,13 @@
 import { connection } from "next/server";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
 import { safeRedirectPath } from "@/lib/redirects";
 import { parentPostAuthPath } from "@/lib/parent-nudge";
 import { homeFor, getRequestViewer, usesParentArea } from "@/lib/viewer";
+
+export const metadata: Metadata = { title: "Choose account type", robots: { index: false, follow: false } };
 
 export default function ContinuePage({
   searchParams,

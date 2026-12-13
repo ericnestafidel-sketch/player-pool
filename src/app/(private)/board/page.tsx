@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { BoardStateFilter } from "@/components/board-state-filter";
 import { BoardStatus } from "@/components/board-status";
 import { HowApplyingWorks } from "@/components/how-applying-works";
@@ -12,6 +12,7 @@ import {
   boardGate,
   canPostBoard,
   listBoardPosts,
+  countOpenNeeds,
   listPublicNeeds,
   markNeedAlertsRead,
   parseStateFilter,
@@ -21,12 +22,32 @@ import {
 } from "@/lib/board";
 import { INACTIVE_NEED_DAYS } from "@/lib/board-rules";
 import type { NeedSummaryData } from "@/components/need-summary";
+import { BreadcrumbJsonLd } from "@/components/site-jsonld";
+import { BOARD_TITLE, boardIndexDescription, publicMetadata } from "@/lib/seo";
 import { getRequestViewer } from "@/lib/viewer";
 
-export const metadata: Metadata = {
-  title: "Coach needs",
-  robots: { index: false, follow: false },
-};
+export function boardPageMetadata(openCount: number): Metadata {
+  return publicMetadata({
+    title: "Coach Needs Board",
+    absoluteTitle: BOARD_TITLE,
+    description: boardIndexDescription(openCount),
+    path: "/board",
+  });
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  return boardPageMetadata(await countOpenNeeds());
+}
+
+function BoardFrame({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <BreadcrumbJsonLd path="/board" />
+      {children}
+    </>
+  );
+}
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -84,6 +105,7 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
   const inactivePosts = visible.filter((post) => post.needState !== "open");
   const audience = viewer.role === "parent" ? "parent" : "other";
   return (
+    <BoardFrame>
     <NightBoard openCount={openPosts.length} canPost={canPostBoard(viewer)} footer={<HowApplyingWorks />}>
       <BoardStateFilter selected={filter} />
       {openPosts.length === 0 ? (
@@ -124,6 +146,7 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
         </section>
       ) : null}
     </NightBoard>
+    </BoardFrame>
   );
 }
 
@@ -132,9 +155,11 @@ async function PublicBoard({ searchParams }: { searchParams: SearchParams }) {
   const filter = parseStateFilter((await searchParams).state);
   const needs = await listPublicNeeds(filter);
   return (
+    <BoardFrame>
     <NightBoard openCount={needs.length} canPost={false}>
       <p className="board-hints">
-        New here? <Link href="/indianapolis-12u">How Player Pool works for Indianapolis 12U</Link>.{" "}
+        New here? <Link href="/indianapolis-12u">Indianapolis 12U</Link>,{" "}
+        <Link href="/chicago-12u">Chicago 12U</Link>, or <Link href="/cincinnati-12u">Cincinnati 12U</Link>.{" "}
         <Link href="/guest-players">How guest players and subs work</Link>.
       </p>
       <BoardStateFilter selected={filter} />
@@ -148,5 +173,6 @@ async function PublicBoard({ searchParams }: { searchParams: SearchParams }) {
         </div>
       )}
     </NightBoard>
+    </BoardFrame>
   );
 }

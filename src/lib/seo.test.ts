@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
-import { PUBLIC_PATHS, publicMetadata, siteJsonLd } from "@/lib/seo";
+import { breadcrumbsFor, breadcrumbJsonLd, faqPageJsonLd, jsonLdScript, PUBLIC_PATHS, publicMetadata, siteJsonLd } from "@/lib/seo";
 
 test("public SEO routes stay off private player and account paths", () => {
   const previous = process.env.APP_URL;
@@ -12,27 +12,39 @@ test("public SEO routes stay off private player and account paths", () => {
   assert.deepEqual(rule?.allow, [...PUBLIC_PATHS]);
   const blocked = rule?.disallow;
   assert.ok(Array.isArray(blocked));
-  for (const path of ["/admin", "/parent", "/coach/", "/api", "/sign-in", "/players", "/board"]) {
-    assert.ok(blocked.includes(path));
+  for (const path of ["/admin", "/parent", "/coach/", "/api", "/sign-in", "/sign-up", "/verify-email", "/players", "/continue"]) {
+    assert.ok(blocked.includes(path), path);
   }
+  assert.equal(blocked.includes("/board"), false);
   assert.equal(blocked.includes("/coach"), false);
   assert.ok(rule?.allow?.includes("/coaches"));
+  assert.ok(rule?.allow?.includes("/board"));
+  assert.ok(rule?.allow?.includes("/chicago-12u"));
+  assert.ok(rule?.allow?.includes("/cincinnati-12u"));
   assert.equal(rules.sitemap, "https://player-pool.net/sitemap.xml");
 
-  const urls = sitemap().map((entry) => entry.url);
+  const entries = sitemap();
+  const urls = entries.map((entry) => entry.url);
   assert.deepEqual(urls, [
     "https://player-pool.net",
     "https://player-pool.net/pricing",
     "https://player-pool.net/coaches",
     "https://player-pool.net/coaches/how-approval-works",
+    "https://player-pool.net/board",
     "https://player-pool.net/indianapolis-12u",
+    "https://player-pool.net/chicago-12u",
+    "https://player-pool.net/cincinnati-12u",
     "https://player-pool.net/guest-players",
     "https://player-pool.net/privacy",
     "https://player-pool.net/terms",
     "https://player-pool.net/conduct",
     "https://player-pool.net/contact",
   ]);
-  assert.equal(urls.some((url) => url.includes("/players") || url.includes("/parent") || url.includes("/board")), false);
+  assert.equal(urls.some((url) => url.includes("/players") || url.includes("/parent")), false);
+  for (const entry of entries) assert.ok(entry.lastModified, entry.url);
+  const board = entries.find((entry) => entry.url.endsWith("/board"));
+  assert.equal(board?.changeFrequency, "daily");
+  assert.equal(board?.priority, 0.9);
   if (previous === undefined) delete process.env.APP_URL;
   else process.env.APP_URL = previous;
 });
@@ -61,4 +73,16 @@ test("organization JSON-LD has no address or phone", () => {
   for (const key of ["address", "streetAddress", "telephone", "phone", "email", "postalCode"]) {
     assert.equal(encoded.toLowerCase().includes(`"${key.toLowerCase()}"`), false);
   }
+});
+
+test("subpages have a breadcrumb and FAQ JSON-LD is only the visible Q&A", () => {
+  assert.equal(breadcrumbsFor("/board").at(-1)?.name, "Coach Needs Board");
+  assert.equal(breadcrumbsFor("/chicago-12u").length, 2);
+  const ld = breadcrumbJsonLd(breadcrumbsFor("/cincinnati-12u"), "https://player-pool.net");
+  assert.equal(ld["@type"], "BreadcrumbList");
+  assert.equal(ld.itemListElement[1]?.item, "https://player-pool.net/cincinnati-12u");
+  const faq = faqPageJsonLd([{ question: "Q?", answer: "A <b>ok</b>" }]);
+  assert.equal(faq["@type"], "FAQPage");
+  assert.equal(faq.mainEntity[0]?.acceptedAnswer.text, "A <b>ok</b>");
+  assert.ok(!jsonLdScript(faq).includes("<"));
 });

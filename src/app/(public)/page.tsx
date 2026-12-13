@@ -2,10 +2,12 @@ import { connection } from "next/server";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { HomeHero } from "@/components/home-hero";
+import { FaqJsonLd } from "@/components/site-jsonld";
 import { countOpenNeeds } from "@/lib/board";
 import { openNeedsCopy } from "@/lib/board-rules";
+import { homeFaqItems } from "@/lib/home-faq";
 import { PlayerSignupCallToAction } from "@/components/player-signup-gate";
-import { launchStateNames, launchStates } from "@/lib/launch";
+import { launchStates } from "@/lib/launch";
 import { LAUNCH_FREE_SEASON_SPOTS } from "@/lib/pricing";
 import { withRedirect } from "@/lib/redirects";
 import { publicMetadata } from "@/lib/seo";
@@ -34,8 +36,10 @@ export default async function HomePage({
     countOpenNeeds(),
     playerSignupStatus(),
   ]);
+  const faq = homeFaqItems();
   return (
     <>
+      <FaqJsonLd items={faq} />
       {accountDeleted ? (
         <p className="status-badge badge-ok" role="status">
           Your account and player profiles have been deleted. Thank you for using Player Pool.
@@ -103,6 +107,8 @@ export default async function HomePage({
         </div>
         <p className="seo-links">
           <Link href="/indianapolis-12u">Indianapolis 12U? Start here.</Link>
+          <Link href="/chicago-12u">Chicago 12U</Link>
+          <Link href="/cincinnati-12u">Cincinnati 12U</Link>
           <Link href="/guest-players">How guest players and subs work</Link>
         </p>
       </section>
@@ -140,32 +146,22 @@ export default async function HomePage({
       </section>
       <section className="wrap faq" id="faq">
         <h2>FAQ</h2>
-        <h3>Is Player Pool safe for youth players?</h3>
-        <p>
-          Only a parent or guardian creates the account. Kids never sign up. Coaches are approved by
-          hand before they can open a profile, and messages stay in the app.
-        </p>
-        <h3>What ages does Player Pool cover?</h3>
-        <p>
-          Youth baseball players from 8U through 17U in {launchStateNames("or")}. Whether a player is
-          eligible for a given team or league is up to the parent and the coach.
-        </p>
-        <h3>What location do coaches see?</h3>
-        <p>
-          Players are listed in {launchStateNames("or")}, by county and state only. A town, street,
-          school, and home address are not collected on the player card.
-        </p>
-        <h3>Who can see a player?</h3>
-        <p>
-          Signed-in, hand-approved coaches. A public page, a search engine,
-          and a coach who is still waiting on approval cannot open the profile.{" "}
-          <Link href="/coaches/how-approval-works">How coach approval works</Link>.
-        </p>
-        <h3>What does it cost?</h3>
-        <p>
-          Coach search is free. The first {LAUNCH_FREE_SEASON_SPOTS} players get their first season, Spring
-          2027, free through May 31, 2027, with no payment needed.
-        </p>
+        {faq.map((item) => (
+          <div key={item.question}>
+            <h3>{item.question}</h3>
+            <p>
+              {item.linkLabel && item.linkHref && item.answer.includes(item.linkLabel) ? (
+                <>
+                  {item.answer.slice(0, item.answer.indexOf(item.linkLabel))}
+                  <Link href={item.linkHref}>{item.linkLabel}</Link>
+                  {item.answer.slice(item.answer.indexOf(item.linkLabel) + item.linkLabel.length)}
+                </>
+              ) : (
+                item.answer
+              )}
+            </p>
+          </div>
+        ))}
       </section>
       <section className="wrap" id="price">
         <h2>First season free</h2>

@@ -1,9 +1,12 @@
 import { connection } from "next/server";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { UserProfile } from "@clerk/nextjs";
 import { clerkConfigured, getRequestViewer } from "@/lib/viewer";
+
+export const metadata: Metadata = { title: "Verify your email", robots: { index: false, follow: false } };
 
 export default function VerifyEmailPage() {
   return (

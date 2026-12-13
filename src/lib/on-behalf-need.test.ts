@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { adminApiAuthorized } from "@/lib/admin-api-auth";
-import { onBehalfLimitErrors, onBehalfRejection } from "@/lib/on-behalf-need";
+import { onBehalfLimitErrors, onBehalfRejection, reassignTargetError, relayThreadIds } from "@/lib/on-behalf-need";
 import { boardOnBehalfNoteError, notePrivacyError } from "@/lib/player-rules";
 import { GET as coachesGET } from "@/app/api/admin/coaches/route";
 import { GET as needsGET, POST as needsPOST } from "@/app/api/admin/needs/route";
+import { POST as reassignPOST } from "@/app/api/admin/needs/reassign/route";
 
 const TOKEN = "t".repeat(40);
 
@@ -46,6 +47,7 @@ test("admin API routes return 401 without the token or with a wrong token", asyn
       assert.equal((await coachesGET(req(headers))).status, 401);
       assert.equal((await needsGET(req(headers))).status, 401);
       assert.equal((await needsPOST(req(headers, "POST", { coachEmail: "c@example.com" }))).status, 401);
+      assert.equal((await reassignPOST(req(headers, "POST", { needId: NEED, coachEmail: "c@example.com" }))).status, 401);
     }
   });
   await withToken(undefined, async () => {
@@ -112,4 +114,64 @@ test("a coach who does not exist or is not approved is rejected", () => {
   assert.equal(onBehalfRejection(approved, { ...good, ageGroup: "17U" }), null);
   assert.equal(onBehalfRejection(approved, { ...good, notes: "Tournament in Fishers" })?.status, 400);
   assert.equal(onBehalfRejection(approved, { ...good, notes: "Call 317-555-1212" })?.status, 400);
+});
+
+const NEED = "6a1c5d0e-0f3a-4a8e-9a39-2f7d7a5f8b11";
+const missingCoach = { exists: false, approved: false, status: null, coachId: null, teamName: null };
+const approvedCoach = { exists: true, approved: true, status: "approved" as const, coachId: "coach-new", teamName: "New" };
+
+test("reassign returns 404 for a missing coach and 409 when the coach is not approved", () => {
+  assert.equal(reassignTargetError({ id: NEED }, missingCoach)?.status, 404);
+  for (const status of ["pending", "denied", "suspended"] as const) {
+    const rejected = reassignTargetError(
+      { id: NEED },
+      { exists: true, approved: false, status, coachId: "c1", teamName: "Team" },
+    );
+    assert.equal(rejected?.status, 409, status);
+    assert.match(rejected?.error ?? "", /not approved/);
+  }
+  assert.equal(reassignTargetError(null, approvedCoach)?.status, 404);
+  assert.equal(reassignTargetError({ id: NEED }, approvedCoach), null);
+  assert.equal(reassignTargetError({ id: NEED }, { error: "Give the coach's account email (coachEmail) or id (coachId)." })?.status, 400);
+});
+
+test("relay threads for parents who applied move to the new coach, including a need posted under another coach", () => {
+  const moved = relayThreadIds({
+    fromCoachId: "admin-coach",
+    toCoachId: "coach-new",
+    applicantParentIds: ["parent-1"],
+    players: [
+      { id: "player-1", parentId: "parent-1" },
+      { id: "player-2", parentId: "parent-2" },
+    ],
+    threads: [
+      { id: "thread-apply", coachId: "admin-coach", playerId: "player-1" },
+      { id: "thread-other-parent", coachId: "admin-coach", playerId: "player-2" },
+      { id: "thread-already-new", coachId: "coach-new", playerId: "player-1" },
+    ],
+  });
+  assert.deepEqual(moved, ["thread-apply"]);
+  assert.deepEqual(
+    relayThreadIds({
+      fromCoachId: "coach-new",
+      toCoachId: "coach-new",
+      applicantParentIds: ["parent-1"],
+      players: [{ id: "player-1", parentId: "parent-1" }],
+      threads: [{ id: "thread-apply", coachId: "coach-new", playerId: "player-1" }],
+    }),
+    [],
+  );
+});
+
+test("reassign route rejects a bad body before it touches a coach", async () => {
+  await withToken(TOKEN, async () => {
+    const auth = { authorization: "Bearer " + TOKEN };
+    assert.equal((await reassignPOST(req(auth, "POST", {}))).status, 400);
+    assert.equal((await reassignPOST(req(auth, "POST", { needId: "nope", coachEmail: "c@example.com" }))).status, 404);
+    assert.equal((await reassignPOST(req(auth, "POST", { needId: NEED }))).status, 400);
+    const missing = await reassignPOST(req(auth, "POST", { needId: NEED, coachEmail: "c@example.com" }));
+    assert.equal(missing.status, 400);
+    const body = (await missing.json()) as { error?: string };
+    assert.match(body.error ?? "", /Database is not configured/);
+  });
 });
