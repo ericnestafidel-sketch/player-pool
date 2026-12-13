@@ -7,7 +7,10 @@ export const PUBLIC_PATHS = [
   "/pricing",
   "/coaches",
   "/coaches/how-approval-works",
+  "/board",
   "/indianapolis-12u",
+  "/chicago-12u",
+  "/cincinnati-12u",
   "/guest-players",
   "/privacy",
   "/terms",
@@ -85,4 +88,106 @@ export function siteJsonLd(origin = siteOrigin()) {
       },
     ],
   };
+}
+
+/** Exact <title> for the indexable Coach Needs Board. */
+export const BOARD_TITLE = "Travel Baseball Roster Openings — Coach Needs Board IN IL OH | Player Pool";
+
+/** Meta description for /board. Always includes the live open-Needs count. */
+export function boardIndexDescription(openCount: number): string {
+  const count = Number.isFinite(openCount) && openCount > 0 ? Math.trunc(openCount) : 0;
+  const noun = count === 1 ? "open need" : "open needs";
+  return `${count} ${noun} from hand-approved travel coaches in Indiana, Illinois, and Ohio. Listings show age group, positions, county, and state only — no team, coach, town, or contact details.`;
+}
+
+export type FaqItem = { question: string; answer: string };
+
+/** FAQPage JSON-LD. Call this only for questions that are visible on the same page. */
+export function faqPageJsonLd(items: readonly FaqItem[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  };
+}
+
+export type Crumb = { name: string; path: string };
+
+/** BreadcrumbList for a subpage. Home has no breadcrumb. */
+export function breadcrumbJsonLd(items: readonly Crumb[], origin = siteOrigin()) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: item.path === "/" ? origin : `${origin}${item.path}`,
+    })),
+  };
+}
+
+const BREADCRUMBS: Record<Exclude<PublicPath, "/">, readonly Crumb[]> = {
+  "/pricing": [
+    { name: "Home", path: "/" },
+    { name: "Pricing", path: "/pricing" },
+  ],
+  "/coaches": [
+    { name: "Home", path: "/" },
+    { name: "Coaches", path: "/coaches" },
+  ],
+  "/coaches/how-approval-works": [
+    { name: "Home", path: "/" },
+    { name: "Coaches", path: "/coaches" },
+    { name: "How coach approval works", path: "/coaches/how-approval-works" },
+  ],
+  "/board": [
+    { name: "Home", path: "/" },
+    { name: "Coach Needs Board", path: "/board" },
+  ],
+  "/indianapolis-12u": [
+    { name: "Home", path: "/" },
+    { name: "Indianapolis 12U", path: "/indianapolis-12u" },
+  ],
+  "/chicago-12u": [
+    { name: "Home", path: "/" },
+    { name: "Chicago 12U", path: "/chicago-12u" },
+  ],
+  "/cincinnati-12u": [
+    { name: "Home", path: "/" },
+    { name: "Cincinnati 12U", path: "/cincinnati-12u" },
+  ],
+  "/guest-players": [
+    { name: "Home", path: "/" },
+    { name: "Guest players", path: "/guest-players" },
+  ],
+  "/privacy": [
+    { name: "Home", path: "/" },
+    { name: "Privacy", path: "/privacy" },
+  ],
+  "/terms": [
+    { name: "Home", path: "/" },
+    { name: "Terms", path: "/terms" },
+  ],
+  "/conduct": [
+    { name: "Home", path: "/" },
+    { name: "Coach Code of Conduct", path: "/conduct" },
+  ],
+  "/contact": [
+    { name: "Home", path: "/" },
+    { name: "Contact", path: "/contact" },
+  ],
+};
+
+export function breadcrumbsFor(path: Exclude<PublicPath, "/">): readonly Crumb[] {
+  return BREADCRUMBS[path];
+}
+
+/** JSON for a script tag: "<" is escaped so page text can never close the tag. */
+export function jsonLdScript(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
 }

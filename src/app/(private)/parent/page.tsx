@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -19,6 +20,8 @@ import { getRequestViewer } from "@/lib/viewer";
 import { pausePlayer } from "./player/actions";
 import { confirmParent } from "./actions";
 import { DeleteAccountForm } from "@/components/delete-account-form";
+
+export const metadata: Metadata = { title: "Your players", robots: { index: false, follow: false } };
 
 export default function ParentPage() {
   return (

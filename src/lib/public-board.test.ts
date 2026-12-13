@@ -169,7 +169,7 @@ test("signed out: /board is open, but a Need page, posting, and applying send yo
   for (const path of ["/board", "/board/", "/board?state=IN"]) {
     const response = await run(path);
     assert.equal(response?.headers.get("location"), null, path);
-    assert.equal(response?.headers.get("x-robots-tag"), "noindex, nofollow", path);
+    assert.equal(response?.headers.get("x-robots-tag"), null, path);
   }
   for (const path of ["/board/new", "/board/6a1c5d0e-0f3a-4a8e-9a39-2f7d7a5f8b11"]) {
     const response = await run(path);

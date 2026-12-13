@@ -7,6 +7,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: [...PUBLIC_PATHS],
+      // Disallow only noindex areas whose prefix does not also match an indexable page.
+      // /board is indexable. /coach/ does not cover /coaches.
       disallow: [
         "/admin",
         "/parent",
@@ -14,10 +16,10 @@ export default function robots(): MetadataRoute.Robots {
         "/api",
         "/sign-in",
         "/sign-up",
+        "/verify-email",
         "/players",
         "/continue",
         "/access-denied",
-        "/board",
       ],
     },
     sitemap: `${siteOrigin()}/sitemap.xml`,

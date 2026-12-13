@@ -1,5 +1,8 @@
 import type { PublicNeed } from "@/lib/board";
 import { normalizeCountyName } from "@/lib/counties";
+import { faqPageJsonLd, jsonLdScript } from "@/lib/seo";
+
+export { jsonLdScript };
 
 /** The nine-county Indianapolis metro used by the /indianapolis-12u page. Indiana only. */
 export const INDY_METRO_COUNTIES = [
@@ -96,18 +99,5 @@ export const INDY_FAQ: readonly { question: string; answer: string }[] = [
 ];
 
 export function indyFaqJsonLd() {
-  return {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: INDY_FAQ.map((item) => ({
-      "@type": "Question",
-      name: item.question,
-      acceptedAnswer: { "@type": "Answer", text: item.answer },
-    })),
-  };
-}
-
-/** JSON for a script tag: "<" is escaped so page text can never close the tag. */
-export function jsonLdScript(value: unknown): string {
-  return JSON.stringify(value).replace(/</g, "\\u003c");
+  return faqPageJsonLd(INDY_FAQ);
 }

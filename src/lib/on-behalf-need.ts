@@ -1,5 +1,5 @@
-import { desc, eq, sql } from "drizzle-orm";
-import { boardPosts, coaches, users } from "@/db/schema";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { boardPosts, coaches, contactRequests, needApplications, players, users } from "@/db/schema";
 import { getDb } from "@/db";
 import { saveBoardPost, toPublicNeed, type BoardInput } from "@/lib/board";
 import { boardNeedState, boardNeedTitle, type NeedState } from "@/lib/board-rules";
@@ -265,6 +265,129 @@ export async function auditNeedNotes(now = new Date()): Promise<NeedNoteAudit> {
     if (publicView.county === null) out.countyNotReal.push({ id: row.id, live });
   }
   return out;
+}
+
+export type RelayThread = { id: string; coachId: string; playerId: string };
+
+/**
+ * Contact threads that should follow a Need to a new coach: threads on the previous coach
+ * for a player whose parent already applied. A later apply uses the Need's coach id, so new
+ * relay messages go to that coach too.
+ */
+export function relayThreadIds(input: {
+  fromCoachId: string;
+  toCoachId: string;
+  applicantParentIds: readonly string[];
+  players: readonly { id: string; parentId: string }[];
+  threads: readonly RelayThread[];
+}): string[] {
+  if (!input.fromCoachId || input.fromCoachId === input.toCoachId) return [];
+  const parents = new Set(input.applicantParentIds);
+  const playerIds = new Set(
+    input.players.filter((player) => parents.has(player.parentId)).map((player) => player.id),
+  );
+  const ids: string[] = [];
+  for (const thread of input.threads) {
+    if (thread.coachId === input.fromCoachId && playerIds.has(thread.playerId)) ids.push(thread.id);
+  }
+  return ids;
+}
+
+/** 404 when the coach does not exist, 409 when the coach is not approved, 404 when the Need is missing. */
+export function reassignTargetError(
+  need: { id: string } | null,
+  coach: CoachLookup | { error: string },
+): { status: number; error: string } | null {
+  if ("error" in coach) return { status: 400, error: coach.error };
+  if (!coach.exists || !coach.coachId) {
+    return { status: 404, error: "No coach account matches that email or id." };
+  }
+  if (!coach.approved) {
+    return {
+      status: 409,
+      error: `That coach is not approved (status: ${coach.status}). Nothing was moved.`,
+    };
+  }
+  if (!need) return { status: 404, error: "No Need with that id." };
+  return null;
+}
+
+export type ReassignResult =
+  | { ok: true; id: string; coachId: string; relayed: number }
+  | { ok: false; status: number; error: string };
+
+/**
+ * Moves a Need onto an approved coach, including one an admin posted under a different coach.
+ * Existing relay threads for parents who applied move with it. New applies read the Need's coach.
+ */
+export async function reassignNeed(needId: string, ref: CoachRef): Promise<ReassignResult> {
+  if (!isPlayerId(needId)) return { ok: false, status: 404, error: "No Need with that id." };
+  const coach = await lookupCoach(ref);
+  const early = reassignTargetError({ id: needId }, coach);
+  if (early && ("error" in coach || !coach.exists || !coach.approved)) return { ok: false, ...early };
+  if ("error" in coach || !coach.coachId) {
+    return { ok: false, status: 400, error: "Could not move that Need." };
+  }
+  const db = getDb();
+  if (!db) return { ok: false, status: 400, error: "Database is not configured yet." };
+  const [need] = await db
+    .select({ id: boardPosts.id, coachId: boardPosts.coachId })
+    .from(boardPosts)
+    .where(eq(boardPosts.id, needId))
+    .limit(1);
+  const problem = reassignTargetError(need ?? null, coach);
+  if (problem) return { ok: false, ...problem };
+  const toCoachId = coach.coachId;
+  const fromCoachId = need?.coachId ?? "";
+  const teamName = coach.teamName?.trim() ?? "";
+  const applications =
+    fromCoachId === toCoachId
+      ? []
+      : await db
+          .select({ parentId: needApplications.parentId })
+          .from(needApplications)
+          .where(eq(needApplications.postId, needId));
+  const parentIds = [...new Set(applications.map((row) => row.parentId))];
+  let playerRows: { id: string; parentId: string }[] = [];
+  let threadRows: RelayThread[] = [];
+  if (parentIds.length > 0) {
+    playerRows = await db
+      .select({ id: players.id, parentId: players.parentId })
+      .from(players)
+      .where(inArray(players.parentId, parentIds));
+    const playerIds = playerRows.map((row) => row.id);
+    if (playerIds.length > 0) {
+      threadRows = await db
+        .select({
+          id: contactRequests.id,
+          coachId: contactRequests.coachId,
+          playerId: contactRequests.playerId,
+        })
+        .from(contactRequests)
+        .where(and(eq(contactRequests.coachId, fromCoachId), inArray(contactRequests.playerId, playerIds)));
+    }
+  }
+  const relayIds = relayThreadIds({
+    fromCoachId,
+    toCoachId,
+    applicantParentIds: parentIds,
+    players: playerRows,
+    threads: threadRows,
+  });
+  await db.transaction(async (tx) => {
+    await tx
+      .update(boardPosts)
+      .set({
+        coachId: toCoachId,
+        ...(teamName ? { teamName } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(boardPosts.id, needId));
+    if (relayIds.length > 0) {
+      await tx.update(contactRequests).set({ coachId: toCoachId }).where(inArray(contactRequests.id, relayIds));
+    }
+  });
+  return { ok: true, id: needId, coachId: toCoachId, relayed: relayIds.length };
 }
 
 export async function listNeedsForCoach(coachId: string, now = new Date()): Promise<AdminNeedView[]> {

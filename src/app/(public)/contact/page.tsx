@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { supportEmail } from "@/lib/legal";
+import { BreadcrumbJsonLd } from "@/components/site-jsonld";
 import { publicMetadata } from "@/lib/seo";
 import { sendContact } from "./actions";
 
@@ -33,6 +34,7 @@ async function Contact({
   const email = supportEmail();
   return (
     <main className="form-wrap">
+      <BreadcrumbJsonLd path="/contact" />
       <h1>Contact</h1>
       <p className="lead">
         Email us at <a href={`mailto:${email}`}>{email}</a>, or send a note with this form.

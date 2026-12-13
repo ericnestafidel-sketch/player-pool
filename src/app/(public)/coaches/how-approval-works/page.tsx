@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BreadcrumbJsonLd } from "@/components/site-jsonld";
 import { publicMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = publicMetadata({
@@ -12,6 +13,7 @@ export const metadata: Metadata = publicMetadata({
 export default function HowApprovalWorksPage() {
   return (
     <main className="wrap">
+      <BreadcrumbJsonLd path="/coaches/how-approval-works" />
       <p className="meta">
         <Link href="/coaches">Coaches</Link>
       </p>

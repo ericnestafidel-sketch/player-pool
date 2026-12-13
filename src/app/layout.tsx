@@ -6,6 +6,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SiteFooter } from "@/components/footer";
 import { IncompletePlayerNudge } from "@/components/incomplete-player-nudge";
 import { SiteHeader } from "@/components/site-header";
+import { SiteJsonLd } from "@/components/site-jsonld";
 import { siteOrigin } from "@/lib/launch";
 import { clerkConfigured } from "@/lib/viewer";
 import "./globals.css";
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${outfit.variable} ${sourceSans.variable}`}>
       <body>
+        <SiteJsonLd />
         {clerkConfigured() ? <ClerkProvider>{shell}</ClerkProvider> : shell}
         <Analytics />
       </body>
