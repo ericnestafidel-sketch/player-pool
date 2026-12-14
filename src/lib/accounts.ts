@@ -18,30 +18,19 @@ import { ALREADY_ON_PLAYER_POOL, COACH_INVITE_COOKIE, parseInviteCookie } from "
 import { afterCoachStatusChange, planLinkAttribution, writeReferralAudit } from "@/lib/referral";
 import { sendPendingCoachAlert } from "@/lib/notify";
 import { adminAccess, mergePublicMetadata, type Viewer } from "@/lib/viewer";
-import {
-  HEARD_ABOUT_COOKIE,
-  normalizeHeardAbout,
-  normalizeSignupSource,
-  SIGNUP_SOURCE_COOKIE,
-} from "@/lib/signup-source";
+import { normalizeSignupSource, SIGNUP_SOURCE_COOKIE } from "@/lib/signup-source";
 
 function text(value: FormDataEntryValue | null): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-/** Source and "how did you hear" answers saved in first-party cookies before sign-up. */
-async function readSignupAttributionCookies(): Promise<{
-  signupSource: string | null;
-  heardAbout: string | null;
-}> {
+/** Allowlisted ?ref= source saved in a first-party cookie before sign-up. */
+async function readSignupSourceCookie(): Promise<string | null> {
   try {
     const store = await cookies();
-    return {
-      signupSource: normalizeSignupSource(store.get(SIGNUP_SOURCE_COOKIE)?.value),
-      heardAbout: normalizeHeardAbout(store.get(HEARD_ABOUT_COOKIE)?.value),
-    };
+    return normalizeSignupSource(store.get(SIGNUP_SOURCE_COOKIE)?.value);
   } catch {
-    return { signupSource: null, heardAbout: null };
+    return null;
   }
 }
 
@@ -64,7 +53,7 @@ export async function claimParent(viewer: Viewer): Promise<{ ok: true } | { ok: 
   const displayName =
     [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ").trim() || "Parent";
   const phone = clerkUser.primaryPhoneNumber?.phoneNumber ?? null;
-  const attribution = await readSignupAttributionCookies();
+  const signupSource = await readSignupSourceCookie();
   const [byId] = await db
     .select({ role: users.role })
     .from(users)
@@ -115,8 +104,7 @@ export async function claimParent(viewer: Viewer): Promise<{ ok: true } | { ok: 
         await tx.insert(parents).values({
           userId: viewer.userId,
           displayName,
-          signupSource: attribution.signupSource,
-          heardAbout: attribution.heardAbout,
+          signupSource,
         });
       });
     } catch {
