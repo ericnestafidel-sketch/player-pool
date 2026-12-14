@@ -8,9 +8,6 @@ import { PlayerSignupUnavailable } from "@/components/player-signup-gate";
 import { playerSignupStatus } from "@/lib/signup-access";
 import { safeRedirectPath, withRedirect } from "@/lib/redirects";
 import { parentPostAuthPath } from "@/lib/parent-nudge";
-import { cookies } from "next/headers";
-import { HeardAboutCookieForm } from "@/components/heard-about-cookie-form";
-import { HEARD_ABOUT_COOKIE, normalizeHeardAbout } from "@/lib/signup-source";
 import { clerkConfigured, getRequestViewer, homeFor, usesParentArea } from "@/lib/viewer";
 
 export const metadata: Metadata = {
@@ -18,35 +15,51 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+type SignUpSearch = { redirect_url?: string | string[] };
+type SignUpParams = { "sign-up"?: string[] };
+
 function Agreement() {
   return (
-    <p className="lead">
+    <p className="signup-terms">
       By continuing you agree to the <Link href="/terms">Terms of Use</Link> and{" "}
-      <Link href="/privacy">Privacy Policy</Link>.
+      <Link href="/privacy">Privacy Policy</Link>. Parents and guardians, 18 or older.
+    </p>
+  );
+}
+
+function CoachAccountLink() {
+  return (
+    <p className="signup-coach">
+      <Link href="/coach/sign-up">Coach? Create a coach account</Link>
     </p>
   );
 }
 
 export default function ParentSignUpPage({
+  params,
   searchParams,
 }: {
-  searchParams: Promise<{ redirect_url?: string | string[] }>;
+  params: Promise<SignUpParams>;
+  searchParams: Promise<SignUpSearch>;
 }) {
   return (
-    <Suspense fallback={<main className="auth-wrap">Loading…</main>}>
-      <ParentSignUp searchParams={searchParams} />
+    <Suspense fallback={<main className="auth-wrap parent-signup">Loading…</main>}>
+      <ParentSignUp params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
 async function ParentSignUp({
+  params,
   searchParams,
 }: {
-  searchParams: Promise<{ redirect_url?: string | string[] }>;
+  params: Promise<SignUpParams>;
+  searchParams: Promise<SignUpSearch>;
 }) {
   await connection();
-  const params = await searchParams;
-  const destination = safeRedirectPath(params.redirect_url) ?? "/parent/player/new";
+  const [route, query] = await Promise.all([params, searchParams]);
+  const destination = safeRedirectPath(query.redirect_url) ?? "/parent/player/new";
+  const atStart = (route["sign-up"] ?? []).length === 0;
   const signupStatus = await playerSignupStatus();
   if (signupStatus !== "open") {
     const viewer = await getRequestViewer();
@@ -62,6 +75,7 @@ async function ParentSignUp({
         <p className="lead">
           Accounts need Clerk keys before anyone can sign up. Player profiles stay hidden until then.
         </p>
+        <CoachAccountLink />
       </main>
     );
   }
@@ -74,16 +88,9 @@ async function ParentSignUp({
     redirect(homeFor(viewer));
   }
   return (
-    <main className="auth-wrap">
+    <main className={atStart ? "auth-wrap parent-signup parent-signup-start" : "auth-wrap parent-signup"}>
       <h1>Parent sign up</h1>
-      <p className="lead">
-        This form is for parents and legal guardians, 18 or older. Children cannot create accounts.
-      </p>
       <Agreement />
-      <p className="meta">
-        Coaches do not use this form. <Link href="/coach/sign-up">Create a coach account</Link>.
-      </p>
-      <HeardAboutCookieForm saved={normalizeHeardAbout((await cookies()).get(HEARD_ABOUT_COOKIE)?.value)} />
       <SignUp
         routing="path"
         path="/sign-up"
@@ -91,6 +98,7 @@ async function ParentSignUp({
         fallbackRedirectUrl={destination}
         unsafeMetadata={{ signupIntent: "parent" }}
       />
+      <CoachAccountLink />
     </main>
   );
 }

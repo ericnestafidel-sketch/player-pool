@@ -12,7 +12,7 @@ test("privacy policy discloses optional Continue with Google", () => {
   assert.match(privacy, /`openid`, `email`, and `profile`/);
   assert.match(privacy, /does not ask for, and does not get, access to your Gmail, Google Drive, Google Calendar/);
   assert.match(privacy, /\| \*\*Google\*\* \| Optional sign-in \(only if you choose Continue with Google\)/);
-  assert.match(privacy, /\*\*Last updated December 13, 2026\*\*/);
+  assert.match(privacy, /\*\*Last updated December 14, 2026\*\*/);
 });
 
 test("terms disclose optional Continue with Google and keep eligibility rules", () => {
@@ -20,7 +20,7 @@ test("terms disclose optional Continue with Google and keep eligibility rules", 
   assert.match(terms, /Google's own terms/);
   assert.match(terms, /Parents must be 18 or older, and Coaches must be approved by us/);
   assert.match(terms, /\*\*Last updated December 13, 2026\*\*/);
-  assert.equal(LEGAL_VERSION, "2026-12-13");
+  assert.equal(LEGAL_VERSION, "2026-12-14");
 });
 
 test("Google sign-in wording never names a person or gives a street address", () => {

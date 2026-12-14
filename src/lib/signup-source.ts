@@ -4,7 +4,6 @@
  */
 
 export const SIGNUP_SOURCE_COOKIE = "pp_ref";
-export const HEARD_ABOUT_COOKIE = "pp_heard";
 /** 30 days. */
 export const SOURCE_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 

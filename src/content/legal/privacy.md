@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated December 13, 2026**
+**Last updated December 14, 2026**
 
 **Effective November 20, 2026**
 
@@ -79,7 +79,6 @@ Profile fields and messages are automatically checked so they can't contain an e
 - **Cookies:** besides the cookies needed to keep you signed in and secure (set by Clerk), we set a few first-party cookies of our own:
   - **`pp_coach_invite`:** set when someone opens a Coach's invite link (`/join?ref=coach-...`). It holds the invite code and the time of the visit, lasts **30 days**, and is HTTP-only (page scripts can't read it). We use it only to record which Coach invited someone who then requests Coach access within 30 days. The first invite link wins.
   - **`pp_ref`:** set when you arrive from one of our links with a source tag (`?ref=` such as `pg`, `seo-indy12u`, `seo-chicago12u`, `seo-cincinnati12u`, or `seo-guest`). It holds only that short tag, lasts 30 days, is HTTP-only, and is saved on your Parent account when you sign up.
-  - **`pp_heard`:** holds your optional "How did you hear about us?" answer until your Parent account is created, for up to 30 days.
 
   None of these are used for advertising or to track you across other websites. We don't use advertising cookies or social media pixels. Highlight videos are plain links, not embedded players, so YouTube and Hudl don't load anything on our pages.
 - **Page views (Vercel Web Analytics):** we use Vercel Web Analytics to count page views and see which sites send visitors to us, in aggregate. It doesn't set tracking cookies and doesn't track you across other websites. We use it only to understand how the site is used.
@@ -223,7 +222,7 @@ We keep information only as long as we need it for the purposes above. We never 
 | Referral credits, including a Parent's email address if a Coach gave the credit by email | While the Coach account that holds or earned the credit stays in our database | To deliver and redeem credits |
 | Need applications (Need, Parent account ID, time) | Deleted with the Need, **90 days** after it leaves the board | To decide when a referral credit is earned |
 | Referral event log (append-only) | Kept; entries can't be edited or deleted | Fraud prevention, audit, and disputes |
-| Invite, source, and "how did you hear" cookies | Up to **30 days**, or until your browser deletes them | Referral attribution and seeing which of our links bring sign-ups |
+| Invite and source cookies | Up to **30 days**, or until your browser deletes them | Referral attribution and seeing which of our links bring sign-ups |
 | Technical and security logs | Generally less than 30 days (kept by our hosting and sign-in providers) | Security and fixing errors |
 
 ---
