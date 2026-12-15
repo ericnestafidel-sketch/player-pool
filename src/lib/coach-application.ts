@@ -1,4 +1,5 @@
 import { COACH_SIGNUP_AGE_GROUPS, ORGANIZATIONS, REFERENCE_ROLES } from "@/lib/coach-options";
+import { isProofPlatform, isSlimReferenceRole } from "@/lib/coach-proof";
 import { isLaunchState, launchStateMessage } from "@/lib/launch";
 import { httpUrlError, locationError } from "@/lib/safety";
 import { isUsState } from "@/lib/states";
@@ -44,6 +45,9 @@ export type ParsedCoachApplication = {
   useNote: string;
   proofKind: string | null;
   verifyUrl: string | null;
+  proofPlatform: string | null;
+  proofTeamId: string | null;
+  verifyByEmail: boolean;
   callRequested: boolean;
   reference: CoachReferenceInput | null;
 };
@@ -202,15 +206,29 @@ export function parseCoachApplication(formData: FormData): ParsedCoachApplicatio
     useNote: values.useNote,
     proofKind: provided[0]?.[0] ?? (values.callRequested ? "call" : null),
     verifyUrl: provided[0]?.[1] || null,
+    proofPlatform: null,
+    proofTeamId: null,
+    verifyByEmail: false,
     callRequested: values.callRequested,
     reference,
   };
 }
 
+const CONTACT_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+const PHONE_RE = /(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]\d{4}/;
+
+function httpsUrlError(value: string): string | null {
+  const problem = httpUrlError(value);
+  if (problem) return "Use an https link.";
+  if (!value.trim().toLowerCase().startsWith("https://")) return "Use an https link.";
+  return null;
+}
+
 /**
- * The public coach application: name, team, county (with its state), and one proof link.
+ * The public coach application: name, team, county (with its state), and any one proof.
  * State stays because a county name is not unique across Indiana, Illinois, and Ohio.
  * The two safety checkboxes stay because a coach must attest before review.
+ * A reference is an adult. The name and email are for admins only.
  */
 export function parseSlimCoachApplication(formData: FormData): ParsedCoachApplication {
   const fullName = text(formData.get("fullName"));
@@ -218,6 +236,12 @@ export function parseSlimCoachApplication(formData: FormData): ParsedCoachApplic
   const state = text(formData.get("state"));
   const county = text(formData.get("county"));
   const proofUrl = text(formData.get("proofUrl"));
+  const platformRaw = text(formData.get("proofPlatform"));
+  const teamId = text(formData.get("proofTeamId")).slice(0, 120);
+  const refName = text(formData.get("refName")).slice(0, 80);
+  const refRole = text(formData.get("refRole"));
+  const refEmail = text(formData.get("refEmail")).toLowerCase().slice(0, 200);
+  const verifyByEmail = formData.get("verifyByEmail") === "on";
   const eligibility = formData.get("eligibility") === "on";
   const safetyRules = formData.get("safetyRules") === "on";
   const values: CoachApplicationValues = {
@@ -235,10 +259,10 @@ export function parseSlimCoachApplication(formData: FormData): ParsedCoachApplic
     rosterUrl: "",
     callRequested: false,
     useNote: "",
-    refName: "",
-    refRole: "",
+    refName,
+    refRole,
     refTeam: "",
-    refContact: "",
+    refContact: refEmail,
     eligibility,
     safetyRules,
   };
@@ -251,10 +275,37 @@ export function parseSlimCoachApplication(formData: FormData): ParsedCoachApplic
     const countyProblem = locationError(state, county);
     if (countyProblem) fieldErrors.county = countyProblem;
   }
-  const urlError = proofUrl ? httpUrlError(proofUrl) : "Add one proof link.";
-  if (urlError) fieldErrors.proof = urlError;
+
+  const linkError = proofUrl ? httpsUrlError(proofUrl) : null;
+  const linkOk = Boolean(proofUrl) && !linkError;
+  const platformStarted = Boolean(platformRaw || teamId);
+  let platformError: string | null = null;
+  if (platformStarted) {
+    if (!isProofPlatform(platformRaw)) platformError = "Choose USSSA, Perfect Game, or GameChanger.";
+    else if (teamId.length < 2) platformError = "Enter the team ID or team name.";
+    else if (CONTACT_RE.test(teamId) || PHONE_RE.test(teamId)) {
+      platformError = "Enter a team ID or team name, not an email or phone number.";
+    }
+  }
+  const platformOk = platformStarted && !platformError && isProofPlatform(platformRaw);
+  const refStarted = Boolean(refName || refRole || refEmail);
+  let refError: string | null = null;
+  if (refStarted) {
+    if (refName.length < 2) refError = "Enter the reference's name.";
+    else if (!isSlimReferenceRole(refRole)) refError = "Choose league director, tournament director, or club admin.";
+    else if (!EMAIL_RE.test(refEmail)) refError = "Enter the reference's email address.";
+  }
+  const refOk = refStarted && !refError;
+  if (!linkOk && !platformOk && !refOk && !verifyByEmail) {
+    if (linkError) fieldErrors.proof = linkError;
+    else if (platformError) fieldErrors.proofPlatform = platformError;
+    else if (refError) fieldErrors.refEmail = refError;
+    else fieldErrors.proof = "Choose any one: a link, a team ID, a reference, or email verification.";
+  }
   if (!eligibility) fieldErrors.eligibility = "Confirm you have no disqualifying criminal record or sanctions.";
   if (!safetyRules) fieldErrors.safetyRules = "Agree to the safety rules in the Coach Code of Conduct.";
+
+  const proofKind = linkOk ? "website" : platformOk ? "platform" : refOk ? "reference" : verifyByEmail ? "email" : null;
   return {
     values,
     fieldErrors,
@@ -262,9 +313,14 @@ export function parseSlimCoachApplication(formData: FormData): ParsedCoachApplic
     organization: "",
     yearsExperience: null,
     useNote: "",
-    proofKind: proofUrl && !urlError ? "website" : null,
-    verifyUrl: proofUrl && !urlError ? proofUrl : null,
+    proofKind,
+    verifyUrl: linkOk ? proofUrl : null,
+    proofPlatform: platformOk ? platformRaw : null,
+    proofTeamId: platformOk ? teamId : null,
+    verifyByEmail,
     callRequested: false,
-    reference: null,
+    reference: refOk
+      ? { name: refName, role: refRole, teamOrg: teamName, contact: refEmail }
+      : null,
   };
 }

@@ -88,7 +88,7 @@ async function CoachApply({
           {atStart ? <FunnelBeacon audience="coach" event="start" /> : null}
           <h1>Create a coach account</h1>
           <p className="lead">
-            Step 1 is this account. Step 2 is your name, team, county, and one proof link. You will
+            Step 1 is this account. Step 2 is your name, team, county, and any one proof. You will
             not see players until you are approved. <Link href="/coaches/how-approval-works">How approval works</Link>.
           </p>
           {fromInvite ? (
@@ -125,7 +125,7 @@ async function CoachApply({
       <FunnelBeacon audience="coach" event="dropoff" step="application" />
       <h1>Coach application</h1>
       <p className="lead">
-        Name, team, county, and one proof link. We email you either way, usually within 24–48 hours.
+        Name, team, county, and any one proof. We email you either way, usually within 24–48 hours.
       </p>
       {notice ? <p className="meta">{notice}</p> : null}
       <CoachApplyForm draft={saved?.coach} />

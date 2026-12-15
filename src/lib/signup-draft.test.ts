@@ -59,6 +59,18 @@ test("a coach draft keeps name, team, county, and one https proof link", () => {
   assert.equal(payload.county, "Marion");
   assert.equal(payload.proofUrl, "https://example.com/team");
   assert.equal(coachDraftPayload({ proofUrl: "http://example.com" }).proofUrl, "");
+  const withReference = coachDraftPayload({
+    refName: "Pat Director",
+    refEmail: "Pat@League.example",
+    proofPlatform: "usssa",
+    proofTeamId: "Indy Bandits",
+    verifyByEmail: "on",
+  });
+  assert.equal(withReference.refEmail, "pat@league.example");
+  assert.equal(withReference.proofPlatform, "usssa");
+  assert.equal(withReference.proofTeamId, "Indy Bandits");
+  assert.equal(withReference.verifyByEmail, true);
+  assert.equal(coachDraftPayload({ proofTeamId: "317-555-0100" }).proofTeamId, "");
 });
 
 test("rescue sends once, only with a logged opt-in, and stops after unsubscribe or completion", () => {

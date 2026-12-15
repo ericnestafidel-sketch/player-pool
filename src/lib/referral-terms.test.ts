@@ -26,7 +26,7 @@ const DAY = 24 * 60 * 60 * 1000;
 test("terms carry a Coach Referral Program section between fees and refunds", () => {
   assert.ok(start > 0 && end > start);
   assert.match(terms, /\*\*Last updated December 15, 2026\*\*/);
-  assert.equal(LEGAL_VERSION, "2026-12-15");
+  assert.equal(LEGAL_VERSION, "2026-12-15b");
   assert.match(terms, /See Section 8A/);
 });
 

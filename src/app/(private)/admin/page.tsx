@@ -14,6 +14,7 @@ import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
 import { listOpenBoardReports } from "@/lib/board";
 import { listOpenThreadReports } from "@/lib/threads";
 import { ensureAdminRecord } from "@/lib/accounts";
+import { coachProofLines } from "@/lib/coach-proof";
 import { coachReferences, coaches, contactRequests, parents, profileViews, reports, users } from "@/db/schema";
 import { DAILY_CONTACT_CAP } from "@/lib/message-text";
 import { countContactRequests } from "@/lib/threads";
@@ -169,6 +170,9 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
         county: coaches.county,
         verifyUrl: coaches.verifyUrl,
         proofKind: coaches.proofKind,
+        proofPlatform: coaches.proofPlatform,
+        proofTeamId: coaches.proofTeamId,
+        verifyByEmail: coaches.verifyByEmail,
         callRequested: coaches.callRequested,
         foundingCoach: coaches.foundingCoach,
         foundingNumber: coaches.foundingNumber,
@@ -414,17 +418,7 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
                 {coach.email} · {displayGiven(coach.phone)}
               </p>
               <p className="meta">Account id: {coach.userId}</p>
-              <p className="meta">
-                Proof:{" "}
-                {coach.verifyUrl ? (
-                  <a href={coach.verifyUrl} target="_blank" rel="noreferrer">
-                    {coach.proofKind ?? "link"} — open
-                  </a>
-                ) : (
-                  "No link"
-                )}
-                {coach.callRequested ? " · Call requested" : ""}
-              </p>
+              <ProofList coach={coach} references={refs} />
               {invited ? (
                 <>
                   <p className="meta">{invited.line}</p>
@@ -443,30 +437,9 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
               <p className="meta">
                 <b>Why:</b> {displayGiven(coach.useNote)}
               </p>
-              {refs.length === 0 ? (
-                <p className="meta">Reference: Not given</p>
-              ) : (
-                refs.map((ref) => (
-                  <p className="meta" key={`${ref.name}-${ref.contact}`}>
-                    Reference: {ref.name} · {displayGiven(ref.role)} · {displayGiven(ref.teamOrg)} ·{" "}
-                    {ref.contact} (on file)
-                  </p>
-                ))
-              )}
               {coach.status === "pending" ? (
                 <>
                   <ul className="checklist">
-                    <li>
-                      Proof link:{" "}
-                      {coach.verifyUrl ? (
-                        <a href={coach.verifyUrl} target="_blank" rel="noreferrer">
-                          Opens
-                        </a>
-                      ) : (
-                        "None"
-                      )}
-                    </li>
-                    <li>Reference given: {refs.length > 0 ? "Yes" : "No"}</li>
                     <li>
                       Checkboxes agreed:{" "}
                       {coach.conductAgreedAt && coach.eligibilityAttestedAt && coach.safetyRulesAgreedAt
@@ -682,5 +655,50 @@ function OnBehalfNeedForm({ params }: { params: AdminParams }) {
         <button className="btn navy" type="submit">Post Need for this coach</button>
       </form>
     </details>
+  );
+}
+
+function ProofList({
+  coach,
+  references,
+}: {
+  coach: {
+    verifyUrl: string | null;
+    proofPlatform: string | null;
+    proofTeamId: string | null;
+    verifyByEmail: boolean;
+    callRequested: boolean;
+  };
+  references: { name: string; role: string; contact: string }[];
+}) {
+  const lines = coachProofLines({
+    verifyUrl: coach.verifyUrl,
+    proofPlatform: coach.proofPlatform,
+    proofTeamId: coach.proofTeamId,
+    verifyByEmail: coach.verifyByEmail,
+    references,
+  });
+  return (
+    <div>
+      <p className="meta">
+        <b>Proof</b>
+        {coach.callRequested ? " · Call requested" : ""}
+      </p>
+      {lines.length === 0 ? <p className="meta">No proof on file.</p> : null}
+      <ul>
+        {lines.map((line) => (
+          <li key={`${line.label}:${line.value}`}>
+            {line.label}:{" "}
+            {line.href ? (
+              <a href={line.href} target="_blank" rel="noreferrer">
+                {line.value}
+              </a>
+            ) : (
+              line.value
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

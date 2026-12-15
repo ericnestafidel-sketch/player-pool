@@ -112,25 +112,61 @@ test("proof is still required unless a call is requested", () => {
   assert.equal(call.verifyUrl, null);
 });
 
-test("the short application is name, team, county, state, and one proof link", () => {
-  const parsed = parseSlimCoachApplication(
-    form({
-      fullName: "Jamie Coach",
-      teamName: "Indy 12U",
-      state: "IN",
-      county: "Marion",
-      proofUrl: "https://example.com/team",
-      eligibility: "on",
-      safetyRules: "on",
-    }),
+function slimBase(extra: Record<string, string> = {}): FormData {
+  return form({
+    fullName: "Jamie Coach",
+    teamName: "Indy 12U",
+    state: "IN",
+    county: "Marion",
+    eligibility: "on",
+    safetyRules: "on",
+    ...extra,
+  });
+}
+
+test("the short application accepts any one proof", () => {
+  const link = parseSlimCoachApplication(slimBase({ proofUrl: "https://example.com/team" }));
+  assert.deepEqual(link.fieldErrors, {});
+  assert.equal(link.proofKind, "website");
+  assert.equal(link.verifyUrl, "https://example.com/team");
+  assert.equal(link.reference, null);
+
+  const platform = parseSlimCoachApplication(slimBase({ proofPlatform: "perfect-game", proofTeamId: "Indy Bandits" }));
+  assert.deepEqual(platform.fieldErrors, {});
+  assert.equal(platform.proofKind, "platform");
+  assert.equal(platform.proofPlatform, "perfect-game");
+  assert.equal(platform.proofTeamId, "Indy Bandits");
+  assert.equal(platform.verifyUrl, null);
+
+  const reference = parseSlimCoachApplication(
+    slimBase({ refName: "Pat Director", refRole: "League director", refEmail: "Pat@League.example" }),
   );
-  assert.deepEqual(parsed.fieldErrors, {});
-  assert.equal(parsed.verifyUrl, "https://example.com/team");
-  assert.equal(parsed.values.agesCoached, "");
-  assert.equal(parsed.phone, null);
-  const missing = parseSlimCoachApplication(form({ fullName: "Jamie Coach", teamName: "Indy 12U", state: "IN", county: "Marion" }));
-  assert.match(missing.fieldErrors.proof ?? "", /proof link/);
-  assert.match(missing.fieldErrors.eligibility ?? "", /disqualifying/);
+  assert.deepEqual(reference.fieldErrors, {});
+  assert.equal(reference.proofKind, "reference");
+  assert.equal(reference.reference?.contact, "pat@league.example");
+  assert.equal(reference.reference?.role, "League director");
+
+  const email = parseSlimCoachApplication(slimBase({ verifyByEmail: "on" }));
+  assert.deepEqual(email.fieldErrors, {});
+  assert.equal(email.verifyByEmail, true);
+  assert.equal(email.proofKind, "email");
+  assert.equal(email.verifyUrl, null);
+
+  const withLinkAndEmail = parseSlimCoachApplication(
+    slimBase({ proofUrl: "not a link", verifyByEmail: "on" }),
+  );
+  assert.equal(withLinkAndEmail.fieldErrors.proof, undefined);
+  assert.equal(withLinkAndEmail.verifyByEmail, true);
+  assert.equal(withLinkAndEmail.verifyUrl, null);
+
+  const missing = parseSlimCoachApplication(slimBase());
+  assert.match(missing.fieldErrors.proof ?? "", /any one/);
+  const httpOnly = parseSlimCoachApplication(slimBase({ proofUrl: "http://example.com/team" }));
+  assert.match(httpOnly.fieldErrors.proof ?? "", /https/);
+  const badTeam = parseSlimCoachApplication(slimBase({ proofPlatform: "usssa", proofTeamId: "coach@example.com" }));
+  assert.match(badTeam.fieldErrors.proofPlatform ?? "", /not an email/);
+  const badRef = parseSlimCoachApplication(slimBase({ refName: "Pat", refRole: "Parent", refEmail: "pat@league.example" }));
+  assert.match(badRef.fieldErrors.refEmail ?? "", /league director/);
 });
 
 test("valuesFromFormData keeps entered fields for a failed submit", () => {

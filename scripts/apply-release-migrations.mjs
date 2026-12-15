@@ -142,8 +142,18 @@ try {
   }
   await recordJournal("0021_affiliate_funnel");
 
+  // 0022: optional platform team ID and email-verify flag. Guarded, so a second run is a no-op.
+  const proofSql = readFileSync("drizzle/0022_coach_proof_choices.sql", "utf8");
+  for (const statement of proofSql
+    .split("--> statement-breakpoint")
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    await client.query(statement);
+  }
+  await recordJournal("0022_coach_proof_choices");
+
   await client.query("commit");
-  console.log("[migrate] Release migrations through 0021 are applied.");
+  console.log("[migrate] Release migrations through 0022 are applied.");
 } catch (error) {
   await client.query("rollback").catch(() => {});
   console.error("[migrate] Migration failed:", error instanceof Error ? error.message : "unknown error");
