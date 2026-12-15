@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { saveCoachDraft, submitCoachApplicationForm, type CoachApplyState } from "@/app/(private)/coach/apply/actions";
+import { PROOF_PLATFORMS, SLIM_REFERENCE_ROLES } from "@/lib/coach-proof";
 import type { CoachDraftPayload } from "@/lib/signup-draft";
 
 const initial: CoachApplyState = { fieldErrors: {} };
@@ -14,7 +15,7 @@ export function CoachApplyForm({ draft }: { draft?: CoachDraftPayload | null }) 
     <form action={action}>
       <input type="hidden" name="application" value="slim" />
       {state.error ? <p className="field-error">{state.error}</p> : null}
-      <p className="meta">Name, team, county, and one proof link. Review is by hand, usually within 24–48 hours.</p>
+      <p className="meta">Name, team, and county. Proof: choose any one. Review is by hand, usually within 24–48 hours.</p>
       <label htmlFor="fullName">Full name</label>
       <input id="fullName" name="fullName" required autoComplete="name" defaultValue={values?.fullName ?? ""} />
       <FieldError message={state.fieldErrors.fullName} />
@@ -33,17 +34,60 @@ export function CoachApplyForm({ draft }: { draft?: CoachDraftPayload | null }) 
       <input id="county" name="county" required defaultValue={values?.county ?? ""} />
       <p className="meta">County and state only. We don&apos;t ask for a town.</p>
       <FieldError message={state.fieldErrors.county} />
-      <label htmlFor="proofUrl">One proof link</label>
-      <input
-        id="proofUrl"
-        name="proofUrl"
-        type="url"
-        required
-        placeholder="https://"
-        defaultValue={values?.proofUrl ?? ""}
-      />
-      <p className="meta">A team site, league listing, social page, or roster link.</p>
-      <FieldError message={state.fieldErrors.proof} />
+      <fieldset>
+        <legend>Proof: choose any one</legend>
+        <label htmlFor="proofUrl">Link</label>
+        <input
+          id="proofUrl"
+          name="proofUrl"
+          type="url"
+          inputMode="url"
+          placeholder="https://"
+          defaultValue={values?.proofUrl ?? ""}
+        />
+        <p className="meta">An https team site, league listing, social page, or roster link.</p>
+        <FieldError message={state.fieldErrors.proof} />
+        <label htmlFor="proofPlatform">Team ID or team name on</label>
+        <select id="proofPlatform" name="proofPlatform" defaultValue={values?.proofPlatform ?? ""}>
+          <option value="">Choose a platform…</option>
+          {PROOF_PLATFORMS.map((platform) => (
+            <option key={platform.id} value={platform.id}>
+              {platform.label}
+            </option>
+          ))}
+        </select>
+        <label htmlFor="proofTeamId">Team ID or team name</label>
+        <input id="proofTeamId" name="proofTeamId" defaultValue={values?.proofTeamId ?? ""} />
+        <FieldError message={state.fieldErrors.proofPlatform} />
+        <label htmlFor="refName">Reference name</label>
+        <input id="refName" name="refName" autoComplete="off" defaultValue={values?.refName ?? ""} />
+        <label htmlFor="refRole">Reference role</label>
+        <select id="refRole" name="refRole" defaultValue={values?.refRole ?? ""}>
+          <option value="">Choose…</option>
+          {SLIM_REFERENCE_ROLES.map((role) => (
+            <option key={role} value={role}>
+              {role}
+            </option>
+          ))}
+        </select>
+        <label htmlFor="refEmail">Reference email</label>
+        <input
+          id="refEmail"
+          name="refEmail"
+          type="email"
+          autoComplete="off"
+          defaultValue={values?.refEmail ?? ""}
+        />
+        <p className="meta">
+          A league director, tournament director, or club admin. Admins see this name and email. It is
+          not public.
+        </p>
+        <FieldError message={state.fieldErrors.refEmail} />
+        <label className="check">
+          <input name="verifyByEmail" type="checkbox" defaultChecked={values?.verifyByEmail ?? false} />
+          <span>Verify me by email. An admin will email my account address with a question or two before approving.</span>
+        </label>
+      </fieldset>
       <label className="check">
         <input id="eligibility" name="eligibility" type="checkbox" required />
         <span>

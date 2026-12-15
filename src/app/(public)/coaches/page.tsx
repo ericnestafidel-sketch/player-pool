@@ -32,8 +32,8 @@ export default async function CoachesPage() {
         a child&apos;s name, town, address, email, or phone.
       </p>
       <p>
-        Coaches use Player Pool free. We hand-approve every coach before any profile opens. Send one
-        proof that you coach the team. A reference is optional; we may ask for one before approval.
+        Coaches use Player Pool free. We hand-approve every coach before any profile opens. Send any
+        one proof that you coach the team: a link, a team ID, a reference, or an email check.
         Approval is a manual review of what the coach submits, plus a self-attestation. Player Pool
         does not run a criminal background check or a SafeSport check, and approval is not a safety
         certification.

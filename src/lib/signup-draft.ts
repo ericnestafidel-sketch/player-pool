@@ -34,6 +34,12 @@ export type CoachDraftPayload = {
   state: string;
   county: string;
   proofUrl: string;
+  proofPlatform: string;
+  proofTeamId: string;
+  refName: string;
+  refRole: string;
+  refEmail: string;
+  verifyByEmail: boolean;
 };
 
 export type ParentDraftPayload = {
@@ -119,12 +125,19 @@ export function parentDraftPayload(value: unknown): ParentDraftPayload {
 
 export function coachDraftPayload(value: unknown): CoachDraftPayload {
   const raw = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  const platform = text(raw.proofPlatform, 40);
   return {
     fullName: text(raw.fullName, 80),
     teamName: text(raw.teamName, 80),
     state: text(raw.state, 2).toUpperCase(),
     county: text(raw.county, 60),
     proofUrl: /^https:\/\//i.test(text(raw.proofUrl, 300)) ? text(raw.proofUrl, 300) : "",
+    proofPlatform: platform === "usssa" || platform === "perfect-game" || platform === "gamechanger" ? platform : "",
+    proofTeamId: text(raw.proofTeamId, 120),
+    refName: text(raw.refName, 80),
+    refRole: text(raw.refRole, 40),
+    refEmail: normalizeDraftEmail(raw.refEmail) ?? "",
+    verifyByEmail: raw.verifyByEmail === true || raw.verifyByEmail === "on",
   };
 }
 
@@ -174,6 +187,12 @@ export function coachDraftFromForm(formData: FormData): CoachDraftPayload {
     state: formData.get("state"),
     county: formData.get("county"),
     proofUrl: formData.get("proofUrl"),
+    proofPlatform: formData.get("proofPlatform"),
+    proofTeamId: formData.get("proofTeamId"),
+    refName: formData.get("refName"),
+    refRole: formData.get("refRole"),
+    refEmail: formData.get("refEmail"),
+    verifyByEmail: formData.get("verifyByEmail"),
   });
 }
 

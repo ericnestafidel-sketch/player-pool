@@ -85,9 +85,15 @@ export const coaches = pgTable(
     yearsExperience: integer("years_experience"),
     state: text("state").notNull(),
     county: text("county").notNull(),
-    /** One public proof link. Empty when the coach asked for a phone call instead. */
+    /** https proof link, when that is the proof the coach chose. Never a reference email. */
     verifyUrl: text("verify_url"),
     proofKind: text("proof_kind"),
+    /** usssa, perfect-game, or gamechanger. Admins only. */
+    proofPlatform: text("proof_platform"),
+    /** Team ID or team name on that platform. Admins only. */
+    proofTeamId: text("proof_team_id"),
+    /** Admin emails the coach's account address before approving. */
+    verifyByEmail: boolean("verify_by_email").notNull().default(false),
     callRequested: boolean("call_requested").notNull().default(false),
     foundingCoach: boolean("founding_coach").notNull().default(false),
     foundingNumber: integer("founding_number"),

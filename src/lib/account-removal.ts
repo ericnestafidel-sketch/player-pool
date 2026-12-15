@@ -2,6 +2,7 @@ import { and, eq, inArray, or, sql } from "drizzle-orm";
 import {
   boardPosts,
   boardReports,
+  coachReferences,
   coaches,
   contactRequests,
   parents,
@@ -241,6 +242,7 @@ function postgresStore(tx: Tx): RemovalStore {
     async anonymizeCoach(userId) {
       await tx.delete(funnelLinks).where(eq(funnelLinks.userId, userId));
       await tx.delete(signupDrafts).where(eq(signupDrafts.userId, userId));
+      await tx.delete(coachReferences).where(eq(coachReferences.coachId, userId));
       await tx
         .update(users)
         .set({ email: deletedAccountEmail(userId), phone: null })
@@ -256,6 +258,9 @@ function postgresStore(tx: Tx): RemovalStore {
         .set({
           fullName: "Deleted account",
           verifyUrl: null,
+          proofPlatform: null,
+          proofTeamId: null,
+          verifyByEmail: false,
           useNote: "Removed",
           infoRequestNote: null,
           callRequested: false,
