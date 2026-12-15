@@ -28,6 +28,7 @@ import { AdminNav } from "@/components/admin-nav";
 import { CoachInviteCard } from "@/components/coach-invite-card";
 import { loadInviteCard } from "@/lib/referral";
 import { coachReferralsEnabled } from "@/lib/referral-rules";
+import { recordFunnelEvent } from "@/lib/funnel-store";
 import { getRequestViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = {
@@ -58,6 +59,9 @@ async function Search({
   const preview = viewer.role === "admin";
   if (!preview && (viewer.role !== "coach" || viewer.coachStatus !== "approved")) {
     redirect(viewer.role === "coach" ? "/coach/pending" : "/access-denied");
+  }
+  if (!preview) {
+    await recordFunnelEvent({ audience: "coach", event: "first_search", userId: viewer.userId });
   }
   const now = new Date();
   const [raw, sports] = await Promise.all([searchParams, listSports()]);

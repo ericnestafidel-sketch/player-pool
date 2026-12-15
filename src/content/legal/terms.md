@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Last updated December 13, 2026**
+**Last updated December 15, 2026**
 
 **Effective November 20, 2026**
 
@@ -36,7 +36,8 @@ Player Pool **is not** a team, league, club, recruiter, agent, or tournament org
 - Give accurate information and keep it current.
 - One account per person. Don't share your login or let anyone else use your account. You're responsible for activity on your account.
 - Tell us right away at {{SUPPORT_EMAIL}} if you think your account has been misused.
-- **How you sign in.** You can create an account and sign in with an email address and password, or, if you choose, with **Continue with Google**. If you use Google, your Google account is also subject to Google's own terms. Either way, the same Player Pool rules apply: Parents must be 18 or older, and Coaches must be approved by us before they can use Coach features. Signing in with Google doesn't change who can use Player Pool.
+- **How you sign in.** You can create an account and sign in with an email address and password. Player Pool is also prepared for email-link sign-in: Clerk can email you a one-time link, and that method is used only after it is turned on in Clerk's settings. We are not adding a new social login for that test. You can also, if you choose, use **Continue with Google**. If you use Google, your Google account is also subject to Google's own terms. Either way, the same Player Pool rules apply: Parents must be 18 or older, and Coaches must be approved by us before they can use Coach features. Signing in with Google doesn't change who can use Player Pool.
+- **Unfinished sign-ups.** You can save a draft and we will email you one link back to that same draft. If you check the box, we may email you once more if you still have not finished. That email's only purpose is to finish the sign-up, and it includes an unsubscribe link. A parent draft does not include a child's name, email, or phone. Contact with a coach still goes through Player Pool. We show county and state only.
 
 ---
 
@@ -160,6 +161,18 @@ Coaches always use Player Pool free. This program lets an approved Coach invite 
 - **Records.** We keep a log of invite, approval, Need, credit, and gift events to run and check the program.
 - **Not a vetting claim.** A referral, a credit, or the Founding Coach label is never a safety check or an endorsement of any Coach or team.
 - **Changes.** We may change, pause, or end the program for credits not yet earned. We'll update this section and the date at the top.
+
+---
+
+## 8B. Creator affiliate links
+
+Some creators share a Player Pool link with `utm_source` and `utm_medium=affiliate`. If you arrive on one of those links, we store the source, medium, campaign, and the time of the first visit for 90 days. The first link wins. If you later open a different creator's link, the first one stays. If you finish a player listing or a coach application, we copy that attribution onto the listing or the coach account. No stored source means the sign-up is unattributed and does not count.
+
+We may owe a creator **$5** after a player listing in Indiana, Illinois, or Ohio, ages 8U–17U, has stayed live for 14 days, from a unique parent account, and is not a test or duplicate. We may owe **$10** after a coach is approved by hand and a Need is live. A listing removed before day 14 does not count. A test or duplicate does not count. Each listing and each live Need can count once. There is no cap and no automatic pause. We pay creators by hand once a month for the prior month's verified count. We do not pay automatically.
+
+A notice to a creator, if we ever have a creator email address on file, includes only the type, the date, the state, and the age group. It does not include a name, an email, a phone number, a Player #, a town, or a county. No creator address is on file yet, so those notices are prepared and not sent. Creators do not get a login and do not see profiles.
+
+This program does not change the price a Parent pays, and it is not an endorsement of a creator.
 
 ---
 

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated December 14, 2026**
+**Last updated December 15, 2026**
 
 **Effective November 20, 2026**
 
@@ -17,7 +17,7 @@ This policy explains what Player Pool collects, why, who can see it, how long we
 - **Profiles are private.** Only signed-in, hand-approved Coaches can see player profiles. Profiles are not public and are blocked from search engines.
 - **The Coach Needs Board is public and search engines may index it.** That page shows the count of open Needs and each open Need's age group, positions, county, and state. It does not show a team name, a coach's name, a town, or contact details. Player profiles stay off that page.
 - **Messages stay inside Player Pool.** Coaches and Parents message each other in the app. Neither side ever sees the other's email address or phone number.
-- **We don't sell or share your data for advertising.** We have no ads and no ad trackers.
+- **We don't sell or share your data for advertising.** We don't run ads, advertising cookies, or social media pixels. A masked product-analytics tool (Microsoft Clarity) may run on public marketing pages for signed-out visitors only, and only after a legal review. It never runs on player, profile, sign-up, or signed-in pages.
 - **You're in control.** Parents can edit, pause, or delete a profile in one click and see which Coaches viewed it.
 - **We never see card numbers.** Payments are handled by Stripe.
 
@@ -46,7 +46,7 @@ We do not rely on the child for this consent. This notice is intended to follow 
 ## 3. What we collect
 
 ### From Parents (you give us this)
-- **Account information:** your email address and name, used to create and secure your account (through our sign-in provider, Clerk). If you give us a phone number, it's used only for account security and support. You can sign up or sign in with an email address and password, or, if you choose, with **Continue with Google** (through Clerk).
+- **Account information:** your email address and name, used to create and secure your account (through our sign-in provider, Clerk). If you give us a phone number, it's used only for account security and support. You can sign up or sign in with an email address and password. The app is also prepared for **email-link sign-in** (Clerk emails you a one-time link). That method is used only after it is turned on in Clerk. We are not adding a new social login for that. You can also, if you choose, use **Continue with Google** (through Clerk).
 - **Signing in with Google (optional):** if you choose Continue with Google, Google shares your basic account information with Clerk so it can sign you in: your email address and basic profile information such as your name and profile picture. This uses Google's standard `openid`, `email`, and `profile` permissions. Player Pool does not ask for, and does not get, access to your Gmail, Google Drive, Google Calendar, or other Google data. Google handles your Google account under its own privacy policy.
 - **Player profile information you choose to enter:**
   - sport, birth year, and age group
@@ -60,6 +60,9 @@ We do not rely on the child for this consent. This notice is intended to follow 
 - **Messages** you send to Coaches, and any reports you file about a Coach.
 - **Agreements:** the date you accepted these policies and confirmed you're 18+ and the player's parent or legal guardian.
 - **How you found us (optional):** if you arrive from one of our own links that carries a source tag (for example the Perfect Game link, the Indianapolis 12U page, or the guest players page), we remember that short tag and store it on your Parent account, so we can see which of our pages bring sign-ups. If you answer the optional "How did you hear about us?" question, we store that answer too.
+- **Creator links:** if you arrive with `utm_source` and `utm_medium=affiliate`, we store that source, the medium (`affiliate`), the campaign, and the time of the first visit. The first creator link wins for 90 days. A later creator link does not replace it. If you finish a player listing or a coach application, we copy those values onto that listing or coach record. We use them only to count what we owe a creator. See "Affiliate attribution" below.
+- **Sign-up steps:** we count start, account created, listing visible or coach approved, first search, and the step where someone stopped. Counts are split between parents and coaches. The count does not include a name, email, phone, or Player #. TEST profiles are left out of the admin totals.
+- **Unfinished sign-ups:** if you save a draft, or ask us to email a link before an account exists, we store that draft and can email one private resume link. A parent draft stores listing fields (age group, county, state, and the other profile fields). It does not store a child's name, email, or phone. A coach draft stores the coach's name, team, county, state, and proof link. If you check the box, we log that opt-in and may send one later email whose only purpose is to finish the same sign-up. You can unsubscribe. We send that email at most once.
 - **Needs you apply to:** when you apply to a Coach Need, we record which Need and when. The first application on a Need can clear the hold in the Coach Referral Program (Section 6B).
 
 Profile fields and messages are automatically checked so they can't contain an email address, phone number, or other contact details, and the profile form asks you not to include the player's name, jersey number, school, or town.
@@ -79,8 +82,13 @@ Profile fields and messages are automatically checked so they can't contain an e
 - **Cookies:** besides the cookies needed to keep you signed in and secure (set by Clerk), we set a few first-party cookies of our own:
   - **`pp_coach_invite`:** set when someone opens a Coach's invite link (`/join?ref=coach-...`). It holds the invite code and the time of the visit, lasts **30 days**, and is HTTP-only (page scripts can't read it). We use it only to record which Coach invited someone who then requests Coach access within 30 days. The first invite link wins.
   - **`pp_ref`:** set when you arrive from one of our links with a source tag (`?ref=` such as `pg`, `seo-indy12u`, `seo-chicago12u`, `seo-cincinnati12u`, or `seo-guest`). It holds only that short tag, lasts 30 days, is HTTP-only, and is saved on your Parent account when you sign up.
+  - **`pp_aff`:** set on the first visit that includes `utm_source` and `utm_medium=affiliate`. It holds the source, medium, campaign, and first-touch time. It lasts **90 days**, is HTTP-only, and is not replaced by a later creator link. If there is no creator link, this cookie is not set, and the sign-up is unattributed.
+  - **`pp_funnel`:** a random id, set when you open parent sign-up, the coach application, or the add-a-player form. It lasts **90 days**, is HTTP-only, and ties anonymous step counts together. It is not a name or a contact detail.
+  - **`pp_draft`:** set for one day when you open a resume link, so the same draft can load after you sign in. It holds only the random draft token.
 
   None of these are used for advertising or to track you across other websites. We don't use advertising cookies or social media pixels. Highlight videos are plain links, not embedded players, so YouTube and Hudl don't load anything on our pages.
+- **Bing Webmaster:** if a verification code is configured, public pages include a meta tag named `msvalidate.01`. That tag proves to Bing that we operate the site. It does not set a cookie and does not track visitors. Our sitemap lists public pages only. It does not list player profiles, parent pages, coach accounts, or admin pages.
+- **Microsoft Clarity (off until legal review):** when `CLARITY_PROJECT_ID` is set and legal review is marked approved, we may load Microsoft Clarity on public marketing pages for visitors who are not signed in. All text and every input are masked. It does not load on sign-up, contact forms, player profiles, coach profiles, admin, or any signed-in page. We do not use it to identify a child. Those pages do not show a child's name, email, or phone. This tool is flagged for legal review and stays off until that review is recorded. It is not an ad tracker.
 - **Page views (Vercel Web Analytics):** we use Vercel Web Analytics to count page views and see which sites send visitors to us, in aggregate. It doesn't set tracking cookies and doesn't track you across other websites. We use it only to understand how the site is used.
 
 ### From Stripe
@@ -172,6 +180,8 @@ What we send:
 - **Need posted.** When a Coach posts a Need, we email them the Need's title, a link to that Need, and its close date. A failed email does not undo the post.
 - **Need closing soon.** A daily job emails the Coach a few days before an active Need's close date (about 3 days before, and not on the close date itself). We send that reminder once for each close date. Extending the close date can allow one later reminder for the new date. The email links to a one-tap extend page for that Need. Only the signed-in Coach who owns the Need can use it.
 - **Referral credit.** If a Coach gives a family a season credit by email, we send that Parent's email address one email about the credit (see Section 6B).
+- **Resume link.** If you save an unfinished sign-up, or ask for a link before an account exists, we email that adult address one private link back to the same draft. The email does not include a child's name, number, email, or phone.
+- **One unfinished-sign-up reminder.** Only if you check the box, we may later email you once to finish that same sign-up. The email states that purpose and includes an unsubscribe link. We log the time you opted in. We do not send it if you finish, unsubscribe, or already received it. We do not add you to a marketing list. No creator is emailed a child's information. Creator digests, if a creator address is ever on file, contain only a type, a date, a state, and an age group. No creator address is on file, so those digests are prepared and not sent.
 
 A Coach can extend an active Need's close date by 14 days, or repost a closed Need for 14 days, from the Need page or from the link in the closing-soon email. If the event end date is earlier than the new close date, the end date moves to the new close date so the Need can stay on the board. A second tap of the same email link does not add another 14 days.
 
@@ -190,6 +200,8 @@ We share information only with companies that help us run Player Pool, and only 
 | **Stripe** | Payments | Your payment details (we never see your card number) |
 | **Resend** | Sends the account and service emails in Section 7 from alerts@player-pool.net | Your email address and those emails |
 | **YouTube / Hudl** | Host the videos you link | Your videos stay on their sites under their own privacy policies |
+| **Microsoft (Bing Webmaster)** | Site verification only, when a code is configured | The `msvalidate.01` meta tag. No visitor profile, cookie, or player data |
+| **Microsoft (Clarity)** | Masked product analytics on public marketing pages, only after legal review and only when turned on | Page structure of signed-out marketing pages, with all text and inputs masked. Not used on player, profile, sign-up, or signed-in pages |
 
 These providers are bound by their own privacy and security terms and may use the data only to provide their service. Our data is stored in the United States.
 
@@ -222,7 +234,13 @@ We keep information only as long as we need it for the purposes above. We never 
 | Referral credits, including a Parent's email address if a Coach gave the credit by email | While the Coach account that holds or earned the credit stays in our database | To deliver and redeem credits |
 | Need applications (Need, Parent account ID, time) | Deleted with the Need, **90 days** after it leaves the board | To decide when a referral credit is earned |
 | Referral event log (append-only) | Kept; entries can't be edited or deleted | Fraud prevention, audit, and disputes |
-| Invite and source cookies | Up to **30 days**, or until your browser deletes them | Referral attribution and seeing which of our links bring sign-ups |
+| Invite and source cookies (`pp_coach_invite`, `pp_ref`) | Up to **30 days**, or until your browser deletes them | Referral attribution and seeing which of our links bring sign-ups |
+| Affiliate cookie (`pp_aff`) | Up to **90 days** | First-touch creator attribution on a listing or coach account |
+| Funnel cookie (`pp_funnel`) | Up to **90 days** | Anonymous sign-up step counts. Deleted with the account link when the account is removed |
+| Draft resume cookie (`pp_draft`) | **1 day** | Opening the same saved sign-up after the resume link |
+| Saved sign-up draft, including an adult email if you asked for a resume link | Until you finish, ask us to delete it, or the account it is attached to is removed | To resume the same draft and to send the one optional reminder |
+| Affiliate attribution on a listing or coach account (source, medium, campaign, time) | While that listing or coach account stays in our database. Removed with the account | To count a creator payout. Not a child's name or contact |
+| Anonymous funnel counts | While we are measuring the sign-up flow. The private link to an adult account is deleted with that account | To see completion rate. TEST rows are excluded from the admin totals |
 | Technical and security logs | Generally less than 30 days (kept by our hosting and sign-in providers) | Security and fixing errors |
 
 ---

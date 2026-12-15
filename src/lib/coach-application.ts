@@ -206,3 +206,65 @@ export function parseCoachApplication(formData: FormData): ParsedCoachApplicatio
     reference,
   };
 }
+
+/**
+ * The public coach application: name, team, county (with its state), and one proof link.
+ * State stays because a county name is not unique across Indiana, Illinois, and Ohio.
+ * The two safety checkboxes stay because a coach must attest before review.
+ */
+export function parseSlimCoachApplication(formData: FormData): ParsedCoachApplication {
+  const fullName = text(formData.get("fullName"));
+  const teamName = text(formData.get("teamName"));
+  const state = text(formData.get("state"));
+  const county = text(formData.get("county"));
+  const proofUrl = text(formData.get("proofUrl"));
+  const eligibility = formData.get("eligibility") === "on";
+  const safetyRules = formData.get("safetyRules") === "on";
+  const values: CoachApplicationValues = {
+    fullName,
+    phone: "",
+    teamName,
+    organization: "",
+    agesCoached: "",
+    yearsExperience: "",
+    state,
+    county,
+    websiteUrl: proofUrl,
+    leagueUrl: "",
+    socialUrl: "",
+    rosterUrl: "",
+    callRequested: false,
+    useNote: "",
+    refName: "",
+    refRole: "",
+    refTeam: "",
+    refContact: "",
+    eligibility,
+    safetyRules,
+  };
+  const fieldErrors: FieldErrors = {};
+  if (fullName.length < 2) fieldErrors.fullName = "Enter your full name.";
+  if (teamName.length < 2) fieldErrors.teamName = "Enter your team name.";
+  if (!isUsState(state)) fieldErrors.state = "Choose a state.";
+  else if (!isLaunchState(state)) fieldErrors.state = launchStateMessage();
+  else {
+    const countyProblem = locationError(state, county);
+    if (countyProblem) fieldErrors.county = countyProblem;
+  }
+  const urlError = proofUrl ? httpUrlError(proofUrl) : "Add one proof link.";
+  if (urlError) fieldErrors.proof = urlError;
+  if (!eligibility) fieldErrors.eligibility = "Confirm you have no disqualifying criminal record or sanctions.";
+  if (!safetyRules) fieldErrors.safetyRules = "Agree to the safety rules in the Coach Code of Conduct.";
+  return {
+    values,
+    fieldErrors,
+    phone: null,
+    organization: "",
+    yearsExperience: null,
+    useNote: "",
+    proofKind: proofUrl && !urlError ? "website" : null,
+    verifyUrl: proofUrl && !urlError ? proofUrl : null,
+    callRequested: false,
+    reference: null,
+  };
+}

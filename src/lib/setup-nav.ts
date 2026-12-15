@@ -4,7 +4,7 @@ import type { Viewer } from "@/lib/viewer";
 export function unfinishedSetupNav(viewer: Viewer): { href: string; label: string } | null {
   if (viewer.role !== null) return null;
   if (viewer.signupIntent === "coach") {
-    return { href: "/coach/signup", label: "Finish coach application" };
+    return { href: "/coach/apply", label: "Finish coach application" };
   }
   if (viewer.signupIntent === "parent") {
     return { href: "/parent", label: "Finish parent setup" };

@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { PUBLIC_PATHS, publicPageUrl, type PublicPath } from "@/lib/seo";
 
 /** Date the static public pages last changed. The board is dated when the sitemap is built. */
-const STATIC_LAST_MOD = "2026-12-14";
+const STATIC_LAST_MOD = "2026-12-15";
 
 function lastModified(path: PublicPath): string {
   return path === "/board" ? new Date().toISOString() : STATIC_LAST_MOD;

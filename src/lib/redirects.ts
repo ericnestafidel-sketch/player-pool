@@ -33,6 +33,7 @@ export function safeRedirectPath(value: unknown): string | null {
   const path = decoded.replace(/\/+$/, "") || "/";
   const extend = coachExtendPath(path);
   if (extend) return extend;
+  if (/^\/resume\/[A-Za-z0-9_-]{20,}$/.test(path)) return path;
   return ALLOWED.has(path) ? path : null;
 }
 

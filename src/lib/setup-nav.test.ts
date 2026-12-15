@@ -16,7 +16,7 @@ function viewer(partial: Partial<Viewer>): Viewer {
 
 test("unfinished setup names the next step", () => {
   assert.deepEqual(unfinishedSetupNav(viewer({ signupIntent: "coach" })), {
-    href: "/coach/signup",
+    href: "/coach/apply",
     label: "Finish coach application",
   });
   assert.deepEqual(unfinishedSetupNav(viewer({ signupIntent: "parent" })), {

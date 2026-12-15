@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { HeardAboutSelect } from "@/components/heard-about-select";
 import { useActionState, useState, type Dispatch, type SetStateAction } from "react";
-import { savePlayer, type PlayerFormState } from "@/app/(private)/parent/player/actions";
+import { saveListingDraft, savePlayer, type PlayerFormState } from "@/app/(private)/parent/player/actions";
 import {
   extractBirthYear,
   formatWeekend,
@@ -469,9 +469,24 @@ function PlayerFormFields({
         </>
       ) : null}
       {askHeardAbout ? <HeardAboutSelect /> : null}
+      {draft.playerId ? null : (
+        <label className="check">
+          <input name="rescueOptIn" type="checkbox" />
+          <span>
+            Email me once if I don&apos;t finish, so I can come back to this same sign-up. That
+            email&apos;s only purpose is to finish this sign-up. I can unsubscribe, and it is the only
+            email like it.
+          </span>
+        </label>
+      )}
       <button className="btn gold save" type="submit" disabled={pending}>
         {pending ? "Saving…" : draft.playerId ? "Save profile" : "Create profile"}
       </button>
+      {draft.playerId ? null : (
+        <button className="btn navy" type="submit" formAction={saveListingDraft} formNoValidate>
+          Email me a link to finish this draft
+        </button>
+      )}
     </form>
   );
 }

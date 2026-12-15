@@ -7,8 +7,10 @@ import {
   parents,
   players,
   profileViews,
+  funnelLinks,
   referralCredits,
   reports,
+  signupDrafts,
   subscriptions,
   threadReports,
   users,
@@ -212,6 +214,8 @@ function postgresStore(tx: Tx): RemovalStore {
       await tx.delete(subscriptions).where(eq(subscriptions.parentId, parentId));
     },
     async anonymizeParent(userId) {
+      await tx.delete(funnelLinks).where(eq(funnelLinks.userId, userId));
+      await tx.delete(signupDrafts).where(eq(signupDrafts.userId, userId));
       await tx
         .update(users)
         .set({ email: deletedAccountEmail(userId), phone: null })
@@ -227,12 +231,16 @@ function postgresStore(tx: Tx): RemovalStore {
       await tx.delete(users).where(and(eq(users.id, userId), eq(users.role, "parent")));
     },
     async anonymizeUser(userId) {
+      await tx.delete(funnelLinks).where(eq(funnelLinks.userId, userId));
+      await tx.delete(signupDrafts).where(eq(signupDrafts.userId, userId));
       await tx
         .update(users)
         .set({ email: deletedAccountEmail(userId), phone: null })
         .where(eq(users.id, userId));
     },
     async anonymizeCoach(userId) {
+      await tx.delete(funnelLinks).where(eq(funnelLinks.userId, userId));
+      await tx.delete(signupDrafts).where(eq(signupDrafts.userId, userId));
       await tx
         .update(users)
         .set({ email: deletedAccountEmail(userId), phone: null })

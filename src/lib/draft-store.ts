@@ -1,0 +1,296 @@
+import { randomBytes } from "node:crypto";
+import { and, eq, isNull } from "drizzle-orm";
+import { cookies } from "next/headers";
+import { signupDrafts, users } from "@/db/schema";
+import { getDb } from "@/db";
+import { sendAlertsEmail } from "@/lib/alerts-mail";
+import { siteOrigin } from "@/lib/launch";
+import { hashKeyPart, consumeRateLimits } from "@/lib/rate-limit";
+import {
+  DRAFT_RESUME_COOKIE,
+  RESCUE_PURPOSE,
+  canSendRescue,
+  coachDraftPayload,
+  normalizeDraftEmail,
+  parentDraftPayload,
+  rescueEmailCopy,
+  resumeEmailCopy,
+  type CoachDraftPayload,
+  type DraftAudience,
+  type ParentDraftPayload,
+} from "@/lib/signup-draft";
+
+const HOUR_MS = 60 * 60 * 1000;
+
+function newToken(): string {
+  return randomBytes(32).toString("base64url");
+}
+
+/** Query token wins. The resume cookie is the backup after Clerk drops the query. */
+export async function draftResumeToken(explicit: string | undefined): Promise<string | undefined> {
+  if (explicit && /^[A-Za-z0-9_-]{20,}$/.test(explicit)) return explicit;
+  const jar = await cookies();
+  const value = jar.get(DRAFT_RESUME_COOKIE)?.value;
+  return value && /^[A-Za-z0-9_-]{20,}$/.test(value) ? value : undefined;
+}
+
+function resumeUrl(token: string): string {
+  return `${siteOrigin()}/resume/${token}`;
+}
+
+function unsubscribeUrl(token: string): string {
+  return `${siteOrigin()}/unsubscribe/rescue/${token}`;
+}
+
+export type OpenDraft = {
+  token: string;
+  audience: DraftAudience;
+  step: string;
+  parent: ParentDraftPayload | null;
+  coach: CoachDraftPayload | null;
+};
+
+export async function saveSignupDraft(input: {
+  audience: DraftAudience;
+  userId: string | null;
+  email: string | null;
+  step: string;
+  payload: ParentDraftPayload | CoachDraftPayload;
+  rescueOptIn: boolean;
+  ip: string | null;
+}): Promise<{ ok: true; token: string; emailed: boolean } | { ok: false; error: string }> {
+  const db = getDb();
+  if (!db) return { ok: false, error: "Database is not configured yet." };
+  const email = normalizeDraftEmail(input.email);
+  const payload = input.audience === "parent" ? parentDraftPayload(input.payload) : coachDraftPayload(input.payload);
+  try {
+    const existing = input.userId
+      ? await db
+          .select()
+          .from(signupDrafts)
+          .where(
+            and(
+              eq(signupDrafts.userId, input.userId),
+              eq(signupDrafts.audience, input.audience),
+              isNull(signupDrafts.completedAt),
+            ),
+          )
+          .limit(1)
+      : email
+        ? await db
+            .select()
+            .from(signupDrafts)
+            .where(
+              and(eq(signupDrafts.email, email), eq(signupDrafts.audience, input.audience), isNull(signupDrafts.completedAt)),
+            )
+            .limit(1)
+        : [];
+    const current = existing[0];
+    if (!current && !input.userId) {
+      const allowed = await consumeRateLimits([
+        { key: `draft:ip:${hashKeyPart(input.ip ?? "unknown")}`, limit: 5, windowMs: HOUR_MS },
+        { key: "draft:global:hour", limit: 30, windowMs: HOUR_MS },
+      ]);
+      if (!allowed) return { ok: false, error: "Too many saved sign-ups from this network. Try again later." };
+    }
+    const now = new Date();
+    const token = current?.token ?? newToken();
+    const unsubscribeToken = current?.unsubscribeToken ?? newToken();
+    const optInAt = input.rescueOptIn ? (current?.rescueOptInAt ?? now) : (current?.rescueOptInAt ?? null);
+    if (current) {
+      await db
+        .update(signupDrafts)
+        .set({
+          email: email ?? current.email,
+          step: input.step,
+          payload,
+          rescueOptIn: current.rescueOptIn || input.rescueOptIn,
+          rescueOptInAt: optInAt,
+          rescuePurpose: current.rescueOptIn || input.rescueOptIn ? RESCUE_PURPOSE : current.rescuePurpose,
+          updatedAt: now,
+          userId: input.userId ?? current.userId,
+        })
+        .where(eq(signupDrafts.id, current.id));
+    } else {
+      await db.insert(signupDrafts).values({
+        token,
+        audience: input.audience,
+        userId: input.userId,
+        email,
+        step: input.step,
+        payload,
+        rescueOptIn: input.rescueOptIn,
+        rescueOptInAt: input.rescueOptIn ? now : null,
+        rescuePurpose: input.rescueOptIn ? RESCUE_PURPOSE : null,
+        unsubscribeToken,
+        updatedAt: now,
+      });
+    }
+    const address = email ?? current?.email ?? (input.userId ? await emailForUser(input.userId) : null);
+    let emailed = false;
+    if (address && !current?.resumeSentAt) {
+      const outcome = await sendAlertsEmail(address, resumeEmailCopy({ resumeUrl: resumeUrl(token) }));
+      if (outcome === "sent") {
+        await db.update(signupDrafts).set({ resumeSentAt: now }).where(eq(signupDrafts.token, token));
+        emailed = true;
+      }
+    }
+    return { ok: true, token, emailed };
+  } catch (error) {
+    console.error("Could not save a sign-up draft", error instanceof Error ? error.name : "");
+    return { ok: false, error: "Could not save this draft." };
+  }
+}
+
+async function emailForUser(userId: string): Promise<string | null> {
+  const db = getDb();
+  if (!db) return null;
+  const [row] = await db.select({ email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
+  return normalizeDraftEmail(row?.email ?? null);
+}
+
+export async function loadSignupDraft(input: {
+  audience: DraftAudience;
+  token?: string | null;
+  userId?: string | null;
+  userEmail?: string | null;
+}): Promise<OpenDraft | null> {
+  const db = getDb();
+  if (!db) return null;
+  try {
+    const token = input.token?.trim() || "";
+    const row = token
+      ? (
+          await db.select().from(signupDrafts).where(eq(signupDrafts.token, token)).limit(1)
+        )[0]
+      : input.userId
+        ? (
+            await db
+              .select()
+              .from(signupDrafts)
+              .where(
+                and(
+                  eq(signupDrafts.userId, input.userId),
+                  eq(signupDrafts.audience, input.audience),
+                  isNull(signupDrafts.completedAt),
+                ),
+              )
+              .limit(1)
+          )[0]
+        : undefined;
+    if (!row || row.completedAt || row.audience !== input.audience) return null;
+    if (row.userId && input.userId && row.userId !== input.userId) return null;
+    if (row.userId && !input.userId) return null;
+    if (!row.userId && input.userId && row.email) {
+      const userEmail = input.userEmail ?? (await emailForUser(input.userId));
+      if (userEmail && normalizeDraftEmail(row.email) !== userEmail) return null;
+      await db.update(signupDrafts).set({ userId: input.userId }).where(eq(signupDrafts.id, row.id));
+    }
+    return {
+      token: row.token,
+      audience: input.audience,
+      step: row.step,
+      parent: input.audience === "parent" ? parentDraftPayload(row.payload) : null,
+      coach: input.audience === "coach" ? coachDraftPayload(row.payload) : null,
+    };
+  } catch (error) {
+    console.error("Could not load a sign-up draft", error instanceof Error ? error.name : "");
+    return null;
+  }
+}
+
+export async function attachDraftsToUser(userId: string, email: string, audience: DraftAudience): Promise<void> {
+  const db = getDb();
+  const normalized = normalizeDraftEmail(email);
+  if (!db || !normalized) return;
+  try {
+    await db
+      .update(signupDrafts)
+      .set({ userId })
+      .where(
+        and(
+          eq(signupDrafts.email, normalized),
+          eq(signupDrafts.audience, audience),
+          isNull(signupDrafts.userId),
+          isNull(signupDrafts.completedAt),
+        ),
+      );
+  } catch (error) {
+    console.error("Could not attach a sign-up draft", error instanceof Error ? error.name : "");
+  }
+}
+
+export async function completeSignupDraft(userId: string, audience: DraftAudience): Promise<void> {
+  const db = getDb();
+  if (!db) return;
+  try {
+    await db
+      .update(signupDrafts)
+      .set({ completedAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(signupDrafts.userId, userId), eq(signupDrafts.audience, audience), isNull(signupDrafts.completedAt)));
+  } catch (error) {
+    console.error("Could not close a sign-up draft", error instanceof Error ? error.name : "");
+  }
+}
+
+export async function unsubscribeRescue(token: string): Promise<boolean> {
+  const db = getDb();
+  if (!db || !token) return false;
+  try {
+    const rows = await db
+      .update(signupDrafts)
+      .set({ unsubscribedAt: new Date() })
+      .where(eq(signupDrafts.unsubscribeToken, token))
+      .returning({ id: signupDrafts.id });
+    return rows.length > 0;
+  } catch (error) {
+    console.error("Could not unsubscribe a rescue email", error instanceof Error ? error.name : "");
+    return false;
+  }
+}
+
+/** Staff-triggered. One email per opted-in unfinished draft. No schedule. */
+export async function sendDueRescueEmails(now = new Date()): Promise<{ sent: number; skipped: number }> {
+  const db = getDb();
+  if (!db) return { sent: 0, skipped: 0 };
+  let sent = 0;
+  let skipped = 0;
+  try {
+    const rows = await db.select().from(signupDrafts).where(isNull(signupDrafts.completedAt));
+    for (const row of rows) {
+      const address = normalizeDraftEmail(row.email) ?? (row.userId ? await emailForUser(row.userId) : null);
+      const due = canSendRescue(
+        {
+          rescueOptIn: row.rescueOptIn,
+          rescueOptInAt: row.rescueOptInAt,
+          rescueSentAt: row.rescueSentAt,
+          unsubscribedAt: row.unsubscribedAt,
+          completedAt: row.completedAt,
+          updatedAt: row.updatedAt,
+          hasAddress: Boolean(address),
+        },
+        now,
+      );
+      if (!due || !address) {
+        if (row.rescueOptIn && !row.rescueSentAt && !row.unsubscribedAt) skipped += 1;
+        continue;
+      }
+      const outcome = await sendAlertsEmail(
+        address,
+        rescueEmailCopy({
+          resumeUrl: resumeUrl(row.token),
+          unsubscribeUrl: unsubscribeUrl(row.unsubscribeToken),
+        }),
+      );
+      if (outcome !== "sent") {
+        skipped += 1;
+        continue;
+      }
+      await db.update(signupDrafts).set({ rescueSentAt: now }).where(eq(signupDrafts.id, row.id));
+      sent += 1;
+    }
+  } catch (error) {
+    console.error("Could not send rescue emails", error instanceof Error ? error.name : "");
+  }
+  return { sent, skipped };
+}

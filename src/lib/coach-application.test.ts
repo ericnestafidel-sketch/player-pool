@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   emailOrPhoneError,
   parseCoachApplication,
+  parseSlimCoachApplication,
   phoneFormatError,
   valuesFromFormData,
 } from "@/lib/coach-application";
@@ -109,6 +110,27 @@ test("proof is still required unless a call is requested", () => {
   assert.equal(call.fieldErrors.proof, undefined);
   assert.equal(call.proofKind, "call");
   assert.equal(call.verifyUrl, null);
+});
+
+test("the short application is name, team, county, state, and one proof link", () => {
+  const parsed = parseSlimCoachApplication(
+    form({
+      fullName: "Jamie Coach",
+      teamName: "Indy 12U",
+      state: "IN",
+      county: "Marion",
+      proofUrl: "https://example.com/team",
+      eligibility: "on",
+      safetyRules: "on",
+    }),
+  );
+  assert.deepEqual(parsed.fieldErrors, {});
+  assert.equal(parsed.verifyUrl, "https://example.com/team");
+  assert.equal(parsed.values.agesCoached, "");
+  assert.equal(parsed.phone, null);
+  const missing = parseSlimCoachApplication(form({ fullName: "Jamie Coach", teamName: "Indy 12U", state: "IN", county: "Marion" }));
+  assert.match(missing.fieldErrors.proof ?? "", /proof link/);
+  assert.match(missing.fieldErrors.eligibility ?? "", /disqualifying/);
 });
 
 test("valuesFromFormData keeps entered fields for a failed submit", () => {

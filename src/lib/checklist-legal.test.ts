@@ -34,19 +34,22 @@ test("privacy and terms list the new coach and Need emails and the 14-day extend
 test("coach entry points go to account creation, and the application page does not loop backward", () => {
   const coaches = readFileSync(path.join(root, "src/app/(public)/coaches/page.tsx"), "utf8");
   const how = readFileSync(path.join(root, "src/app/(public)/coaches/how-approval-works/page.tsx"), "utf8");
-  const signUp = readFileSync(path.join(root, "src/app/(private)/coach/sign-up/[[...sign-up]]/page.tsx"), "utf8");
+  const signUp = readFileSync(path.join(root, "src/app/(private)/coach/apply/[[...apply]]/page.tsx"), "utf8");
   const signIn = readFileSync(path.join(root, "src/app/(private)/sign-in/[[...sign-in]]/page.tsx"), "utf8");
   const signup = readFileSync(path.join(root, "src/app/(private)/coach/signup/page.tsx"), "utf8");
+  const signUpRedirect = readFileSync(path.join(root, "src/app/(private)/coach/sign-up/[[...sign-up]]/page.tsx"), "utf8");
   const admin = readFileSync(path.join(root, "src/app/(private)/admin/page.tsx"), "utf8");
   assert.match(coaches, /href="\/coach\/sign-up"/);
   assert.doesNotMatch(coaches, /href="\/coach\/signup"/);
   assert.match(how, /href="\/coach\/sign-up"/);
   assert.doesNotMatch(signUp, /Back to requirements/);
   assert.match(signUp, /Create a coach account/);
-  assert.match(signUp, /forceRedirectUrl="\/coach\/signup"/);
+  assert.match(signUp, /forceRedirectUrl="\/coach\/apply"/);
+  assert.match(signUpRedirect, /\/coach\/apply/);
   assert.match(signIn, /href="\/coach\/sign-up"/);
   assert.match(signIn, /Parents and coaches sign in here/);
-  assert.match(signup, /redirect\(fromInvite \? "\/coach\/sign-up\?invite=1" : "\/coach\/sign-up"\)/);
+  assert.match(signup, /\/coach\/apply\?invite=1/);
+  assert.match(signup, /\/coach\/apply/);
   assert.doesNotMatch(admin, /not emailed yet/);
   assert.match(admin, /emailed to the coach/);
 });

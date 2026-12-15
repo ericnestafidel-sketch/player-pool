@@ -20,7 +20,7 @@ export async function submitCoach(
   formData: FormData,
 ): Promise<CoachFormState> {
   const viewer = await getRequestViewer();
-  if (!viewer) redirect("/coach/sign-up");
+  if (!viewer) redirect("/coach/apply");
   const result = await submitCoachApplication(viewer, formData);
   if (result.ok) redirect("/coach/pending");
   return {

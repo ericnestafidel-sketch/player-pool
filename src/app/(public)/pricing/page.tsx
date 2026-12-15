@@ -9,6 +9,7 @@ import {
   YEARLY_PRICE_CENTS,
 } from "@/lib/pricing";
 import { PlayerSignupCallToAction } from "@/components/player-signup-gate";
+import { SignupStepOne } from "@/components/signup-step-one";
 import { launchStateNames } from "@/lib/launch";
 import { withRedirect } from "@/lib/redirects";
 import { playerSignupStatus } from "@/lib/signup-access";
@@ -68,6 +69,7 @@ export default async function PricingPage() {
               ))}
             </ul>
             <div className="price-cta">
+              <SignupStepOne />
               <PlayerSignupCallToAction href={withRedirect("/sign-up", "/parent/player/new")} status={signupStatus}>
                 Create parent account
               </PlayerSignupCallToAction>

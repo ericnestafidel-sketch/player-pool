@@ -20,6 +20,7 @@ export default function robots(): MetadataRoute.Robots {
         "/players",
         "/continue",
         "/access-denied",
+        "/resume",
       ],
     },
     sitemap: `${siteOrigin()}/sitemap.xml`,
