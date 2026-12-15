@@ -18,4 +18,7 @@ test("sign-up redirects stay on known app paths", () => {
   assert.equal(safeRedirectPath("/board/not-an-id/extend/2027-06-24"), null);
   assert.equal(withRedirect("/sign-in", extend), `/sign-in?redirect_url=${encodeURIComponent(extend)}`);
   assert.equal(withRedirect("/sign-up", "/parent"), "/sign-up?redirect_url=%2Fparent");
+  const resume = "/resume/" + "a".repeat(43);
+  assert.equal(safeRedirectPath(resume), resume);
+  assert.equal(safeRedirectPath("/resume/short"), null);
 });

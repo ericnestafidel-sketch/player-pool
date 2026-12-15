@@ -1,5 +1,6 @@
 import { and, arrayOverlaps, count, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { boardPosts, boardReports, coaches, needAlerts, players, users } from "@/db/schema";
+import { settleCoachNeedPayouts } from "@/lib/affiliate-store";
 import { noteReferralNeedEnded, noteReferralNeedPosted } from "@/lib/referral";
 import { getDb } from "@/db";
 import { BASEBALL_LEVELS, BASEBALL_POSITIONS, boardAgeOptions, playerAgesForBoardAge } from "@/lib/coach-options";
@@ -453,6 +454,7 @@ export async function saveBoardPost(
     .returning({ id: boardPosts.id });
   if (!created) return { ok: false, error: "Could not save the post.", fieldErrors: {} };
   await noteReferralNeedPosted(viewer.userId, created.id, now);
+  await settleCoachNeedPayouts(viewer.userId);
   await deliverNeedPostedConfirmation({
     coachId: viewer.userId,
     postId: created.id,

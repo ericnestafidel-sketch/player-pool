@@ -12,7 +12,7 @@ test("public pages stay indexable and private /coach routes stay noindex", async
   for (const path of ["/", "/pricing", "/privacy", "/terms", "/conduct", "/coaches", "/coaches/", "/contact", "/indianapolis-12u", "/chicago-12u", "/cincinnati-12u", "/guest-players", "/board", "/board/"]) {
     assert.equal(await robots(path), null, path);
   }
-  for (const path of ["/coach", "/coach/", "/coach/signup", "/coach/search", "/admin", "/parent", "/players/abc", "/api/players", "/sign-in", "/sign-up", "/verify-email", "/board/new", "/unsubscribe/abc"]) {
+  for (const path of ["/coach", "/coach/", "/coach/signup", "/coach/apply", "/coach/search", "/admin", "/parent", "/players/abc", "/api/players", "/sign-in", "/sign-up", "/verify-email", "/board/new", "/unsubscribe/abc", "/resume/abcdefghijklmnopqrst"]) {
     assert.equal(await robots(path), "noindex, nofollow", path);
   }
 });

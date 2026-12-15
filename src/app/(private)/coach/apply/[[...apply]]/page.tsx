@@ -1,0 +1,134 @@
+import { SignUp } from "@clerk/nextjs";
+import { connection } from "next/server";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { CoachApplyForm } from "@/components/coach-apply-form";
+import { FunnelBeacon } from "@/components/funnel-beacon";
+import { draftResumeToken, loadSignupDraft } from "@/lib/draft-store";
+import { ALREADY_ON_PLAYER_POOL } from "@/lib/referral-rules";
+import { clerkConfigured, getRequestViewer } from "@/lib/viewer";
+
+export const metadata: Metadata = {
+  title: "Coach application",
+  robots: { index: false, follow: false },
+};
+
+type ApplyParams = { apply?: string[] };
+type ApplySearch = { invite?: string; draft?: string; notice?: string };
+
+export default function CoachApplyPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<ApplyParams>;
+  searchParams: Promise<ApplySearch>;
+}) {
+  return (
+    <Suspense fallback={<main className="coach-signup">Loading…</main>}>
+      <CoachApply params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function CoachApply({
+  params,
+  searchParams,
+}: {
+  params: Promise<ApplyParams>;
+  searchParams: Promise<ApplySearch>;
+}) {
+  await connection();
+  const [route, query] = await Promise.all([params, searchParams]);
+  const steps = route.apply ?? [];
+  const atStart = steps.length === 0;
+  const fromInvite = query.invite === "1";
+  if (!clerkConfigured()) {
+    return (
+      <main className="coach-signup">
+        <div className="auth-wrap">
+          <h1>Create a coach account</h1>
+          <p className="lead">Clerk keys are required before a coach account can be created.</p>
+        </div>
+      </main>
+    );
+  }
+  const viewer = atStart ? await getRequestViewer() : null;
+  if (viewer?.role === "admin") redirect("/admin");
+  if (viewer?.role === "parent" || viewer?.signupIntent === "parent") {
+    return (
+      <main className="form-wrap">
+        <h1>This login is a parent account</h1>
+        <p className="lead">Parents list players. Coaches need a separate login.</p>
+        <Link className="btn navy" href="/parent">
+          Go to your players
+        </Link>
+      </main>
+    );
+  }
+  if (viewer?.role === "coach") {
+    if (fromInvite) {
+      return (
+        <main className="form-wrap">
+          <h1>{"You're already on Player Pool"}</h1>
+          <p className="lead">{ALREADY_ON_PLAYER_POOL}</p>
+          <Link className="btn navy" href={viewer.coachStatus === "approved" ? "/coach/search" : "/coach/pending"}>
+            Go to your coach account
+          </Link>
+        </main>
+      );
+    }
+    redirect(viewer.coachStatus === "approved" ? "/coach/search" : "/coach/pending");
+  }
+  if (!viewer) {
+    return (
+      <main className="coach-signup">
+        <div className="auth-wrap">
+          {atStart ? <FunnelBeacon audience="coach" event="start" /> : null}
+          <h1>Create a coach account</h1>
+          <p className="lead">
+            Step 1 is this account. Step 2 is your name, team, county, and one proof link. You will
+            not see players until you are approved. <Link href="/coaches/how-approval-works">How approval works</Link>.
+          </p>
+          {fromInvite ? (
+            <p className="meta">
+              <Link href="/sign-in">{ALREADY_ON_PLAYER_POOL}</Link>
+            </p>
+          ) : null}
+          <SignUp
+            routing="path"
+            path="/coach/apply"
+            signInUrl="/sign-in"
+            forceRedirectUrl="/coach/apply"
+            unsafeMetadata={{ signupIntent: "coach" }}
+          />
+        </div>
+      </main>
+    );
+  }
+  const saved = await loadSignupDraft({
+    audience: "coach",
+    token: await draftResumeToken(query.draft),
+    userId: viewer.userId,
+  });
+  const notice =
+    query.notice === "emailed"
+      ? "We saved this application and emailed you a private link to it."
+      : query.notice === "saved"
+        ? "We saved this application. The resume email sends when email delivery is configured."
+        : query.notice === "error"
+          ? "Could not save this application."
+          : null;
+  return (
+    <main className="form-wrap">
+      <FunnelBeacon audience="coach" event="dropoff" step="application" />
+      <h1>Coach application</h1>
+      <p className="lead">
+        Name, team, county, and one proof link. We email you either way, usually within 24–48 hours.
+      </p>
+      {notice ? <p className="meta">{notice}</p> : null}
+      <CoachApplyForm draft={saved?.coach} />
+    </main>
+  );
+}

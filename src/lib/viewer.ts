@@ -181,7 +181,7 @@ export function homeFor(viewer: Viewer): string {
   if (viewer.role === "coach") {
     return viewer.coachStatus === "approved" ? "/coach/search" : "/coach/pending";
   }
-  if (viewer.signupIntent === "coach") return "/coach/signup";
+  if (viewer.signupIntent === "coach") return "/coach/apply";
   return "/continue";
 }
 

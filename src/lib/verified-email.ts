@@ -14,6 +14,7 @@ const EXEMPT_PREFIXES = [
   "/sign-up",
   "/coach/sign-up",
   "/coach/signup",
+  "/coach/apply",
   "/continue",
   VERIFY_EMAIL_PATH,
 ];

@@ -131,8 +131,19 @@ try {
   }
   await recordJournal("0020_need_reminder_email_case");
 
+  // 0021: affiliate attribution, anonymous funnel counts, and signup drafts.
+  // Every statement is guarded, so a second run is a no-op.
+  const affiliateSql = readFileSync("drizzle/0021_affiliate_funnel.sql", "utf8");
+  for (const statement of affiliateSql
+    .split("--> statement-breakpoint")
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    await client.query(statement);
+  }
+  await recordJournal("0021_affiliate_funnel");
+
   await client.query("commit");
-  console.log("[migrate] Release migrations through 0020 are applied.");
+  console.log("[migrate] Release migrations through 0021 are applied.");
 } catch (error) {
   await client.query("rollback").catch(() => {});
   console.error("[migrate] Migration failed:", error instanceof Error ? error.message : "unknown error");

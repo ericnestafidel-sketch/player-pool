@@ -1,0 +1,25 @@
+"use server";
+
+import { recordFunnelEvent } from "@/lib/funnel-store";
+import type { FunnelAudience } from "@/lib/funnel";
+import { getRequestViewer } from "@/lib/viewer";
+
+const CLIENT_EVENTS = ["start", "dropoff"] as const;
+
+/** Browser beacon for start and drop-off only. Later steps are recorded on the server. */
+export async function markFunnelStep(audience: FunnelAudience, event: string, step = ""): Promise<void> {
+  if (audience !== "parent" && audience !== "coach") return;
+  if (!CLIENT_EVENTS.includes(event as (typeof CLIENT_EVENTS)[number])) return;
+  let userId: string | null = null;
+  try {
+    userId = (await getRequestViewer())?.userId ?? null;
+  } catch {
+    userId = null;
+  }
+  await recordFunnelEvent({
+    audience,
+    event: event as (typeof CLIENT_EVENTS)[number],
+    step,
+    userId,
+  });
+}

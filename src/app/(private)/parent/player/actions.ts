@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { and, eq, isNull } from "drizzle-orm";
@@ -18,6 +19,10 @@ import { requireParentActor } from "@/lib/parent-actor";
 import { getRequestViewer } from "@/lib/viewer";
 import { normalizeHeardAbout } from "@/lib/signup-source";
 import { VERIFY_EMAIL_PATH } from "@/lib/verified-email";
+import { persistPlayerAffiliate } from "@/lib/affiliate-store";
+import { completeSignupDraft, saveSignupDraft } from "@/lib/draft-store";
+import { recordFunnelEvent } from "@/lib/funnel-store";
+import { parentDraftFromForm, rescueOptInChecked } from "@/lib/signup-draft";
 
 export type PlayerFormState = {
   ok?: boolean;
@@ -139,7 +144,26 @@ export async function savePlayer(
       await sendParentWelcomeOnce(welcomeParentId);
     });
   }
-  if (!existingId) redirect(`/parent/player/${result.id}?created=1`);
+  if (!existingId) {
+    await persistPlayerAffiliate({
+      playerId: result.id,
+      parentId: id,
+      state: parsed.value.state,
+      ageGroup: parsed.value.ageGroup,
+      birthYear: parsed.value.birthYear,
+      county: parsed.value.county,
+      adminTest: viewer.role === "admin",
+      createdAt: new Date(),
+    });
+    await recordFunnelEvent({
+      audience: "parent",
+      event: "listing_visible",
+      userId: id,
+      isTest: viewer.role === "admin",
+    });
+    await completeSignupDraft(id, "parent");
+    redirect(`/parent/player/${result.id}?created=1`);
+  }
   return { ok: true, fieldErrors: {} };
 }
 
@@ -160,6 +184,26 @@ async function recordFirstPlayerAgreement(parentId: string, agreed: boolean): Pr
     .set({ termsAcceptedAt: new Date(), termsVersion: LEGAL_VERSION })
     .where(eq(parents.userId, parentId));
   return null;
+}
+
+export async function saveListingDraft(formData: FormData): Promise<void> {
+  const viewer = await getRequestViewer();
+  if (!viewer) redirect("/sign-in");
+  const payload = parentDraftFromForm(formData);
+  const headerList = await headers();
+  const ip = headerList.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+  const saved = await saveSignupDraft({
+    audience: "parent",
+    userId: viewer.userId,
+    email: null,
+    step: "listing",
+    payload,
+    rescueOptIn: rescueOptInChecked(formData),
+    ip,
+  });
+  await recordFunnelEvent({ audience: "parent", event: "dropoff", step: "listing", userId: viewer.userId });
+  const notice = saved.ok ? (saved.emailed ? "emailed" : "saved") : "error";
+  redirect(`/parent/player/new?draft=${saved.ok ? saved.token : ""}&notice=${notice}`);
 }
 
 export async function pausePlayer(formData: FormData) {

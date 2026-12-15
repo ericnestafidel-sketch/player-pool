@@ -9,9 +9,9 @@ const privacy = readFileSync(path.join(root, "src/content/legal/privacy.md"), "u
 const terms = readFileSync(path.join(root, "src/content/legal/terms.md"), "utf8");
 
 test("privacy and terms say the public Needs board is indexed without identifiers", () => {
-  assert.equal(LEGAL_VERSION, "2026-12-14");
-  assert.match(privacy, /\*\*Last updated December 14, 2026\*\*/);
-  assert.match(terms, /\*\*Last updated December 13, 2026\*\*/);
+  assert.equal(LEGAL_VERSION, "2026-12-15");
+  assert.match(privacy, /\*\*Last updated December 15, 2026\*\*/);
+  assert.match(terms, /\*\*Last updated December 15, 2026\*\*/);
   for (const doc of [privacy, terms]) {
     assert.match(doc, /search engines may index it/);
     assert.match(doc, /count of open Needs/);

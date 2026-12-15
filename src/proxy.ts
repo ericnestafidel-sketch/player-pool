@@ -2,6 +2,15 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { canEditPlayer, canReadPlayer, isPlayerId } from "@/lib/player-access";
 import {
+  AFFILIATE_COOKIE,
+  AFFILIATE_COOKIE_MAX_AGE,
+  affiliateTouchFromSearch,
+  parseAffiliateCookie,
+  resolveAffiliateTouch,
+  serializeAffiliateCookie,
+} from "@/lib/affiliate";
+import { FUNNEL_COOKIE, FUNNEL_COOKIE_MAX_AGE, isFunnelSessionKey } from "@/lib/funnel";
+import {
   normalizeSignupSource,
   SIGNUP_SOURCE_COOKIE,
   SOURCE_COOKIE_MAX_AGE,
@@ -37,6 +46,7 @@ const isPrivate = createRouteMatcher([
   "/board(.*)",
   "/unsubscribe(.*)",
   "/verify-email(.*)",
+  "/resume(.*)",
 ]);
 const isPublic = createRouteMatcher([
   "/",
@@ -65,6 +75,16 @@ function redirectTo(request: NextRequest, pathname: string) {
   const url = request.nextUrl.clone();
   url.pathname = pathname;
   url.search = "";
+  return stamp(NextResponse.redirect(url), request);
+}
+
+/** /coach/signup and /coach/sign-up open the short application. Clerk subpaths and ?invite=1 stay. */
+function redirectCoachApply(request: NextRequest) {
+  const path = request.nextUrl.pathname.replace(/\/+$/, "") || "/";
+  const rest = path.startsWith("/coach/sign-up/") ? path.slice("/coach/sign-up/".length) : "";
+  const url = request.nextUrl.clone();
+  url.pathname = rest ? `/coach/apply/${rest}` : "/coach/apply";
+  url.search = request.nextUrl.searchParams.get("invite") === "1" ? "invite=1" : "";
   return stamp(NextResponse.redirect(url), request);
 }
 
@@ -212,18 +232,49 @@ const withClerk = clerkMiddleware(async (auth, request) => {
  * Player routes fail closed: an approved coach, or the parent who owns the profile.
  */
 /** Remember an allowlisted ?ref= source (for example ?ref=pg) in a first-party cookie through sign-up. */
+function cookieOptions(maxAge: number) {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge,
+  };
+}
+
 function rememberSignupSource<T>(response: T, request: NextRequest): T {
   if (!(response instanceof NextResponse)) return response;
   const source = normalizeSignupSource(request.nextUrl.searchParams.get("ref"));
   if (!source) return response;
-  response.cookies.set(SIGNUP_SOURCE_COOKIE, source, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: SOURCE_COOKIE_MAX_AGE,
-  });
+  response.cookies.set(SIGNUP_SOURCE_COOKIE, source, cookieOptions(SOURCE_COOKIE_MAX_AGE));
   return response;
+}
+
+/** First affiliate link wins. A later affiliate link does not overwrite the cookie. */
+function rememberAffiliate<T>(response: T, request: NextRequest): T {
+  if (!(response instanceof NextResponse)) return response;
+  const existing = parseAffiliateCookie(request.cookies.get(AFFILIATE_COOKIE)?.value);
+  const incoming = affiliateTouchFromSearch(request.nextUrl.searchParams, new Date());
+  const next = resolveAffiliateTouch(existing, incoming);
+  if (!next.setCookie || !next.cookie) return response;
+  response.cookies.set(AFFILIATE_COOKIE, serializeAffiliateCookie(next.cookie), cookieOptions(AFFILIATE_COOKIE_MAX_AGE));
+  return response;
+}
+
+const FUNNEL_START_PATHS = ["/sign-up", "/coach/apply", "/parent/player/new"];
+
+function rememberFunnelSession<T>(response: T, request: NextRequest): T {
+  if (!(response instanceof NextResponse)) return response;
+  const path = request.nextUrl.pathname.replace(/\/+$/, "") || "/";
+  const onFunnel = FUNNEL_START_PATHS.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+  if (!onFunnel) return response;
+  if (isFunnelSessionKey(request.cookies.get(FUNNEL_COOKIE)?.value)) return response;
+  response.cookies.set(FUNNEL_COOKIE, crypto.randomUUID(), cookieOptions(FUNNEL_COOKIE_MAX_AGE));
+  return response;
+}
+
+function rememberVisits<T>(response: T, request: NextRequest): T {
+  return rememberFunnelSession(rememberAffiliate(rememberSignupSource(response, request), request), request);
 }
 
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
@@ -235,14 +286,17 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     path === "/api/cron/coach-welcome" ||
     path.startsWith("/api/admin/")
   ) {
-    return rememberSignupSource(stamp(NextResponse.next(), request), request);
+    return rememberVisits(stamp(NextResponse.next(), request), request);
   }
   if (path === "/code-of-conduct") {
-    return rememberSignupSource(redirectTo(request, "/conduct"), request);
+    return rememberVisits(redirectTo(request, "/conduct"), request);
+  }
+  if (path === "/coach/signup" || path === "/coach/sign-up" || path.startsWith("/coach/sign-up/")) {
+    return rememberVisits(redirectCoachApply(request), request);
   }
   if (!clerkConfigured()) {
     if (isPublic(request) || isPublicBoardList(request)) {
-      return rememberSignupSource(stamp(NextResponse.next(), request), request);
+      return rememberVisits(stamp(NextResponse.next(), request), request);
     }
     const locked =
       isCoachSearch(request) ||
@@ -253,11 +307,11 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
       isAdmin(request) ||
       isCoachArea(request) ||
       isBoard(request);
-    if (locked) return rememberSignupSource(redirectTo(request, "/sign-in"), request);
-    return rememberSignupSource(stamp(NextResponse.next(), request), request);
+    if (locked) return rememberVisits(redirectTo(request, "/sign-in"), request);
+    return rememberVisits(stamp(NextResponse.next(), request), request);
   }
   const response = await withClerk(request, event);
-  return rememberSignupSource(response, request);
+  return rememberVisits(response, request);
 }
 
 export const config = {

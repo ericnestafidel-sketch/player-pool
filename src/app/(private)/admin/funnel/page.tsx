@@ -1,0 +1,140 @@
+import { connection } from "next/server";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { AdminNav } from "@/components/admin-nav";
+import { ensureAdminRecord } from "@/lib/accounts";
+import { CLERK_EMAIL_LINK_DASHBOARD_SETTING } from "@/lib/clerk-email-link";
+import { formatCompletionRate, FUNNEL_JUDGING_FLOOR, JANUARY_ADS_GATE } from "@/lib/funnel";
+import { loadFunnelSummary } from "@/lib/funnel-store";
+import type { FunnelAudienceTotals } from "@/lib/funnel";
+import { clerkSaysAdmin, getRequestViewer } from "@/lib/viewer";
+import { sendRescueEmails } from "./actions";
+
+export const metadata: Metadata = {
+  title: "Signup funnel",
+  robots: { index: false, follow: false },
+};
+
+export default function FunnelPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ notice?: string; sent?: string; skipped?: string }>;
+}) {
+  return (
+    <Suspense fallback={<main className="admin">Loading funnel…</main>}>
+      <Funnel searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+function Totals({ title, totals, activation }: { title: string; totals: FunnelAudienceTotals; activation: string }) {
+  return (
+    <section className="section-card">
+      <h2>{title}</h2>
+      <p>
+        Completion rate: <strong>{formatCompletionRate(totals.completionRate)}</strong> ({activation})
+      </p>
+      <ul>
+        <li>Starts: {totals.starts}</li>
+        <li>Accounts created: {totals.accountCreated}</li>
+        <li>Listings visible: {totals.listingVisible}</li>
+        <li>Coaches approved: {totals.coachApproved}</li>
+        <li>First searches: {totals.firstSearch}</li>
+      </ul>
+      <h3>Drop-off</h3>
+      {totals.dropoff.length === 0 ? <p className="meta">No unfinished starts.</p> : null}
+      <ul>
+        {totals.dropoff.map((row) => (
+          <li key={row.step}>
+            {row.step}: {row.sessions}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+async function Funnel({
+  searchParams,
+}: {
+  searchParams: Promise<{ notice?: string; sent?: string; skipped?: string }>;
+}) {
+  await connection();
+  const viewer = await getRequestViewer();
+  if (!viewer) redirect("/sign-in");
+  const allowed = viewer.role === "admin" || (await clerkSaysAdmin(viewer.userId));
+  if (!allowed) redirect("/");
+  const adminState = await ensureAdminRecord(viewer.userId);
+  const params = await searchParams;
+  if (adminState !== "ready") {
+    return (
+      <main className="admin">
+        <AdminNav />
+        <h1>Signup funnel</h1>
+        <p>Connect the database before this view can load.</p>
+      </main>
+    );
+  }
+  const summary = await loadFunnelSummary();
+  return (
+    <main className="admin">
+      <AdminNav />
+      <h1>Signup funnel</h1>
+      <p className="lead">
+        Counts are anonymous and split by parent and coach. TEST profiles are excluded. Activation is a
+        visible listing for a parent, and the first search after approval for a coach.
+      </p>
+      <section className="section-card">
+        <h2>Judging notes</h2>
+        <p>{FUNNEL_JUDGING_FLOOR.note}</p>
+        <p>{JANUARY_ADS_GATE.note}</p>
+        <p className="meta">
+          Mystery-shop the full flow when you ask for it. There is no scheduled check. TEST profiles never
+          count toward the free 100.
+        </p>
+      </section>
+      {params.notice === "rescue" ? (
+        <p className="meta">
+          Rescue emails sent: {params.sent ?? "0"}. Skipped: {params.skipped ?? "0"}.
+        </p>
+      ) : null}
+      {summary ? (
+        <>
+          <Totals title="Parents" totals={summary.parent} activation="listing visible / starts" />
+          <Totals title="Coaches" totals={summary.coach} activation="first search / starts" />
+        </>
+      ) : (
+        <p>Connect the database before these totals can load.</p>
+      )}
+      <section className="section-card">
+        <h2>Unfinished sign-ups</h2>
+        <p className="meta">
+          One rescue email, only when the person checked the box, the purpose was logged, and they have not
+          unsubscribed or finished. This button is the send. Nothing sends on a schedule.
+        </p>
+        <form action={sendRescueEmails}>
+          <button className="btn navy" type="submit">
+            Send due rescue emails
+          </button>
+        </form>
+      </section>
+      <section className="section-card">
+        <h2>Email link sign-in</h2>
+        <p>
+          The app is ready for one passwordless route: Clerk&apos;s email link. Turn this on in the Clerk
+          dashboard. Do not turn on a social login for this test.
+        </p>
+        <p className="meta">{CLERK_EMAIL_LINK_DASHBOARD_SETTING}</p>
+      </section>
+      <section className="section-card">
+        <h2>Clarity</h2>
+        <p>
+          Microsoft Clarity is built and waiting on legal review. It stays off until CLARITY_PROJECT_ID is
+          set and CLARITY_LEGAL_REVIEW is approved. It then loads only on public marketing pages for
+          signed-out visitors, with all text and inputs masked.
+        </p>
+      </section>
+    </main>
+  );
+}

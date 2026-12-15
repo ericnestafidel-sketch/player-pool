@@ -9,7 +9,10 @@ import { PlayerSignupUnavailable } from "@/components/player-signup-gate";
 import { playerSignupStatus } from "@/lib/signup-access";
 import { parents } from "@/db/schema";
 import { getDb } from "@/db";
-import { emptyDraft, upcomingWeekends, WEEKENDS_SHOWN } from "@/lib/player-rules";
+import { FunnelBeacon } from "@/components/funnel-beacon";
+import { emptyDraft, upcomingWeekends, WEEKENDS_SHOWN, type PlayerDraft } from "@/lib/player-rules";
+import { draftResumeToken, loadSignupDraft } from "@/lib/draft-store";
+import type { ParentDraftPayload } from "@/lib/signup-draft";
 import { listSports, preferredSport } from "@/lib/sport";
 import { claimParent, ensureParentProfile } from "@/lib/accounts";
 import { getRequestViewer, usesParentArea } from "@/lib/viewer";
@@ -19,16 +22,45 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function NewPlayerPage() {
+export default function NewPlayerPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ draft?: string; notice?: string }>;
+}) {
   return (
     <Suspense fallback={<main className="parent-panel">Loading…</main>}>
-      <NewPlayer />
+      <NewPlayer searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function NewPlayer() {
+function withSavedDraft(sport: string, saved: ParentDraftPayload): PlayerDraft {
+  const base = emptyDraft(sport);
+  return {
+    ...base,
+    sport: saved.sport || base.sport,
+    birthYear: saved.birthYear,
+    ageGroup: saved.ageGroup,
+    positions: saved.positions,
+    skillLevels: saved.skillLevels,
+    state: saved.state,
+    county: saved.county,
+    status: saved.status,
+    travelMiles: saved.travelMiles,
+    note: saved.note,
+    stats: saved.stats.map((stat) => ({ ...stat, lockedName: false })),
+    highlights: saved.highlights,
+    availability: saved.availability as PlayerDraft["availability"],
+  };
+}
+
+async function NewPlayer({
+  searchParams,
+}: {
+  searchParams: Promise<{ draft?: string; notice?: string }>;
+}) {
   await connection();
+  const query = await searchParams;
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
   const signupStatus = await playerSignupStatus();
@@ -70,12 +102,29 @@ async function NewPlayer() {
       </main>
     );
   }
+  const savedDraft = await loadSignupDraft({
+    audience: "parent",
+    token: await draftResumeToken(query.draft),
+    userId: viewer.userId,
+  });
+  const draft = savedDraft?.parent ? withSavedDraft(sport.slug, savedDraft.parent) : emptyDraft(sport.slug);
+  const notice =
+    query.notice === "emailed"
+      ? "We saved this draft and emailed you a private link to it."
+      : query.notice === "saved"
+        ? "We saved this draft. The resume email sends when email delivery is configured."
+        : query.notice === "error"
+          ? "Could not save this draft."
+          : null;
   return (
     <main className="parent-panel">
+      <FunnelBeacon audience="parent" event="dropoff" step="listing" />
       <p className="meta">
         <Link href="/parent">Back to your players</Link>
       </p>
       <h1>Add a player</h1>
+      <p className="step-banner">Step 2 of 2 · Free · No card</p>
+      {notice ? <p className="meta">{notice}</p> : null}
       <p className="lead">
         Coaches see a number, state, and county. This form does not ask for a name, town, address,
         email, or phone.
@@ -83,7 +132,7 @@ async function NewPlayer() {
       <PlayerForm
         sports={sports}
         weekends={upcomingWeekends(WEEKENDS_SHOWN, new Date())}
-        draft={emptyDraft(sport.slug)}
+        draft={draft}
         needsAgreement={!parent?.termsAcceptedAt}
         askHeardAbout={!parent?.heardAbout}
       />

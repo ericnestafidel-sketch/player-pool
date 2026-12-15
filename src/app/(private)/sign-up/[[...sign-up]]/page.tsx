@@ -4,7 +4,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { FunnelBeacon } from "@/components/funnel-beacon";
 import { PlayerSignupUnavailable } from "@/components/player-signup-gate";
+import { SavePlaceForm } from "@/components/save-place-form";
+import { SignupStepOne } from "@/components/signup-step-one";
 import { playerSignupStatus } from "@/lib/signup-access";
 import { safeRedirectPath, withRedirect } from "@/lib/redirects";
 import { parentPostAuthPath } from "@/lib/parent-nudge";
@@ -15,7 +18,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-type SignUpSearch = { redirect_url?: string | string[] };
+type SignUpSearch = { redirect_url?: string | string[]; notice?: string };
 type SignUpParams = { "sign-up"?: string[] };
 
 function Agreement() {
@@ -67,10 +70,19 @@ async function ParentSignUp({
     if (viewer && (viewer.role === "coach" || viewer.signupIntent === "coach")) redirect(homeFor(viewer));
     return <PlayerSignupUnavailable status={signupStatus} />;
   }
+  const placeNotice =
+    query.notice === "emailed"
+      ? "We emailed you a private link to this sign-up."
+      : query.notice === "saved"
+        ? "We saved your place. The email sends when email delivery is configured."
+        : query.notice === "error"
+          ? "Could not save that email."
+          : null;
   if (!clerkConfigured()) {
     return (
       <main className="form-wrap">
         <h1>Parent sign up</h1>
+        <SignupStepOne />
         <Agreement />
         <p className="lead">
           Accounts need Clerk keys before anyone can sign up. Player profiles stay hidden until then.
@@ -89,8 +101,11 @@ async function ParentSignUp({
   }
   return (
     <main className={atStart ? "auth-wrap parent-signup parent-signup-start" : "auth-wrap parent-signup"}>
+      {atStart ? <FunnelBeacon audience="parent" event="start" /> : null}
       <h1>Parent sign up</h1>
+      {atStart ? <SignupStepOne /> : null}
       <Agreement />
+      {atStart ? <SavePlaceForm notice={placeNotice} /> : null}
       <SignUp
         routing="path"
         path="/sign-up"

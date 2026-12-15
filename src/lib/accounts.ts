@@ -9,7 +9,7 @@ import { LEGAL_VERSION } from "@/lib/legal";
 import { getDb } from "@/db";
 import { coachProfileAgeOptions, ORGANIZATIONS } from "@/lib/coach-options";
 import { selectedAges } from "@/lib/coach-profile";
-import { parseCoachApplication } from "@/lib/coach-application";
+import { parseCoachApplication, parseSlimCoachApplication } from "@/lib/coach-application";
 import { planAdminClaim } from "@/lib/admin-record";
 import { playerSignupStatus, SIGNUP_FULL_MESSAGE } from "@/lib/signup-access";
 import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
@@ -19,6 +19,10 @@ import { afterCoachStatusChange, planLinkAttribution, writeReferralAudit } from 
 import { sendPendingCoachAlert } from "@/lib/notify";
 import { adminAccess, mergePublicMetadata, type Viewer } from "@/lib/viewer";
 import { normalizeSignupSource, SIGNUP_SOURCE_COOKIE } from "@/lib/signup-source";
+import { persistCoachAffiliate, settleCoachNeedPayouts } from "@/lib/affiliate-store";
+import { attachDraftsToUser, completeSignupDraft } from "@/lib/draft-store";
+import { isTestProfileName } from "@/lib/funnel";
+import { recordFunnelEvent } from "@/lib/funnel-store";
 
 function text(value: FormDataEntryValue | null): string {
   return typeof value === "string" ? value.trim() : "";
@@ -123,6 +127,8 @@ export async function claimParent(viewer: Viewer): Promise<{ ok: true } | { ok: 
   } catch (error) {
     console.error("Could not sync parent role to Clerk", error instanceof Error ? error.name : "");
   }
+  await attachDraftsToUser(viewer.userId, email, "parent");
+  await recordFunnelEvent({ audience: "parent", event: "account_created", userId: viewer.userId });
   return { ok: true };
 }
 
@@ -399,7 +405,7 @@ export async function submitCoachApplication(
     if (existingCoach) return { ok: true };
   }
 
-  const parsed = parseCoachApplication(formData);
+  const parsed = formData.get("application") === "slim" ? parseSlimCoachApplication(formData) : parseCoachApplication(formData);
   if (Object.keys(parsed.fieldErrors).length) return { ok: false, fieldErrors: parsed.fieldErrors };
   const {
     values,
@@ -502,6 +508,15 @@ export async function submitCoachApplication(
     console.error("Could not send pending coach alert", error instanceof Error ? error.name : "");
   }
   await deliverCoachApplicationReceived(email, values.fullName);
+  await persistCoachAffiliate(viewer.userId);
+  await attachDraftsToUser(viewer.userId, email, "coach");
+  await completeSignupDraft(viewer.userId, "coach");
+  await recordFunnelEvent({
+    audience: "coach",
+    event: "account_created",
+    userId: viewer.userId,
+    isTest: isTestProfileName(values.fullName) || isTestProfileName(values.teamName),
+  });
   return { ok: true };
 }
 
@@ -633,7 +648,11 @@ export async function setCoachStatus(input: {
   } catch (error) {
     console.error("Could not sync coach status to Clerk", error instanceof Error ? error.name : "");
   }
-  if (input.status === "approved") await sendCoachWelcomeOnce(input.coachId);
+  if (input.status === "approved") {
+    await sendCoachWelcomeOnce(input.coachId);
+    await recordFunnelEvent({ audience: "coach", event: "coach_approved", userId: input.coachId });
+    await settleCoachNeedPayouts(input.coachId);
+  }
   if (input.status === "denied") await deliverCoachDeclined(input.coachId, input.reason);
   return { ok: true };
 }

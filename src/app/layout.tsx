@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/footer";
 import { IncompletePlayerNudge } from "@/components/incomplete-player-nudge";
 import { SiteHeader } from "@/components/site-header";
 import { SiteJsonLd } from "@/components/site-jsonld";
+import { bingVerificationMetadata } from "@/lib/bing";
 import { siteOrigin } from "@/lib/launch";
 import { clerkConfigured } from "@/lib/viewer";
 import "./globals.css";
@@ -40,6 +41,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
   },
+  verification: bingVerificationMetadata(),
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

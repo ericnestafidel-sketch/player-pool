@@ -586,6 +586,122 @@ export const referralEvents = pgTable(
   ],
 );
 
+/**
+ * First-touch affiliate values copied onto one player listing or one coach account.
+ * No name, email, phone, or Player #.
+ */
+export const affiliateTouches = pgTable(
+  "affiliate_touches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    playerId: uuid("player_id").references(() => players.id, { onDelete: "cascade" }),
+    coachId: text("coach_id").references(() => coaches.userId, { onDelete: "cascade" }),
+    source: text("source").notNull(),
+    medium: text("medium").notNull(),
+    campaign: text("campaign").notNull().default(""),
+    landedAt: timestamp("landed_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("affiliate_touches_player_unique").on(table.playerId),
+    uniqueIndex("affiliate_touches_coach_unique").on(table.coachId),
+  ],
+);
+
+/**
+ * One payout per player listing and per coach Need. verified_at is written once.
+ * paid_at is set by hand for a finished month. There is no cap.
+ */
+export const affiliatePayouts = pgTable(
+  "affiliate_payouts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    touchId: uuid("touch_id")
+      .notNull()
+      .references(() => affiliateTouches.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").references(() => players.id, { onDelete: "cascade" }),
+    needId: uuid("need_id").references(() => boardPosts.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    state: text("state"),
+    ageGroup: text("age_group"),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    ineligibleReason: text("ineligible_reason"),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    payoutMonth: text("payout_month"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("affiliate_payouts_player_unique").on(table.playerId),
+    uniqueIndex("affiliate_payouts_need_unique").on(table.needId),
+    index("affiliate_payouts_touch_idx").on(table.touchId),
+  ],
+);
+
+/** Anonymous step counts. No name, email, phone, or Player #. */
+export const funnelEvents = pgTable(
+  "funnel_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sessionKey: text("session_key").notNull(),
+    audience: text("audience").notNull(),
+    event: text("event").notNull(),
+    step: text("step").notNull().default(""),
+    isTest: boolean("is_test").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("funnel_events_once").on(table.sessionKey, table.audience, table.event, table.step),
+    index("funnel_events_audience_idx").on(table.audience, table.isTest),
+  ],
+);
+
+/** Private link from an anonymous session to an adult account. Deleted with the account. */
+export const funnelLinks = pgTable(
+  "funnel_links",
+  {
+    sessionKey: text("session_key").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    audience: text("audience").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("funnel_links_user_idx").on(table.userId)],
+);
+
+/**
+ * Unfinished parent or coach sign-up. Parent payloads have no child name, email, or phone.
+ * email is the adult address used for the resume link and the optional rescue email.
+ */
+export const signupDrafts = pgTable(
+  "signup_drafts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    token: text("token").notNull(),
+    audience: text("audience").notNull(),
+    userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+    email: text("email"),
+    step: text("step").notNull(),
+    payload: jsonb("payload").notNull().default({}),
+    resumeSentAt: timestamp("resume_sent_at", { withTimezone: true }),
+    rescueOptIn: boolean("rescue_opt_in").notNull().default(false),
+    rescueOptInAt: timestamp("rescue_opt_in_at", { withTimezone: true }),
+    rescuePurpose: text("rescue_purpose"),
+    rescueSentAt: timestamp("rescue_sent_at", { withTimezone: true }),
+    unsubscribedAt: timestamp("unsubscribed_at", { withTimezone: true }),
+    unsubscribeToken: text("unsubscribe_token").notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("signup_drafts_token_unique").on(table.token),
+    uniqueIndex("signup_drafts_unsubscribe_unique").on(table.unsubscribeToken),
+    index("signup_drafts_user_idx").on(table.userId),
+  ],
+);
+
 export const savedSearches = pgTable("saved_searches", {
   id: uuid("id").primaryKey().defaultRandom(),
   coachId: text("coach_id")

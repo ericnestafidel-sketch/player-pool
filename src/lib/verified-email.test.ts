@@ -36,6 +36,7 @@ test("public pages and sign-in, sign-up, setup, and the verify page are not gate
     "/sign-up",
     "/coach/signup",
     "/coach/sign-up",
+    "/coach/apply",
     "/continue",
     "/verify-email",
     "/unsubscribe/abc",
