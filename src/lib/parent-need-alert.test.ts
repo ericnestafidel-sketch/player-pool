@@ -4,14 +4,17 @@ import path from "node:path";
 import test from "node:test";
 import { findCounty, milesBetween, NEARBY_MILES } from "@/lib/county-distance";
 import { LEGAL_VERSION } from "@/lib/legal";
+import { POST as catchupPOST } from "@/app/api/admin/need-alerts/catchup/route";
 import {
   decideParentNeedAlerts,
+  decideParentNeedCatchup,
   needVisibleOnBoard,
   notifyParentsOfOpenNeed,
   parentNeedAlertCopy,
   parentNeedAlertOnTransition,
   playerVisibleForNeedAlert,
   PARENT_NEED_ALERT_SUBJECT,
+  PARENT_NEED_CATCHUP_CONFIRM,
   type ParentNeedCandidate,
   type ParentNeedPlayer,
 } from "@/lib/parent-need-alert";
@@ -186,6 +189,58 @@ test("the coach who posted the Need is not emailed as a parent", () => {
   );
 });
 
+function catchup(
+  players: ParentNeedPlayer[],
+  parents: ParentNeedCandidate[] = [parent()],
+  openNeed: NewPlayerAlertNeed = need(),
+  home = coach,
+) {
+  return decideParentNeedCatchup({ need: openNeed, coach: home, players, parents, now: NOW });
+}
+
+test("the catch-up matches age group and 25 miles, and ignores position and skill", () => {
+  assert.ok(milesBetween(county("IN", "Marion"), county("IN", "Hamilton")) <= NEARBY_MILES);
+  assert.deepEqual(catchup([player({ positions: ["Catcher"], skillLevels: ["Major"] })]), [
+    { parentId: "parent-1", deliver: true },
+  ]);
+  assert.deepEqual(catchup([player({ positions: [], skillLevels: [] })]), [
+    { parentId: "parent-1", deliver: true },
+  ]);
+  assert.deepEqual(decisions([player({ positions: ["Catcher"], skillLevels: ["Major"] })]), []);
+});
+
+test("the catch-up still requires the age group and the 25-mile radius", () => {
+  assert.ok(milesBetween(county("IN", "Marion"), county("IN", "Allen")) > NEARBY_MILES);
+  assert.deepEqual(catchup([player()], [parent()], need({ ageGroup: "10U" })), []);
+  assert.deepEqual(catchup([player()], [parent()], need({ county: "Allen", state: "IN" })), []);
+  assert.deepEqual(catchup([player()], [parent()], need({ county: "Cook", state: "IL" })), []);
+  assert.deepEqual(catchup([player({ county: "Not A County" })]), []);
+  assert.deepEqual(catchup([player()], [parent()], need({ county: "Carmel" }), { ...coach, county: "Marion" }), [
+    { parentId: "parent-1", deliver: true },
+  ]);
+});
+
+test("the catch-up skips TEST, paused, and purged profiles, and sends one email per parent", () => {
+  assert.deepEqual(catchup([player({ adminTest: true })]), []);
+  assert.deepEqual(catchup([player({ paused: true })]), []);
+  assert.deepEqual(catchup([player({ deletedAt: NOW })]), []);
+  assert.deepEqual(catchup([player({ listingOpen: false })]), []);
+  assert.deepEqual(
+    catchup(
+      [player({ positions: ["Catcher"] }), player({ positions: ["First Base"] })],
+      [parent()],
+    ),
+    [{ parentId: "parent-1", deliver: true }],
+  );
+  assert.deepEqual(catchup([player({ parentId: "coach-1" })], [parent({ parentId: "coach-1" })]), []);
+  assert.deepEqual(catchup([player()], [parent({ needAlerts: false })]), [
+    { parentId: "parent-1", deliver: false },
+  ]);
+  assert.deepEqual(catchup([player()], [parent({ alreadySent: true })]), []);
+  assert.deepEqual(catchup([player()], [parent()], need({ closedAt: NOW })), []);
+  assert.deepEqual(catchup([player()], [parent()], need(), { ...coach, status: "pending" }), []);
+});
+
 test("reassign emails only when the Need was not already on the board", () => {
   assert.equal(parentNeedAlertOnTransition(false, true), true);
   assert.equal(parentNeedAlertOnTransition(true, true), false);
@@ -291,6 +346,60 @@ test("parent Need alerts are wired to create, approval, admin post, and reassign
   assert.match(page, /NEARBY_MILES/);
   assert.match(unsub, /unsubscribeParentNeedAlertsByToken/);
   assert.equal(LEGAL_VERSION, "2026-12-16");
+  const standard = alert.slice(
+    alert.indexOf("export function decideParentNeedAlerts"),
+    alert.indexOf("export function catchupNeedMatchesPlayer"),
+  );
+  assert.match(standard, /openNeedMatchesPlayer/);
+  assert.doesNotMatch(standard, /catchupNeedMatchesPlayer/);
+  assert.doesNotMatch(board, /runParentNeedCatchup|decideParentNeedCatchup/);
+  assert.doesNotMatch(behalf, /runParentNeedCatchup|decideParentNeedCatchup/);
+  const catchupRoute = read("src/app/api/admin/need-alerts/catchup/route.ts");
+  assert.match(catchupRoute, /adminApiAuthorized/);
+  assert.match(catchupRoute, /runParentNeedCatchup/);
+  assert.match(catchupRoute, /dryRun !== false/);
+  assert.match(alert, /parentNeedAlertCopy\(/);
+  assert.match(alert, /onConflictDoNothing/);
+});
+
+test("the catch-up route refuses a send that is not confirmed", async () => {
+  const token = "c".repeat(40);
+  const before = process.env.ADMIN_API_TOKEN;
+  process.env.ADMIN_API_TOKEN = token;
+  try {
+    const denied = await catchupPOST(
+      new Request("https://player-pool.net/api/admin/need-alerts/catchup", { method: "POST", body: "{}" }),
+    );
+    assert.equal(denied.status, 401);
+    const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
+    const unconfirmed = await catchupPOST(
+      new Request("https://player-pool.net/api/admin/need-alerts/catchup", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ dryRun: false, ids: [POST] }),
+      }),
+    );
+    assert.equal(unconfirmed.status, 400);
+    const noIds = await catchupPOST(
+      new Request("https://player-pool.net/api/admin/need-alerts/catchup", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ dryRun: false, confirm: PARENT_NEED_CATCHUP_CONFIRM }),
+      }),
+    );
+    assert.equal(noIds.status, 400);
+    const badJson = await catchupPOST(
+      new Request("https://player-pool.net/api/admin/need-alerts/catchup", {
+        method: "POST",
+        headers,
+        body: "[]",
+      }),
+    );
+    assert.equal(badJson.status, 400);
+  } finally {
+    if (before === undefined) delete process.env.ADMIN_API_TOKEN;
+    else process.env.ADMIN_API_TOKEN = before;
+  }
 });
 
 test("privacy and terms describe parent Need-match emails and the opt-out", () => {
