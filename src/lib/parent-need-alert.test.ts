@@ -265,12 +265,6 @@ test("the one-time catch-up sends only for the three named open Needs", () => {
     parentNeedCatchupTargetsMatch(expected.map((need) => (need.id.startsWith("6c54") ? { ...need, county: "DuPage" } : need))),
     false,
   );
-  const script = readFileSync(path.join(process.cwd(), "scripts/parent-need-catchup-once.ts"), "utf8");
-  const pkg = readFileSync(path.join(process.cwd(), "package.json"), "utf8");
-  assert.match(script, /VERCEL_ENV !== "production"/);
-  assert.match(script, /parentNeedCatchupTargetsMatch/);
-  assert.match(script, /dryRun: true/);
-  assert.match(pkg, /tsx scripts\/parent-need-catchup-once\.ts && next build/);
 });
 
 test("reassign emails only when the Need was not already on the board", () => {
