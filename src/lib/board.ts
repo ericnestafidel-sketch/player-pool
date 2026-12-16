@@ -1,9 +1,9 @@
-import { and, arrayOverlaps, count, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
-import { boardPosts, boardReports, coaches, needAlerts, players, users } from "@/db/schema";
+import { and, count, desc, eq, gte, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { boardPosts, boardReports, coaches, needAlerts } from "@/db/schema";
 import { settleCoachNeedPayouts } from "@/lib/affiliate-store";
 import { noteReferralNeedEnded, noteReferralNeedPosted } from "@/lib/referral";
 import { getDb } from "@/db";
-import { BASEBALL_LEVELS, BASEBALL_POSITIONS, boardAgeOptions, playerAgesForBoardAge } from "@/lib/coach-options";
+import { BASEBALL_LEVELS, BASEBALL_POSITIONS, boardAgeOptions } from "@/lib/coach-options";
 import { isLaunchState, launchStateMessage, launchStates } from "@/lib/launch";
 import {
   boardFieldError,
@@ -22,10 +22,8 @@ import {
 } from "@/lib/board-rules";
 import { toPublicCoach, type PublicCoach } from "@/lib/coach-profile";
 import { BOARD_STATE_NAMES, canonicalCounty, isBoardState, type BoardState } from "@/lib/counties";
-import { MATCHING_NEED_SUBJECT } from "@/lib/message-text";
-import { sendThrottledNotification } from "@/lib/notify";
-import { NOTIFY_BOARD_WINDOW_MS } from "@/lib/rate-limit";
 import { selectIndianapolis12uNeeds } from "@/lib/indy-12u";
+import { notifyParentsOfOpenNeed } from "@/lib/parent-need-alert";
 import { deliverNeedPostedConfirmation } from "@/lib/need-lifecycle";
 import { isPlayerId } from "@/lib/player-access";
 import type { Viewer } from "@/lib/viewer";
@@ -461,63 +459,13 @@ export async function saveBoardPost(
     title: boardNeedTitle({ ageGroup: values.ageGroup, positions: values.positions }),
     closesOn: values.closesOn,
   });
+  // Coach posts and POST /api/admin/needs (and the admin form) both save here. Editing a Need does not.
   try {
-    await notifyMatchingParents({
-      id: created.id,
-      coachId: viewer.userId,
-      state: values.state,
-      county: values.county,
-      ageGroup: values.ageGroup,
-      positions: values.positions,
-    });
+    await notifyParentsOfOpenNeed(created.id);
   } catch (error) {
     console.error("Could not notify parents about a Need", error instanceof Error ? error.name : "");
   }
   return { ok: true, id: created.id };
-}
-
-async function notifyMatchingParents(post: {
-  id: string;
-  coachId: string;
-  state: string;
-  county: string;
-  ageGroup: string;
-  positions: string[];
-}): Promise<void> {
-  const db = getDb();
-  if (!db || post.positions.length === 0) return;
-  const matches = await db
-    .select({ parentId: players.parentId, email: users.email })
-    .from(players)
-    .innerJoin(users, eq(users.id, players.parentId))
-    .where(
-      and(
-        isNull(players.deletedAt),
-        eq(players.adminTest, false),
-        eq(players.state, post.state),
-        sql`lower(${players.county}) = ${post.county.toLowerCase()}`,
-        inArray(players.ageGroup, playerAgesForBoardAge(post.ageGroup)),
-        arrayOverlaps(players.positions, post.positions),
-      ),
-    );
-  const seen = new Set<string>();
-  for (const match of matches) {
-    if (!match.parentId || match.parentId === post.coachId || seen.has(match.parentId)) continue;
-    seen.add(match.parentId);
-    await db
-      .insert(needAlerts)
-      .values({ parentId: match.parentId, postId: post.id })
-      .onConflictDoNothing();
-    if (match.email)
-      await sendThrottledNotification({
-        to: match.email,
-        recipientId: match.parentId,
-        linkPath: "/board",
-        scope: "board",
-        scopeWindowMs: NOTIFY_BOARD_WINDOW_MS,
-        subject: MATCHING_NEED_SUBJECT,
-      });
-  }
 }
 
 export async function unreadNeedAlertCount(parentId: string): Promise<number> {

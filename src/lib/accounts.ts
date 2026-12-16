@@ -14,6 +14,7 @@ import { planAdminClaim } from "@/lib/admin-record";
 import { playerSignupStatus, SIGNUP_FULL_MESSAGE } from "@/lib/signup-access";
 import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
 import { sendCoachWelcomeOnce } from "@/lib/coach-welcome";
+import { notifyParentsOfCoachNeeds } from "@/lib/parent-need-alert";
 import { ALREADY_ON_PLAYER_POOL, COACH_INVITE_COOKIE, parseInviteCookie } from "@/lib/referral-rules";
 import { afterCoachStatusChange, planLinkAttribution, writeReferralAudit } from "@/lib/referral";
 import { sendPendingCoachAlert } from "@/lib/notify";
@@ -284,14 +285,24 @@ async function relinkUserAccount(
       phone: input.phone,
     });
   }
+  const [existingParent] = await tx
+    .select({ alertToken: parents.alertToken })
+    .from(parents)
+    .where(eq(parents.userId, oldId))
+    .limit(1);
+  if (existingParent) {
+    // Free the unique unsubscribe token before the new row takes it.
+    await tx.update(parents).set({ alertToken: randomUUID() }).where(eq(parents.userId, oldId));
+  }
+  const alertTokenSql = existingParent ? sql`${existingParent.alertToken}::uuid` : sql`alert_token`;
   await tx.execute(sql`
     insert into parents (
       user_id, display_name, terms_accepted_at, terms_version, signup_source, heard_about,
-      welcome_emailed_at, retention_notice_sent_at
+      welcome_emailed_at, retention_notice_sent_at, need_alerts, alert_token
     )
     select
       ${newId}, display_name, terms_accepted_at, terms_version, signup_source, heard_about,
-      welcome_emailed_at, retention_notice_sent_at
+      welcome_emailed_at, retention_notice_sent_at, need_alerts, ${alertTokenSql}
     from parents where user_id = ${oldId}
     on conflict (user_id) do nothing
   `);
@@ -656,6 +667,11 @@ export async function setCoachStatus(input: {
   }
   if (input.status === "approved") {
     await sendCoachWelcomeOnce(input.coachId);
+    try {
+      await notifyParentsOfCoachNeeds(input.coachId);
+    } catch (error) {
+      console.error("Could not email parents about this coach's Needs", error instanceof Error ? error.name : "");
+    }
     await recordFunnelEvent({ audience: "coach", event: "coach_approved", userId: input.coachId });
     await settleCoachNeedPayouts(input.coachId);
   }

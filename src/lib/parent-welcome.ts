@@ -10,8 +10,8 @@ export const PARENT_WELCOME_SUBJECT = "Welcome to Player Pool";
 
 /**
  * Welcome email for a parent, sent once after their first (non-test) player profile is created.
- * No player data, no counts, no affiliations. Signed by the team. Transactional account email, so
- * there is no unsubscribe link (parents have no notification-preference unsubscribe).
+ * No player data, no counts, no affiliations. Signed by the team. This one-time account email
+ * has no unsubscribe link. Need-match emails have their own.
  */
 export function parentWelcomeCopy(input: {
   displayName: string;

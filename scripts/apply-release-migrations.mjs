@@ -152,8 +152,19 @@ try {
   }
   await recordJournal("0022_coach_proof_choices");
 
+  // 0023: parent Need-match emails, on by default, with a one-click unsubscribe token.
+  // Guarded, so a second run is a no-op.
+  const parentNeedSql = readFileSync("drizzle/0023_parent_need_alerts.sql", "utf8");
+  for (const statement of parentNeedSql
+    .split("--> statement-breakpoint")
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    await client.query(statement);
+  }
+  await recordJournal("0023_parent_need_alerts");
+
   await client.query("commit");
-  console.log("[migrate] Release migrations through 0022 are applied.");
+  console.log("[migrate] Release migrations through 0023 are applied.");
 } catch (error) {
   await client.query("rollback").catch(() => {});
   console.error("[migrate] Migration failed:", error instanceof Error ? error.message : "unknown error");

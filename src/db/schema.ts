@@ -69,7 +69,11 @@ export const parents = pgTable("parents", {
    * if still inactive. Cleared when the parent signs in or becomes active again.
    */
   retentionNoticeSentAt: timestamp("retention_notice_sent_at", { withTimezone: true }),
-});
+  /** Email this parent when a new Need within about 25 miles matches one of their players. On by default. */
+  needAlerts: boolean("need_alerts").notNull().default(true),
+  /** Random token for the one-click unsubscribe link in those emails. Never shown to anyone else. */
+  alertToken: uuid("alert_token").notNull().defaultRandom(),
+}, (table) => [uniqueIndex("parents_alert_token_unique").on(table.alertToken)]);
 
 export const coaches = pgTable(
   "coaches",
@@ -444,7 +448,11 @@ export const threadReports = pgTable(
   (table) => [index("thread_reports_request_idx").on(table.requestId, table.createdAt)],
 );
 
-/** A parent is told when a new Need matches their player's state, county, age group, and position. */
+/**
+ * One row per parent per Need. Written when a Need goes live and matches a visible player.
+ * The unique (parent, post) pair is the sent-log, so reassigning or editing that Need does not email again.
+ * readAt is the in-app notice on the parent page.
+ */
 export const needAlerts = pgTable(
   "need_alerts",
   {

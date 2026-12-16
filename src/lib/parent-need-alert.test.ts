@@ -1,0 +1,314 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { findCounty, milesBetween, NEARBY_MILES } from "@/lib/county-distance";
+import { LEGAL_VERSION } from "@/lib/legal";
+import {
+  decideParentNeedAlerts,
+  needVisibleOnBoard,
+  notifyParentsOfOpenNeed,
+  parentNeedAlertCopy,
+  parentNeedAlertOnTransition,
+  playerVisibleForNeedAlert,
+  PARENT_NEED_ALERT_SUBJECT,
+  type ParentNeedCandidate,
+  type ParentNeedPlayer,
+} from "@/lib/parent-need-alert";
+import { type NewPlayerAlertNeed } from "@/lib/new-player-alert";
+
+/** Noon in Indiana on this date, so "today" for open-Need dates is 2026-06-15. */
+const NOW = new Date("2026-06-15T16:00:00.000Z");
+const POST = "11111111-1111-4111-8111-111111111111";
+const TOKEN = "22222222-2222-4222-8222-222222222222";
+
+function county(state: string, name: string) {
+  const found = findCounty(state, name);
+  assert.ok(found, `${name}, ${state} should resolve`);
+  return found;
+}
+
+function player(overrides: Partial<ParentNeedPlayer> = {}): ParentNeedPlayer {
+  return {
+    parentId: "parent-1",
+    ageGroup: "12U",
+    positions: ["Pitcher", "Shortstop"],
+    skillLevels: ["AA"],
+    state: "IN",
+    county: "Marion",
+    adminTest: false,
+    paused: false,
+    deletedAt: null,
+    ...overrides,
+  };
+}
+
+function parent(overrides: Partial<ParentNeedCandidate> = {}): ParentNeedCandidate {
+  return {
+    parentId: "parent-1",
+    email: "parent@example.com",
+    needAlerts: true,
+    alreadySent: false,
+    ...overrides,
+  };
+}
+
+function need(overrides: Partial<NewPlayerAlertNeed> = {}): NewPlayerAlertNeed {
+  return {
+    coachId: "coach-1",
+    ageGroup: "12U",
+    positions: ["Pitcher"],
+    skillLevels: ["AA"],
+    state: "IN",
+    county: "Hamilton",
+    closedAt: null,
+    hiddenAt: null,
+    removedAt: null,
+    closesOn: "2026-06-20",
+    endsOn: "2026-06-21",
+    ...overrides,
+  };
+}
+
+const coach = { userId: "coach-1", state: "IN", county: "Marion", status: "approved" };
+
+function decisions(
+  players: ParentNeedPlayer[],
+  parents: ParentNeedCandidate[] = [parent()],
+  openNeed: NewPlayerAlertNeed = need(),
+  home = coach,
+) {
+  return decideParentNeedAlerts({ need: openNeed, coach: home, players, parents, now: NOW });
+}
+
+test("an open Need within 25 miles that matches age, position, and skill emails that parent", () => {
+  assert.ok(milesBetween(county("IN", "Marion"), county("IN", "Hamilton")) <= NEARBY_MILES);
+  assert.equal(NEARBY_MILES, 25);
+  const rows = decisions([player()]);
+  assert.deepEqual(rows, [{ parentId: "parent-1", deliver: true }]);
+  assert.ok(needVisibleOnBoard({ ...need(), coachStatus: "approved" }, NOW));
+});
+
+test("a Need more than 25 miles away does not email the parent", () => {
+  assert.ok(milesBetween(county("IN", "Marion"), county("IN", "Allen")) > NEARBY_MILES);
+  assert.deepEqual(decisions([player()], [parent()], need({ county: "Allen", state: "IN" })), []);
+  assert.deepEqual(decisions([player()], [parent()], need({ county: "Cook", state: "IL" })), []);
+});
+
+test("a mismatched age group, position, or skill level does not email the parent", () => {
+  assert.deepEqual(decisions([player()], [parent()], need({ ageGroup: "10U" })), []);
+  assert.deepEqual(decisions([player()], [parent()], need({ positions: ["Catcher"] })), []);
+  assert.deepEqual(decisions([player()], [parent()], need({ skillLevels: ["Major"] })), []);
+  assert.deepEqual(decisions([player()], [parent()], need({ positions: ["Shortstop"], skillLevels: [] })), [
+    { parentId: "parent-1", deliver: true },
+  ]);
+});
+
+test("a Need with no skill level does not filter on skill", () => {
+  assert.deepEqual(decisions([player({ skillLevels: [] })], [parent()], need({ skillLevels: [] })), [
+    { parentId: "parent-1", deliver: true },
+  ]);
+  assert.deepEqual(decisions([player({ skillLevels: [] })], [parent()], need({ skillLevels: ["AA"] })), []);
+});
+
+test("the same county matches, and an unresolved Need county falls back to the coach county", () => {
+  assert.deepEqual(decisions([player()], [parent()], need({ county: "Marion" })), [
+    { parentId: "parent-1", deliver: true },
+  ]);
+  assert.deepEqual(
+    decisions([player()], [parent()], need({ county: "Carmel" }), { ...coach, county: "Marion" }),
+    [{ parentId: "parent-1", deliver: true }],
+  );
+  assert.deepEqual(
+    decisions([player()], [parent()], need({ county: "Carmel" }), { ...coach, county: "Allen" }),
+    [],
+  );
+});
+
+test("a closed, hidden, removed, expired, or unapproved Need does not email", () => {
+  assert.deepEqual(decisions([player()], [parent()], need({ closedAt: NOW })), []);
+  assert.deepEqual(decisions([player()], [parent()], need({ hiddenAt: NOW })), []);
+  assert.deepEqual(decisions([player()], [parent()], need({ removedAt: NOW })), []);
+  assert.deepEqual(decisions([player()], [parent()], need({ closesOn: "2026-06-14" })), []);
+  assert.deepEqual(decisions([player()], [parent(), parent({ parentId: "parent-2" })], need(), { ...coach, status: "pending" }), []);
+  assert.equal(needVisibleOnBoard({ ...need(), coachStatus: "suspended" }, NOW), false);
+});
+
+test("several matching players on one parent still produce one email", () => {
+  const rows = decisions([
+    player(),
+    player({ positions: ["Shortstop"], skillLevels: ["A"] }),
+    player({ parentId: "parent-2", county: "Hamilton" }),
+  ], [parent(), parent({ parentId: "parent-2", email: "other@example.com" })]);
+  assert.deepEqual(rows, [
+    { parentId: "parent-1", deliver: true },
+    { parentId: "parent-2", deliver: true },
+  ]);
+});
+
+test("an opted-out parent is recorded but not emailed", () => {
+  assert.deepEqual(decisions([player()], [parent({ needAlerts: false })]), [
+    { parentId: "parent-1", deliver: false },
+  ]);
+  assert.deepEqual(decisions([player()], [parent({ email: null })]), [
+    { parentId: "parent-1", deliver: false },
+  ]);
+  assert.deepEqual(decisions([player()], [parent({ email: "  " })]), [
+    { parentId: "parent-1", deliver: false },
+  ]);
+});
+
+test("a parent already emailed for this Need is not selected again", () => {
+  assert.deepEqual(decisions([player(), player({ positions: ["Shortstop"] })], [parent({ alreadySent: true })]), []);
+  const first = decisions([player()]);
+  assert.equal(first[0]?.deliver, true);
+  assert.deepEqual(decisions([player()], [parent({ alreadySent: true })]), []);
+});
+
+test("TEST profiles, paused profiles, and profiles pending purge are skipped", () => {
+  const visible = { adminTest: false, paused: false, deletedAt: null };
+  assert.equal(playerVisibleForNeedAlert(visible), true);
+  assert.equal(playerVisibleForNeedAlert({ ...visible, adminTest: true }), false);
+  assert.equal(playerVisibleForNeedAlert({ ...visible, paused: true }), false);
+  assert.equal(playerVisibleForNeedAlert({ ...visible, deletedAt: NOW }), false);
+  assert.equal(playerVisibleForNeedAlert({ ...visible, listingOpen: false }), false);
+  assert.deepEqual(decisions([player({ adminTest: true })]), []);
+  assert.deepEqual(decisions([player({ paused: true })]), []);
+  assert.deepEqual(decisions([player({ deletedAt: NOW })]), []);
+  assert.deepEqual(decisions([player({ listingOpen: false })]), []);
+  assert.deepEqual(decisions([player({ adminTest: true }), player()]), [{ parentId: "parent-1", deliver: true }]);
+});
+
+test("the coach who posted the Need is not emailed as a parent", () => {
+  assert.deepEqual(
+    decisions([player({ parentId: "coach-1" })], [parent({ parentId: "coach-1" })]),
+    [],
+  );
+});
+
+test("reassign emails only when the Need was not already on the board", () => {
+  assert.equal(parentNeedAlertOnTransition(false, true), true);
+  assert.equal(parentNeedAlertOnTransition(true, true), false);
+  assert.equal(parentNeedAlertOnTransition(false, false), false);
+  assert.equal(parentNeedAlertOnTransition(true, false), false);
+});
+
+test("a post id that is not a UUID sends no email", async () => {
+  assert.deepEqual(await notifyParentsOfOpenNeed("not-a-need"), { sent: 0 });
+});
+
+test("the parent email shows only board fields and the required phrase", () => {
+  const { subject, text } = parentNeedAlertCopy({
+    ageGroup: "12U",
+    positions: ["Pitcher", "Shortstop"],
+    skillLevels: ["AA"],
+    startsOn: "2026-06-20",
+    endsOn: "2026-06-21",
+    county: county("IN", "Hamilton"),
+    needLink: `https://player-pool.net/board/${POST}`,
+    unsubscribeUrl: `https://player-pool.net/unsubscribe/${TOKEN}`,
+  });
+  assert.equal(subject, PARENT_NEED_ALERT_SUBJECT);
+  assert.match(text, /matches your player's age group and position/);
+  assert.match(text, /within about 25 miles/);
+  assert.match(text, /Age group: 12U/);
+  assert.match(text, /Position\(s\): Pitcher, Shortstop/);
+  assert.match(text, /Skill level: AA/);
+  assert.match(text, /Dates: June 20, 2026 – June 21, 2026/);
+  assert.match(text, /Area: Hamilton Co\., IN/);
+  assert.match(text, new RegExp(`/board/${POST}`));
+  assert.match(text, new RegExp(`/unsubscribe/${TOKEN}`));
+  assert.match(text, /The Player Pool team$/);
+  assert.doesNotMatch(text, /home base/);
+  const noSkill = parentNeedAlertCopy({
+    ageGroup: "12U",
+    positions: ["Pitcher"],
+    skillLevels: [],
+    startsOn: "2026-06-20",
+    endsOn: "2026-06-21",
+    county: null,
+    needLink: `https://player-pool.net/board/${POST}`,
+    unsubscribeUrl: `https://player-pool.net/unsubscribe/${TOKEN}`,
+  });
+  assert.doesNotMatch(noSkill.text, /Skill level/);
+  assert.doesNotMatch(noSkill.text, /Area:/);
+});
+
+test("no child name, player detail, coach email, or phone can get into the parent email", () => {
+  const hostile = {
+    ageGroup: "ask for Johnny at 317-555-0100",
+    positions: ["Pitcher", "Johnny Smith", "coach@example.com", "317-555-0199"],
+    skillLevels: ["AA", "call 317-555-0100"],
+    startsOn: "Carmel 317-555-0100",
+    endsOn: "not-a-date",
+    county: { state: "IN", name: "Carmel call 317-555-0100", lat: 0, lng: 0 },
+    needLink: "https://evil.example/board/x?email=coach@example.com",
+    unsubscribeUrl: "http://player-pool.net/unsubscribe/not-a-token",
+    childName: "Johnny Smith",
+    email: "coach@example.com",
+    phone: "317-555-0199",
+    teamName: "Indiana Bulls",
+    town: "Carmel",
+  } as Parameters<typeof parentNeedAlertCopy>[0];
+  const { subject, text } = parentNeedAlertCopy(hostile);
+  const all = `${subject}\n${text}`;
+  for (const secret of ["Johnny", "Smith", "Carmel", "Bulls", "coach@example.com", "317-555", "555-0100", "555-0199"]) {
+    assert.ok(!all.includes(secret), `leaked ${secret}`);
+  }
+  assert.match(text, /Position\(s\): Pitcher\n/);
+  assert.match(text, /Skill level: AA\n/);
+  assert.doesNotMatch(text, /Age group/);
+  assert.doesNotMatch(text, /Dates:/);
+  assert.doesNotMatch(text, /Area:/);
+  assert.doesNotMatch(all, /@/);
+  assert.doesNotMatch(all, /https?:\/\//);
+});
+
+test("parent Need alerts are wired to create, approval, admin post, and reassign, with a sent-log", () => {
+  const root = process.cwd();
+  const read = (file: string) => readFileSync(path.join(root, file), "utf8");
+  const board = read("src/lib/board.ts");
+  const behalf = read("src/lib/on-behalf-need.ts");
+  const accounts = read("src/lib/accounts.ts");
+  const route = read("src/app/api/admin/needs/route.ts");
+  const alert = read("src/lib/parent-need-alert.ts");
+  const schema = read("src/db/schema.ts");
+  const migration = read("drizzle/0023_parent_need_alerts.sql");
+  const page = read("src/app/(private)/parent/page.tsx");
+  const unsub = read("src/app/unsubscribe/[token]/route.ts");
+  assert.match(board, /notifyParentsOfOpenNeed\(created\.id\)/);
+  assert.equal((board.match(/notifyParentsOfOpenNeed\(/g) ?? []).length, 1);
+  assert.match(behalf, /parentNeedAlertOnTransition/);
+  assert.match(behalf, /notifyParentsOfOpenNeed\(needId\)/);
+  assert.match(accounts, /notifyParentsOfCoachNeeds/);
+  assert.match(route, /postNeedOnBehalf/);
+  assert.match(alert, /onConflictDoNothing/);
+  assert.match(read("drizzle/0010_need_alerts.sql"), /need_alerts_parent_post_unique/);
+  assert.match(schema, /needAlerts: boolean\("need_alerts"\)\.notNull\(\)\.default\(true\)/);
+  assert.match(migration, /need_alerts" boolean DEFAULT true NOT NULL/);
+  assert.match(migration, /parents_alert_token_unique/);
+  assert.match(page, /updateParentNeedAlerts/);
+  assert.match(page, /NEARBY_MILES/);
+  assert.match(unsub, /unsubscribeParentNeedAlertsByToken/);
+  assert.equal(LEGAL_VERSION, "2026-12-16");
+});
+
+test("privacy and terms describe parent Need-match emails and the opt-out", () => {
+  const root = process.cwd();
+  const read = (file: string) => readFileSync(path.join(root, file), "utf8");
+  const privacy = read("src/content/legal/privacy.md");
+  const terms = read("src/content/legal/terms.md");
+  for (const doc of [privacy, terms]) {
+    assert.match(doc, /matches your player's age group and position/);
+    assert.match(doc, /within about 25 miles/);
+    assert.match(doc, /one-click unsubscribe/);
+    assert.match(doc, /on by default/);
+    assert.match(doc, /pending purge/);
+    assert.match(doc, /does not name the child/);
+    assert.doesNotMatch(doc, /home base/);
+    assert.doesNotMatch(doc.replace(/Coach Eric LLC/g, ""), /\bEric\b|O'Hair/);
+  }
+  assert.match(privacy, /\*\*Last updated December 16, 2026\*\*/);
+  assert.match(terms, /\*\*Last updated December 16, 2026\*\*/);
+  assert.match(privacy, /turn off Need-match emails/);
+});
