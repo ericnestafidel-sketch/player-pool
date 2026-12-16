@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { boardPosts, coaches, contactRequests, needApplications, players, users } from "@/db/schema";
 import { getDb } from "@/db";
 import { saveBoardPost, toPublicNeed, type BoardInput } from "@/lib/board";
+import { needVisibleOnBoard, notifyParentsOfOpenNeed, parentNeedAlertOnTransition } from "@/lib/parent-need-alert";
 import { boardNeedState, boardNeedTitle, type NeedState } from "@/lib/board-rules";
 import { boardOnBehalfNoteError } from "@/lib/player-rules";
 import { isPlayerId } from "@/lib/player-access";
@@ -331,14 +332,37 @@ export async function reassignNeed(needId: string, ref: CoachRef): Promise<Reass
   const db = getDb();
   if (!db) return { ok: false, status: 400, error: "Database is not configured yet." };
   const [need] = await db
-    .select({ id: boardPosts.id, coachId: boardPosts.coachId })
+    .select({
+      id: boardPosts.id,
+      coachId: boardPosts.coachId,
+      closedAt: boardPosts.closedAt,
+      hiddenAt: boardPosts.hiddenAt,
+      removedAt: boardPosts.removedAt,
+      closesOn: boardPosts.closesOn,
+      endsOn: boardPosts.endsOn,
+      coachStatus: coaches.status,
+    })
     .from(boardPosts)
+    .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
     .where(eq(boardPosts.id, needId))
     .limit(1);
   const problem = reassignTargetError(need ?? null, coach);
   if (problem) return { ok: false, ...problem };
   const toCoachId = coach.coachId;
   const fromCoachId = need?.coachId ?? "";
+  const wasLive = need
+    ? needVisibleOnBoard(
+        {
+          coachStatus: need.coachStatus,
+          closedAt: need.closedAt,
+          hiddenAt: need.hiddenAt,
+          removedAt: need.removedAt,
+          closesOn: need.closesOn,
+          endsOn: need.endsOn,
+        },
+        new Date(),
+      )
+    : false;
   const teamName = coach.teamName?.trim() ?? "";
   const applications =
     fromCoachId === toCoachId
@@ -387,6 +411,26 @@ export async function reassignNeed(needId: string, ref: CoachRef): Promise<Reass
       await tx.update(contactRequests).set({ coachId: toCoachId }).where(inArray(contactRequests.id, relayIds));
     }
   });
+  const nowLive =
+    need !== undefined &&
+    needVisibleOnBoard(
+      {
+        coachStatus: "approved",
+        closedAt: need.closedAt,
+        hiddenAt: need.hiddenAt,
+        removedAt: need.removedAt,
+        closesOn: need.closesOn,
+        endsOn: need.endsOn,
+      },
+      new Date(),
+    );
+  if (parentNeedAlertOnTransition(wasLive, nowLive)) {
+    try {
+      await notifyParentsOfOpenNeed(needId);
+    } catch (error) {
+      console.error("Could not notify parents about a reassigned Need", error instanceof Error ? error.name : "");
+    }
+  }
   return { ok: true, id: needId, coachId: toCoachId, relayed: relayIds.length };
 }
 

@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -14,11 +15,13 @@ import { claimParent, ensureParentProfile } from "@/lib/accounts";
 import { ListingStatus } from "@/components/listing-status";
 import { listParentPlayers, type ParentPlayer } from "@/lib/player-store";
 import { unreadNeedAlertCount } from "@/lib/board";
+import { NEARBY_MILES } from "@/lib/county-distance";
 import { listingsForParent, type PlayerListing } from "@/lib/stripe-billing";
+import { parents } from "@/db/schema";
 import { getDb } from "@/db";
 import { getRequestViewer } from "@/lib/viewer";
 import { pausePlayer } from "./player/actions";
-import { confirmParent } from "./actions";
+import { confirmParent, updateParentNeedAlerts } from "./actions";
 import { DeleteAccountForm } from "@/components/delete-account-form";
 
 export const metadata: Metadata = { title: "Your players", robots: { index: false, follow: false } };
@@ -92,10 +95,11 @@ async function ParentHome() {
       </main>
     );
   }
-  const [roster, listings, needAlerts] = await Promise.all([
+  const [roster, listings, needAlerts, needEmailsOn] = await Promise.all([
     listParentPlayers(viewer.userId),
     listingsForParent(viewer.userId),
     viewer.role === "parent" ? unreadNeedAlertCount(viewer.userId) : Promise.resolve(0),
+    viewer.role === "parent" ? parentNeedEmailsOn(viewer.userId) : Promise.resolve(null),
   ]);
   return (
     <main className="parent-panel">
@@ -152,9 +156,34 @@ async function ParentHome() {
       <p>
         <Link href="/parent/inbox">Messages from coaches</Link>
       </p>
+      {needEmailsOn === null ? null : (
+        <section>
+          <h2>Need emails</h2>
+          <p className="meta">
+            {needEmailsOn
+              ? `On. We email you when a new Need within about ${NEARBY_MILES} miles matches your player's age group and position. The email does not name your child, and it does not include a coach's or team's email or phone.`
+              : "Off. You won't get an email when a new Need matches your player."}
+          </p>
+          <form action={updateParentNeedAlerts}>
+            <input type="hidden" name="enabled" value={needEmailsOn ? "false" : "true"} />
+            <button type="submit">{needEmailsOn ? "Turn off Need emails" : "Turn on Need emails"}</button>
+          </form>
+        </section>
+      )}
       {viewer.role === "parent" ? <DeleteAccountForm /> : null}
     </main>
   );
+}
+
+async function parentNeedEmailsOn(userId: string): Promise<boolean | null> {
+  const db = getDb();
+  if (!db) return null;
+  const [row] = await db
+    .select({ needAlerts: parents.needAlerts })
+    .from(parents)
+    .where(eq(parents.userId, userId))
+    .limit(1);
+  return row ? row.needAlerts : null;
 }
 
 function RosterCard({

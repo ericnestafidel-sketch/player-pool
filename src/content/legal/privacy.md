@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated December 15, 2026**
+**Last updated December 16, 2026**
 
 **Effective November 20, 2026**
 
@@ -64,6 +64,7 @@ We do not rely on the child for this consent. This notice is intended to follow 
 - **Sign-up steps:** we count start, account created, listing visible or coach approved, first search, and the step where someone stopped. Counts are split between parents and coaches. The count does not include a name, email, phone, or Player #. TEST profiles are left out of the admin totals.
 - **Unfinished sign-ups:** if you save a draft, or ask us to email a link before an account exists, we store that draft and can email one private resume link. A parent draft stores listing fields (age group, county, state, and the other profile fields). It does not store a child's name, email, or phone. A coach draft stores the coach's name, team, county, state, and the proof they started. If that proof is a reference, the draft also stores the reference's name and email. If it is a team ID, the draft stores the platform and the team ID or team name. Those details are for verifying the coach. Admins see them. They are not on public pages. If you check the box, we log that opt-in and may send one later email whose only purpose is to finish the same sign-up. You can unsubscribe. We send that email at most once.
 - **Needs you apply to:** when you apply to a Coach Need, we record which Need and when. The first application on a Need can clear the hold in the Coach Referral Program (Section 6B).
+- **Need-match emails:** we store whether you want an email when a new Need matches a player you listed (on by default) and a random unsubscribe token for the link in that email. The token is not your name, your email, or anything about the player.
 
 Profile fields and messages are automatically checked so they can't contain an email address, phone number, or other contact details, and the profile form asks you not to include the player's name, jersey number, school, or town.
 
@@ -170,7 +171,7 @@ What we send:
 
 - **Sign-in codes** from our sign-in provider, and **payment receipts** from Stripe.
 - **New-message alerts.** The email says only "You have a new message on Player Pool" with a link. It does not include the message, a name, or anyone's contact information.
-- **Matching-Need alerts** to Parents. The email says only "You have a new matching Need on Player Pool" with a link to the board. It does not include a name or anyone's contact information.
+- **Matching-Need alerts** to Parents. These emails are on by default. When a Need becomes open and visible on the board, we email a Parent once if at least one visible player profile matches that Need's age group and position, the skill level when the Need lists one, and is within about 25 miles. Distance is measured from the Need's county, or from the Coach's county if that Need's county cannot be matched to a Census county. A closed, hidden, removed, or expired Need does not count. TEST profiles, paused profiles, and profiles pending purge are not matched. Several matching players still get one email for that Need, and editing or reassigning the Need does not send another. The email says it matches your player's age group and position. It may show the Need's age group, positions, skill level, season dates, and county, plus a link to that Need on the board. Sign-in is still required. It does not name the child, and it never includes a player's name, town, address, email, or phone, or a coach's or team's email or phone. A Parent can turn these emails off from the Parent page or with the one-click unsubscribe link.
 - **Parent welcome.** One email after a Parent lists their first player. Creating a player also shows a confirmation on that profile page: the profile is live for approved Coaches, the Parent will be emailed when a Coach messages them, and the Parent can pause or delete the profile any time. That on-screen note is not a separate email.
 - **Coach application received.** When a Coach submits an application, we email that Coach to confirm we received it. The email says approval is done by hand, usually takes 24–48 hours, and that we will email them either way once it is reviewed. A failed email does not undo the saved application.
 - **Coach application declined.** If we cannot approve the application, we email the Coach to say we couldn't approve it right now and how to reach us at {{SUPPORT_EMAIL}} if they think it is a mistake or have updated proof.
@@ -233,6 +234,7 @@ We keep information only as long as we need it for the purposes above. We never 
 | Coach invite and referral records (invite code, who invited whom, holds) | While the Coach account they belong to stays in our database | To run the Coach Referral Program |
 | Referral credits, including a Parent's email address if a Coach gave the credit by email | While the Coach account that holds or earned the credit stays in our database | To deliver and redeem credits |
 | Need applications (Need, Parent account ID, time) | Deleted with the Need, **90 days** after it leaves the board | To decide when a referral credit is earned |
+| Need-match email record (which Need we already emailed a Parent about) | Deleted with the Parent account, or when the Need is deleted **90 days** after it leaves the board | So we email once per Need, and not again if that Need is edited or reassigned |
 | Referral event log (append-only) | Kept; entries can't be edited or deleted | Fraud prevention, audit, and disputes |
 | Invite and source cookies (`pp_coach_invite`, `pp_ref`) | Up to **30 days**, or until your browser deletes them | Referral attribution and seeing which of our links bring sign-ups |
 | Affiliate cookie (`pp_aff`) | Up to **90 days** | First-touch creator attribution on a listing or coach account |
@@ -254,6 +256,7 @@ We keep information only as long as we need it for the purposes above. We never 
 - **see which Coaches viewed** the profile, and **block or report** any Coach;
 - **ask for a copy** of their data, a correction, or **closing the whole account** by emailing {{SUPPORT_EMAIL}}. We'll respond within 30 days;
 - **delete their whole account themselves** with "Delete my account" at the bottom of the Parent page. This deletes the account, its player profiles, and its messages, and removes the sign-in.
+- **turn off Need-match emails** from the Parent page, or with the one-click unsubscribe link in those emails. Those emails are on by default. Turning them off does not hide the Coach Needs Board.
 
 **Staff can delete a profile** from the admin page (for example a test account). That removes the profile and its messages, views, and listing records right away. If it was the only profile on a Parent account, we also delete that Parent account in our database, unless a safety report must be kept for 5 years. In that case we remove the name, email, and phone and keep the report. That button does not delete the sign-in.
 

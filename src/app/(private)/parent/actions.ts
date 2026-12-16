@@ -1,10 +1,22 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { claimParent } from "@/lib/accounts";
+import { setParentNeedAlerts } from "@/lib/parent-need-alert";
 import { playerSignupStatus } from "@/lib/signup-access";
 import { getRequestViewer } from "@/lib/viewer";
+import { VERIFY_EMAIL_PATH } from "@/lib/verified-email";
 import { deleteParentAccount } from "@/lib/retention";
+
+export async function updateParentNeedAlerts(formData: FormData): Promise<void> {
+  const viewer = await getRequestViewer();
+  if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
+  if (viewer.role !== "parent") redirect("/parent");
+  await setParentNeedAlerts(viewer.userId, formData.get("enabled") === "true");
+  revalidatePath("/parent");
+}
 
 export async function confirmParent() {
   const viewer = await getRequestViewer();
