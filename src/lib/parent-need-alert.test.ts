@@ -15,6 +15,7 @@ import {
   playerVisibleForNeedAlert,
   PARENT_NEED_ALERT_SUBJECT,
   PARENT_NEED_CATCHUP_CONFIRM,
+  parentNeedCatchupTargetsMatch,
   type ParentNeedCandidate,
   type ParentNeedPlayer,
 } from "@/lib/parent-need-alert";
@@ -239,6 +240,37 @@ test("the catch-up skips TEST, paused, and purged profiles, and sends one email 
   assert.deepEqual(catchup([player()], [parent({ alreadySent: true })]), []);
   assert.deepEqual(catchup([player()], [parent()], need({ closedAt: NOW })), []);
   assert.deepEqual(catchup([player()], [parent()], need(), { ...coach, status: "pending" }), []);
+});
+
+test("the one-time catch-up sends only for the three named open Needs", () => {
+  const expected = [
+    { id: "6c541912-0751-4303-b829-6440231da777", ageGroup: "9U", positions: ["Utility"], state: "IL", county: "Cook" },
+    { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", ageGroup: "14U", positions: ["Pitcher", "Utility"], state: "OH", county: "Sandusky County" },
+    { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ageGroup: "10U", positions: ["Catcher"], state: "IN", county: "Montgomery" },
+  ];
+  assert.equal(parentNeedCatchupTargetsMatch(expected), true);
+  assert.equal(parentNeedCatchupTargetsMatch(expected.slice(0, 2)), false);
+  assert.equal(
+    parentNeedCatchupTargetsMatch([
+      ...expected,
+      { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", ageGroup: "12U", positions: ["Pitcher"], state: "IN", county: "Marion" },
+    ]),
+    false,
+  );
+  assert.equal(
+    parentNeedCatchupTargetsMatch(expected.map((need) => (need.ageGroup === "14U" ? { ...need, positions: ["Pitcher"] } : need))),
+    false,
+  );
+  assert.equal(
+    parentNeedCatchupTargetsMatch(expected.map((need) => (need.id.startsWith("6c54") ? { ...need, county: "DuPage" } : need))),
+    false,
+  );
+  const script = readFileSync(path.join(process.cwd(), "scripts/parent-need-catchup-once.ts"), "utf8");
+  const pkg = readFileSync(path.join(process.cwd(), "package.json"), "utf8");
+  assert.match(script, /VERCEL_ENV !== "production"/);
+  assert.match(script, /parentNeedCatchupTargetsMatch/);
+  assert.match(script, /dryRun: true/);
+  assert.match(pkg, /tsx scripts\/parent-need-catchup-once\.ts && next build/);
 });
 
 test("reassign emails only when the Need was not already on the board", () => {

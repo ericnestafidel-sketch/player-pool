@@ -470,6 +470,38 @@ export function decideParentNeedCatchup(input: {
 
 export const PARENT_NEED_CATCHUP_CONFIRM = "send-parent-need-catchup";
 
+const CATCHUP_COOK_NEED_ID = "6c541912-0751-4303-b829-6440231da777";
+
+function catchupPlace(
+  need: { ageGroup: string; state: string; county: string },
+  ageGroup: string,
+  state: string,
+  countyName: string,
+): boolean {
+  if (need.ageGroup !== ageGroup || need.state.trim().toUpperCase() !== state) return false;
+  const county = findCounty(need.state, need.county);
+  return county?.state === state && county.name === countyName;
+}
+
+/**
+ * The three Needs Eric named for the one-time catch-up: 14U pitcher/utility in Sandusky Co., OH,
+ * 10U in Montgomery Co., IN, and the 9U utility Need in Cook Co., IL. Nothing else may be open.
+ */
+export function parentNeedCatchupTargetsMatch(
+  needs: readonly { id: string; ageGroup: string; positions: readonly string[]; state: string; county: string }[],
+): boolean {
+  if (needs.length !== 3) return false;
+  const ids = new Set(needs.map((need) => need.id));
+  if (ids.size !== 3 || !ids.has(CATCHUP_COOK_NEED_ID)) return false;
+  const cook = needs.find((need) => need.id === CATCHUP_COOK_NEED_ID);
+  const sandusky = needs.find((need) => catchupPlace(need, "14U", "OH", "Sandusky"));
+  const montgomery = needs.find((need) => catchupPlace(need, "10U", "IN", "Montgomery"));
+  if (!cook || !sandusky || !montgomery) return false;
+  if (cook === sandusky || cook === montgomery || sandusky === montgomery) return false;
+  if (!catchupPlace(cook, "9U", "IL", "Cook") || !cook.positions.includes("Utility")) return false;
+  return sandusky.positions.includes("Pitcher") && sandusky.positions.includes("Utility");
+}
+
 export type ParentNeedCatchupCount = {
   id: string;
   ageGroup: string;
