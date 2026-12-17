@@ -1,9 +1,12 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { boardPosts, coaches, contactRequests, needApplications, players, users } from "@/db/schema";
 import { getDb } from "@/db";
 import { saveBoardPost, toPublicNeed, type BoardInput } from "@/lib/board";
 import { needVisibleOnBoard, notifyParentsOfOpenNeed, parentNeedAlertOnTransition } from "@/lib/parent-need-alert";
-import { boardNeedState, boardNeedTitle, type NeedState } from "@/lib/board-rules";
+import { boardFieldError, boardNeedState, boardNeedTitle, boardSchedule, closeInstant, type NeedState } from "@/lib/board-rules";
+import { BASEBALL_LEVELS, BASEBALL_POSITIONS, boardAgeOptions } from "@/lib/coach-options";
+import { canonicalCounty } from "@/lib/counties";
+import { isLaunchState, launchStateMessage } from "@/lib/launch";
 import { boardOnBehalfNoteError } from "@/lib/player-rules";
 import { isPlayerId } from "@/lib/player-access";
 import type { Viewer } from "@/lib/viewer";
@@ -432,6 +435,175 @@ export async function reassignNeed(needId: string, ref: CoachRef): Promise<Reass
     }
   }
   return { ok: true, id: needId, coachId: toCoachId, relayed: relayIds.length };
+}
+
+/** Fields an admin may change on an existing Need. Omitted keys stay as stored. */
+export type NeedPatch = {
+  startsOn?: string;
+  endsOn?: string;
+  closesOn?: string;
+  playersNeeded?: string;
+  notes?: string;
+  ageGroup?: string;
+  positions?: string[];
+  skillLevels?: string[];
+  county?: string;
+  state?: string;
+};
+
+/** The stored post the coach edit form would load, including fields this PATCH cannot change. */
+export type NeedEditSource = {
+  ageGroup: string;
+  positions: string[];
+  skillLevels: string[];
+  state: string;
+  county: string;
+  teamName: string;
+  eventName: string | null;
+  startsOn: string;
+  endsOn: string;
+  closesOn: string;
+  playersNeeded: number;
+  notes: string | null;
+};
+
+/** Columns written for a valid patch. Derived columns travel with the field that owns them. */
+export type NeedEditWrite = {
+  ageGroup?: string;
+  positions?: string[];
+  skillLevels?: string[];
+  county?: string;
+  state?: string;
+  startsOn?: string;
+  endsOn?: string;
+  neededThrough?: string;
+  closesOn?: string;
+  expiresAt?: Date;
+  playersNeeded?: number;
+  notes?: string | null;
+};
+
+const NEED_PATCH_KEYS = [
+  "startsOn",
+  "endsOn",
+  "closesOn",
+  "playersNeeded",
+  "notes",
+  "ageGroup",
+  "positions",
+  "skillLevels",
+  "county",
+  "state",
+] as const satisfies readonly (keyof NeedPatch)[];
+
+export function needPatchIsEmpty(patch: NeedPatch): boolean {
+  return NEED_PATCH_KEYS.every((key) => patch[key] === undefined);
+}
+
+/**
+ * Same checks as a coach saving an edit (`saveBoardPost`): age, positions, levels, launch state,
+ * county, the public note filter, and `boardSchedule` for the dates. Team name and event name are
+ * not in this patch, so a stored value is left as it is and is not re-checked.
+ * A blank `closesOn` means the day before the start. Leaving `closesOn` out of the patch keeps
+ * the stored close date.
+ */
+export function planNeedEdit(
+  source: NeedEditSource,
+  patch: NeedPatch,
+): { ok: true; set: NeedEditWrite } | { ok: false; fieldErrors: Record<string, string> } {
+  const input: BoardInput = {
+    // Placeholders so the coach checkers do not reject a field this edit cannot change.
+    teamName: "Team",
+    eventName: "",
+    ageGroup: patch.ageGroup ?? source.ageGroup,
+    positions: patch.positions ?? source.positions,
+    skillLevels: patch.skillLevels ?? source.skillLevels,
+    state: patch.state ?? source.state,
+    county: patch.county ?? source.county,
+    startsOn: patch.startsOn ?? source.startsOn,
+    endsOn: patch.endsOn ?? source.endsOn,
+    closesOn: patch.closesOn ?? source.closesOn,
+    playersNeeded: patch.playersNeeded ?? String(source.playersNeeded),
+    notes: patch.notes ?? source.notes ?? "",
+  };
+  const errors = boardFieldError({
+    ...input,
+    ageLabels: boardAgeOptions(source.ageGroup),
+    levelLabels: [...BASEBALL_LEVELS],
+    positionLabels: [...BASEBALL_POSITIONS],
+  });
+  if (!isLaunchState(input.state)) errors.state = launchStateMessage();
+  const schedule = boardSchedule(input);
+  Object.assign(errors, schedule.errors);
+  if (Object.keys(errors).length) return { ok: false, fieldErrors: errors };
+  const set: NeedEditWrite = {};
+  if (patch.ageGroup !== undefined) set.ageGroup = input.ageGroup;
+  if (patch.positions !== undefined) set.positions = input.positions;
+  if (patch.skillLevels !== undefined) set.skillLevels = input.skillLevels;
+  if (patch.county !== undefined) set.county = canonicalCounty(input.state, input.county) ?? input.county.trim();
+  if (patch.state !== undefined) set.state = input.state.trim().toUpperCase();
+  if (patch.startsOn !== undefined) set.startsOn = input.startsOn.trim();
+  if (patch.endsOn !== undefined) {
+    set.endsOn = input.endsOn.trim();
+    set.neededThrough = input.endsOn.trim();
+  }
+  if (patch.closesOn !== undefined) {
+    set.closesOn = schedule.closesOn;
+    set.expiresAt = closeInstant(schedule.closesOn);
+  }
+  if (patch.playersNeeded !== undefined) set.playersNeeded = schedule.playersNeeded;
+  if (patch.notes !== undefined) set.notes = input.notes.trim() || null;
+  return { ok: true, set };
+}
+
+export type UpdateNeedResult =
+  | { ok: true; need: AdminNeedView }
+  | { ok: false; status: number; error?: string; fieldErrors: Record<string, string> };
+
+/**
+ * Updates only the fields in the patch. Does not email parents: an edit is not a new Need, and the
+ * need_alerts sent-log stays in place so a later send still skips parents who already got this one.
+ * Posting on behalf records the admin on posted_by_admin_at and, only for a referred coach's first
+ * Need, a referral audit row. There is no edit audit, so this leaves both of those alone.
+ */
+export async function updateNeedForAdmin(id: string, patch: NeedPatch, now = new Date()): Promise<UpdateNeedResult> {
+  if (!isPlayerId(id)) return { ok: false, status: 404, error: "No Need with that id.", fieldErrors: {} };
+  if (needPatchIsEmpty(patch)) {
+    return { ok: false, status: 400, error: "Send at least one field to update.", fieldErrors: {} };
+  }
+  const db = getDb();
+  if (!db) return { ok: false, status: 400, error: "Database is not configured yet.", fieldErrors: {} };
+  const [row] = await db
+    .select({
+      ageGroup: boardPosts.ageGroup,
+      positions: boardPosts.positions,
+      skillLevels: boardPosts.skillLevels,
+      state: boardPosts.state,
+      county: boardPosts.county,
+      teamName: boardPosts.teamName,
+      eventName: boardPosts.eventName,
+      startsOn: boardPosts.startsOn,
+      endsOn: boardPosts.endsOn,
+      closesOn: boardPosts.closesOn,
+      playersNeeded: boardPosts.playersNeeded,
+      notes: boardPosts.notes,
+      removedAt: boardPosts.removedAt,
+    })
+    .from(boardPosts)
+    .where(eq(boardPosts.id, id))
+    .limit(1);
+  if (!row || row.removedAt) return { ok: false, status: 404, error: "No Need with that id.", fieldErrors: {} };
+  const plan = planNeedEdit(row, patch);
+  if (!plan.ok) return { ok: false, status: 400, fieldErrors: plan.fieldErrors };
+  const [updated] = await db
+    .update(boardPosts)
+    .set({ ...plan.set, updatedAt: now })
+    .where(and(eq(boardPosts.id, id), isNull(boardPosts.removedAt)))
+    .returning({ id: boardPosts.id });
+  if (!updated) return { ok: false, status: 404, error: "No Need with that id.", fieldErrors: {} };
+  const need = await loadNeedForAdmin(id, now);
+  if (!need) return { ok: false, status: 404, error: "No Need with that id.", fieldErrors: {} };
+  return { ok: true, need };
 }
 
 export async function listNeedsForCoach(coachId: string, now = new Date()): Promise<AdminNeedView[]> {
