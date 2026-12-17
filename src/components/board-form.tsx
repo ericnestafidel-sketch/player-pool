@@ -154,7 +154,7 @@ function BoardFields({
       </fieldset>
       {fieldError("positions")}
       <fieldset>
-        <legend>USSSA skill level (up to two)</legend>
+        <legend>USSSA skill level (optional, up to two)</legend>
         {BASEBALL_LEVELS.map((level) => (
           <label className="check" key={level}>
             <input
@@ -167,6 +167,7 @@ function BoardFields({
           </label>
         ))}
       </fieldset>
+      <p className="meta">Optional. Leave unchecked if this Need is not limited to a USSSA level.</p>
       {fieldError("skillLevels")}
       <p className="meta">Needs are for Indiana, Illinois, and Ohio. Location is county only.</p>
       <label htmlFor="state">State</label>

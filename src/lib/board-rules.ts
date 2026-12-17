@@ -37,9 +37,8 @@ export function boardFieldError(input: {
   if (!input.ageLabels.includes(input.ageGroup)) errors.ageGroup = "Choose an age group.";
   const positions = input.positionLabels.filter((label) => input.positions.includes(label));
   if (positions.length === 0) errors.positions = "Choose at least one position.";
-  const levels = input.levelLabels.filter((label) => input.skillLevels.includes(label));
-  if (levels.length === 0) errors.skillLevels = "Choose at least one USSSA skill level.";
-  if (levels.length > 2) errors.skillLevels = "Choose at most two USSSA skill levels.";
+  const levelError = needSkillLevelError(input.skillLevels, input.levelLabels);
+  if (levelError) errors.skillLevels = levelError;
   if (!isBoardState(input.state.trim().toUpperCase())) errors.state = "Choose Indiana, Illinois, or Ohio.";
   else if (!canonicalCounty(input.state, input.county)) errors.county = "Choose a county from the list. County only, no town or address.";
   const note = boardNoteError(input.notes);
@@ -177,6 +176,38 @@ export function formatLongDate(iso: string): string {
   return `${name} ${day}, ${year}`;
 }
 
+/**
+ * Skill levels kept on a Need. Blank entries are dropped. Zero, one, or two labels are allowed;
+ * this does not decide whether the labels are on the site's list.
+ */
+export function normalizeNeedSkillLevels(skillLevels: readonly string[]): string[] {
+  return skillLevels.map((level) => level.trim()).filter(Boolean);
+}
+
+/** Empty is allowed. Every remaining label must be on the list, with no duplicates, and at most two. */
+export function needSkillLevelError(skillLevels: readonly string[], levelLabels: readonly string[]): string | null {
+  const levels = normalizeNeedSkillLevels(skillLevels);
+  if (levels.some((level) => !levelLabels.includes(level))) return "Choose a USSSA skill level from the list.";
+  if (new Set(levels).size !== levels.length) return "Choose two different USSSA skill levels.";
+  if (levels.length > 2) return "Choose at most two USSSA skill levels.";
+  return null;
+}
+
+/** Display labels for a Need. Blank entries are skipped, and the same level is shown once. */
+export function needSkillLevelLabels(levels: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const labels: string[] = [];
+  for (const level of levels) {
+    const text = level.trim();
+    if (!text) continue;
+    const label = text.startsWith("USSSA ") ? text : `USSSA ${text}`;
+    if (seen.has(label)) continue;
+    seen.add(label);
+    labels.push(label);
+  }
+  return labels;
+}
+
 /** Public list line. Team name, notes, and contact details are not included. */
 export function boardNeedLine(input: {
   ageGroup: string;
@@ -190,12 +221,12 @@ export function boardNeedLine(input: {
   playersNeeded: number;
   closesOn: string;
 }): string {
-  const levels = input.skillLevels.map((level) => (level.startsWith("USSSA ") ? level : `USSSA ${level}`)).join(" / ");
+  const levels = needSkillLevelLabels(input.skillLevels).join(" / ");
   const event = input.eventName?.trim() ? `${input.eventName.trim()} · ` : "";
   return [
     input.ageGroup,
     formatPositions(input.positions),
-    levels,
+    ...(levels ? [levels] : []),
     formatLocation(input.county, input.state),
     `${event}${formatNeedRange(input.startsOn, input.endsOn)}`,
     `${input.playersNeeded} needed`,
@@ -228,10 +259,9 @@ export function boardNeedTitle(input: { ageGroup: string; positions: string[] })
   return [input.ageGroup, formatPositions(input.positions)].filter(Boolean).join(" · ");
 }
 
-/** Chips under the title: USSSA level(s), then county and state. */
+/** Chips under the title: USSSA level(s) when the Need lists any, then county and state. */
 export function boardNeedChips(input: { skillLevels: string[]; county: string; state: string }): string[] {
-  const levels = input.skillLevels.map((level) => (level.startsWith("USSSA ") ? level : "USSSA " + level));
-  return [...levels, formatLocation(input.county, input.state)];
+  return [...needSkillLevelLabels(input.skillLevels), formatLocation(input.county, input.state)];
 }
 
 /** One line per fact: the coach's event line (if any), players needed, dates, close date. */

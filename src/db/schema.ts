@@ -396,6 +396,7 @@ export const boardPosts = pgTable(
     teamName: text("team_name").notNull(),
     ageGroup: text("age_group").notNull(),
     positions: text("positions").array().notNull(),
+    /** Zero, one, or two USSSA skill levels. Empty does not limit the Need by level. */
     skillLevels: text("skill_levels").array().notNull(),
     county: text("county").notNull(),
     state: text("state").notNull(),

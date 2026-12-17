@@ -3,7 +3,15 @@ import { boardPosts, coaches, contactRequests, needApplications, players, users 
 import { getDb } from "@/db";
 import { saveBoardPost, toPublicNeed, type BoardInput } from "@/lib/board";
 import { needVisibleOnBoard, notifyParentsOfOpenNeed, parentNeedAlertOnTransition } from "@/lib/parent-need-alert";
-import { boardFieldError, boardNeedState, boardNeedTitle, boardSchedule, closeInstant, type NeedState } from "@/lib/board-rules";
+import {
+  boardFieldError,
+  boardNeedState,
+  boardNeedTitle,
+  boardSchedule,
+  closeInstant,
+  normalizeNeedSkillLevels,
+  type NeedState,
+} from "@/lib/board-rules";
 import { BASEBALL_LEVELS, BASEBALL_POSITIONS, boardAgeOptions } from "@/lib/coach-options";
 import { canonicalCounty } from "@/lib/counties";
 import { isLaunchState, launchStateMessage } from "@/lib/launch";
@@ -539,7 +547,7 @@ export function planNeedEdit(
   const set: NeedEditWrite = {};
   if (patch.ageGroup !== undefined) set.ageGroup = input.ageGroup;
   if (patch.positions !== undefined) set.positions = input.positions;
-  if (patch.skillLevels !== undefined) set.skillLevels = input.skillLevels;
+  if (patch.skillLevels !== undefined) set.skillLevels = normalizeNeedSkillLevels(input.skillLevels);
   if (patch.county !== undefined) set.county = canonicalCounty(input.state, input.county) ?? input.county.trim();
   if (patch.state !== undefined) set.state = input.state.trim().toUpperCase();
   if (patch.startsOn !== undefined) set.startsOn = input.startsOn.trim();

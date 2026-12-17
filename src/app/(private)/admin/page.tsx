@@ -625,13 +625,14 @@ function OnBehalfNeedForm({ params }: { params: AdminParams }) {
           ))}
         </fieldset>
         <fieldset>
-          <legend>USSSA level (one or two)</legend>
+          <legend>USSSA level (optional, up to two)</legend>
           {BASEBALL_LEVELS.map((level) => (
             <label key={level}>
               <input type="checkbox" name="skillLevels" value={level} /> {level}
             </label>
           ))}
         </fieldset>
+        <p className="meta">Optional. Leave unchecked if this Need is not limited to a USSSA level.</p>
         <label htmlFor="ob-state">State</label>
         <select id="ob-state" name="state" required defaultValue="IN">
           {ON_BEHALF_STATES.map((state) => (

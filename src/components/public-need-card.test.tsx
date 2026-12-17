@@ -38,6 +38,47 @@ test("the public card shows the nine fields and Sign in to apply, with no link t
   assert.ok(!html.toLowerCase().includes("coach"));
 });
 
+test("a public Need with no skill level shows no blank level badge", () => {
+  const html = renderToStaticMarkup(
+    <PublicNeedCard
+      need={{
+        ageGroup: "12U",
+        positions: ["Pitcher"],
+        skillLevels: [],
+        county: "Boone",
+        state: "IN",
+        startsOn: "2027-03-06",
+        endsOn: "2027-03-07",
+        playersNeeded: 1,
+        season: "Spring 2027",
+        note: null,
+      }}
+    />,
+  );
+  assert.ok(html.includes("Boone Co., IN"));
+  assert.ok(html.includes(">P<"));
+  assert.equal(html.includes("USSSA"), false);
+  assert.equal(html.includes("chip red"), false);
+  const blanks = renderToStaticMarkup(
+    <PublicNeedCard
+      need={{
+        ageGroup: "12U",
+        positions: ["Pitcher"],
+        skillLevels: ["", " "],
+        county: "Boone",
+        state: "IN",
+        startsOn: "2027-03-06",
+        endsOn: "2027-03-07",
+        playersNeeded: 1,
+        season: "Spring 2027",
+        note: null,
+      }}
+    />,
+  );
+  assert.equal(blanks.includes("USSSA"), false);
+  assert.equal(blanks.includes("chip red"), false);
+});
+
 test("a Need with no real county shows the state name only", () => {
   const html = renderToStaticMarkup(
     <PublicNeedCard

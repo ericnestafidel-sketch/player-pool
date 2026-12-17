@@ -3,7 +3,7 @@ import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NeedCard } from "@/components/need-card";
 import { NightBoard, openNeedsNowLabel } from "@/components/night-board";
-import type { NeedSummaryData } from "@/components/need-summary";
+import { NeedSummary, type NeedSummaryData } from "@/components/need-summary";
 
 const ID = "6a1c5d0e-0f3a-4a8e-9a39-2f7d7a5f8b11";
 
@@ -109,6 +109,42 @@ test("a coach opens a need without an apply button, and their own post stays lab
   );
   assert.ok(mine.includes("Your post"));
   assert.ok(mine.includes("Open your post"));
+});
+
+test("a need with no skill level has no blank level chip", () => {
+  const html = renderToStaticMarkup(
+    <NeedCard
+      id={ID}
+      mine={false}
+      notes="Weekend spot."
+      audience="parent"
+      need={need({ skillLevels: [], eventName: "Spring Opener" })}
+    />,
+  );
+  assert.ok(html.includes("Montgomery Co., IN"));
+  assert.ok(html.includes("10U"));
+  assert.ok(html.includes("Spring Opener"));
+  assert.equal(html.includes("USSSA"), false);
+  assert.equal(html.includes("chip red"), false);
+  assert.equal(html.includes(">·<"), false);
+  const messy = renderToStaticMarkup(
+    <NeedCard
+      id={ID}
+      mine={false}
+      notes={null}
+      audience="other"
+      need={need({ skillLevels: ["", "  ", "AA", "AA"] })}
+    />,
+  );
+  assert.equal((messy.match(/USSSA AA/g) ?? []).length, 1);
+  assert.equal(messy.includes("USSSA <"), false);
+  assert.equal(messy.includes("chip red\"></li>"), false);
+  const detail = renderToStaticMarkup(
+    <NeedSummary need={need({ skillLevels: ["", " "], eventName: "Spring Opener" })} />,
+  );
+  assert.ok(detail.includes("Montgomery Co., IN"));
+  assert.equal(detail.includes("USSSA"), false);
+  assert.equal((detail.match(/class="need-chip"/g) ?? []).length, 1);
 });
 
 test("a filled need is not clickable for anyone except the coach who posted it", () => {

@@ -17,6 +17,7 @@ import {
   markNeedAlertsRead,
   parseStateFilter,
   stateFilterLabel,
+  visibleBoardPosts,
   type BoardPostView,
   type PublicStateFilter,
 } from "@/lib/board";
@@ -100,7 +101,7 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
   if (viewer.role === "parent") await markNeedAlertsRead(viewer.userId);
   const [posts, params] = await Promise.all([listBoardPosts(viewer), searchParams]);
   const filter = parseStateFilter(params.state);
-  const visible = filter ? posts.filter((post) => post.state === filter) : posts;
+  const visible = visibleBoardPosts(posts, filter);
   const openPosts = visible.filter((post) => post.needState === "open");
   const inactivePosts = visible.filter((post) => post.needState !== "open");
   const audience = viewer.role === "parent" ? "parent" : "other";

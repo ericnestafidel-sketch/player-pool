@@ -41,8 +41,10 @@ async function readJsonObject(request: Request): Promise<{ ok: true; body: Recor
 
 /**
  * POST /api/admin/needs  (Authorization: Bearer $ADMIN_API_TOKEN)
- * Body: { coachEmail | coachId, ageGroup, positions[], skillLevels[], state, county,
+ * Body: { coachEmail | coachId, ageGroup, positions[], skillLevels[]?, state, county,
  *         startsOn, endsOn, closesOn?, playersNeeded, eventName?, notes?, teamName? }
+ * skillLevels is optional. Omit it or send [] for a Need that is not limited to a USSSA level.
+ * When it is sent, every label must be on the list and there can be at most two.
  * Creates a Need under the approved coach's account. 201 { ok, id, title, url }.
  */
 export async function POST(request: Request) {
@@ -110,6 +112,7 @@ export async function GET(request: Request) {
 /**
  * PATCH /api/admin/needs  (Authorization: Bearer $ADMIN_API_TOKEN)
  * Body: { id, startsOn?, endsOn?, closesOn?, playersNeeded?, notes?, ageGroup?, positions?, skillLevels?, county?, state? }
+ * skillLevels, when present, replaces the stored list. [] clears it and is valid.
  * Updates only the fields that are present. Same checks as a coach editing the post, including the
  * public note filter. Does not email parents. 200 { ok, need } in the same shape as GET ?id=.
  */
