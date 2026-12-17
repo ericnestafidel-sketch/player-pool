@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { formatNeedDay, formatNeedRange, type NeedState } from "@/lib/board-rules";
+import { formatNeedDay, formatNeedRange, needSkillLevelLabels, type NeedState } from "@/lib/board-rules";
 import { BOARD_STATE_NAMES, isBoardState } from "@/lib/counties";
 import { formatLocation } from "@/lib/location";
 import { formatPosition } from "@/lib/positions";
@@ -18,10 +18,6 @@ export function needPlaceLabel(county: string | null, state: string): string {
   if (name) return formatLocation(name, state);
   if (isBoardState(state)) return BOARD_STATE_NAMES[state];
   return state;
-}
-
-function levelLabel(level: string): string {
-  return level.startsWith("USSSA ") ? level : "USSSA " + level;
 }
 
 type ChipTone = "plain" | "red" | "muted";
@@ -83,7 +79,7 @@ export function NightNeedCard({
   if (needState === "filled") chips.push({ label: "Filled", tone: "muted" });
   if (needState === "closed") chips.push({ label: "Closed", tone: "muted" });
   for (const position of positions) chips.push({ label: formatPosition(position), tone: "plain" });
-  for (const level of skillLevels) chips.push({ label: levelLabel(level), tone: "red" });
+  for (const label of needSkillLevelLabels(skillLevels)) chips.push({ label, tone: "red" });
   if (season) chips.push({ label: season, tone: "plain" });
   if (event) chips.push({ label: event, tone: "plain" });
   if (startsOn && endsOn) chips.push({ label: formatNeedRange(startsOn, endsOn), tone: "plain" });

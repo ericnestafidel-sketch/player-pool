@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { NextRequest } from "next/server";
-import { parseStateFilter, seasonLabelForDate, toPublicNeed } from "@/lib/board";
+import { parseStateFilter, seasonLabelForDate, toPublicNeed, visibleBoardPosts } from "@/lib/board";
 import { boardFieldError, boardNoteError, boardEventError } from "@/lib/board-rules";
 import { BOARD_AGE_GROUPS, BASEBALL_LEVELS, BASEBALL_POSITIONS, boardAgeOptions } from "@/lib/coach-options";
 import { canonicalCounty, countiesForState } from "@/lib/counties";
@@ -155,6 +155,39 @@ test("seasons follow the site calendar", () => {
   assert.equal(seasonLabelForDate("2026-12-12"), "Spring 2027");
   assert.equal(seasonLabelForDate("2027-07-04"), "Summer 2027");
   assert.equal(seasonLabelForDate("2027-09-20"), "Fall 2027");
+});
+
+test("a public Need with no skill level keeps an empty list", () => {
+  const need = toPublicNeed({
+    ageGroup: "12U",
+    positions: ["Pitcher"],
+    skillLevels: [],
+    county: "Boone",
+    state: "IN",
+    startsOn: "2027-03-06",
+    endsOn: "2027-03-07",
+    playersNeeded: 1,
+    notes: null,
+  });
+  assert.deepEqual(need.skillLevels, []);
+});
+
+test("Needs with no skill level stay listed when no level filter is selected", () => {
+  const posts = [
+    { id: "none", state: "IN", skillLevels: [] as string[] },
+    { id: "aa", state: "IN", skillLevels: ["AA"] },
+    { id: "ohio", state: "OH", skillLevels: [] as string[] },
+  ];
+  assert.equal(parseStateFilter(undefined), "");
+  assert.deepEqual(
+    visibleBoardPosts(posts, parseStateFilter(undefined)).map((post) => post.id),
+    ["none", "aa", "ohio"],
+  );
+  assert.deepEqual(
+    visibleBoardPosts(posts, parseStateFilter("IN")).map((post) => post.id),
+    ["none", "aa"],
+  );
+  assert.deepEqual(visibleBoardPosts(posts, "OH").map((post) => post.id), ["ohio"]);
 });
 
 test("the state filter reads IN, IL, OH, and treats everything else as All", () => {

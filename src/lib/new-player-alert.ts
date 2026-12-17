@@ -212,8 +212,9 @@ export function positionsOverlap(left: readonly string[], right: readonly string
  * on skill. A Need that lists levels matches only a player who lists at least one of them.
  */
 export function skillLevelsMatch(playerLevels: readonly string[], needLevels: readonly string[]): boolean {
-  if (needLevels.length === 0) return true;
-  return positionsOverlap(playerLevels, needLevels);
+  const levels = needLevels.map((level) => level.trim()).filter(Boolean);
+  if (levels.length === 0) return true;
+  return positionsOverlap(playerLevels, levels);
 }
 
 /**

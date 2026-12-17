@@ -185,7 +185,10 @@ export function parentNeedAlertCopy(input: {
   if (AGE_RE.test(input.ageGroup)) lines.push(`Age group: ${input.ageGroup}`);
   const positions = allowed(input.positions, BASEBALL_POSITIONS);
   if (positions.length > 0) lines.push(`Position(s): ${positions.join(", ")}`);
-  const levels = allowed(input.skillLevels, BASEBALL_LEVELS);
+  const levels = allowed(
+    input.skillLevels.map((level) => level.trim()).filter(Boolean),
+    BASEBALL_LEVELS,
+  );
   if (levels.length > 0) lines.push(`Skill level: ${levels.join(", ")}`);
   const start = seasonDate(input.startsOn);
   const end = seasonDate(input.endsOn);

@@ -4,6 +4,7 @@ import { boardGate, canPostBoard, canReadBoard } from "@/lib/board";
 import {
   boardCloseWarning,
   boardExpiresAt,
+  boardFieldError,
   boardNeedChips,
   boardNeedFacts,
   boardNeedLine,
@@ -15,6 +16,7 @@ import {
   openNeedsCopy,
   sortBoardPosts,
 } from "@/lib/board-rules";
+import { BASEBALL_LEVELS, BASEBALL_POSITIONS, boardAgeOptions } from "@/lib/coach-options";
 import type { Viewer } from "@/lib/viewer";
 
 function viewer(partial: Partial<Viewer>): Viewer {
@@ -188,6 +190,48 @@ test("need title is age plus positions only", () => {
 
 test("need chips are the USSSA levels and county/state", () => {
   assert.deepEqual(boardNeedChips(NEED), ["USSSA AA", "USSSA A", "Montgomery Co., IN"]);
+});
+
+function needFields(skillLevels: string[]) {
+  return boardFieldError({
+    teamName: "Storm",
+    ageGroup: "12U",
+    positions: ["Pitcher"],
+    skillLevels,
+    state: "IN",
+    county: "Marion",
+    notes: "",
+    ageLabels: boardAgeOptions(),
+    levelLabels: [...BASEBALL_LEVELS],
+    positionLabels: [...BASEBALL_POSITIONS],
+  });
+}
+
+test("a Need can list zero, one, or two USSSA skill levels", () => {
+  assert.equal(needFields([]).skillLevels, undefined);
+  assert.equal(needFields(["AA"]).skillLevels, undefined);
+  assert.equal(needFields(["  AA  ", "Major"]).skillLevels, undefined);
+  assert.equal(needFields(["", "   "]).skillLevels, undefined);
+  assert.match(needFields(["AA", "A", "Major"]).skillLevels ?? "", /at most two/);
+  assert.match(needFields(["Open"]).skillLevels ?? "", /from the list/);
+  assert.match(needFields(["AA", "not-a-level"]).skillLevels ?? "", /from the list/);
+  assert.match(needFields(["AA", "AA"]).skillLevels ?? "", /two different/);
+});
+
+test("a Need with no skill level has a clean title, line, and chips", () => {
+  const open = { ...NEED, skillLevels: [] as string[] };
+  assert.equal(boardNeedTitle(open), "10U · P, C, 1B, UT");
+  const line = boardNeedLine(open);
+  assert.equal(
+    line,
+    "10U · P, C, 1B, UT · Montgomery Co., IN · 1-2 Open spots for Full-time player · Nov 19, 2026–Sep 1, 2027 · 2 needed · closes Mar 1",
+  );
+  assert.equal(line.includes("USSSA"), false);
+  assert.equal(line.includes("·  ·"), false);
+  assert.equal(line.includes(",,"), false);
+  assert.deepEqual(boardNeedChips(open), ["Montgomery Co., IN"]);
+  assert.deepEqual(boardNeedChips({ ...open, skillLevels: ["", "  "] }), ["Montgomery Co., IN"]);
+  assert.deepEqual(boardNeedChips({ ...open, skillLevels: ["AA", "", "AA"] }), ["USSSA AA", "Montgomery Co., IN"]);
 });
 
 test("need facts are one line each and carry no team, coach, or contact details", () => {

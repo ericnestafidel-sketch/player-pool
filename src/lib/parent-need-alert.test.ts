@@ -108,10 +108,19 @@ test("a mismatched age group, position, or skill level does not email the parent
   ]);
 });
 
-test("a Need with no skill level does not filter on skill", () => {
+test("a Need with no skill level matches on age group, position, and distance", () => {
   assert.deepEqual(decisions([player({ skillLevels: [] })], [parent()], need({ skillLevels: [] })), [
     { parentId: "parent-1", deliver: true },
   ]);
+  assert.deepEqual(decisions([player({ skillLevels: ["Major"] })], [parent()], need({ skillLevels: [] })), [
+    { parentId: "parent-1", deliver: true },
+  ]);
+  assert.deepEqual(decisions([player({ skillLevels: ["AA", "A"] })], [parent()], need({ skillLevels: ["", "  "] })), [
+    { parentId: "parent-1", deliver: true },
+  ]);
+  assert.deepEqual(decisions([player()], [parent()], need({ skillLevels: [], ageGroup: "10U" })), []);
+  assert.deepEqual(decisions([player()], [parent()], need({ skillLevels: [], positions: ["Catcher"] })), []);
+  assert.deepEqual(decisions([player()], [parent()], need({ skillLevels: [], county: "Allen", state: "IN" })), []);
   assert.deepEqual(decisions([player({ skillLevels: [] })], [parent()], need({ skillLevels: ["AA"] })), []);
 });
 
@@ -313,6 +322,19 @@ test("the parent email shows only board fields and the required phrase", () => {
   });
   assert.doesNotMatch(noSkill.text, /Skill level/);
   assert.doesNotMatch(noSkill.text, /Area:/);
+  assert.doesNotMatch(noSkill.text, /,\s*,/);
+  const blanks = parentNeedAlertCopy({
+    ageGroup: "12U",
+    positions: ["Pitcher"],
+    skillLevels: ["", "  "],
+    startsOn: "2026-06-20",
+    endsOn: "2026-06-21",
+    county: county("IN", "Hamilton"),
+    needLink: `https://player-pool.net/board/${POST}`,
+    unsubscribeUrl: `https://player-pool.net/unsubscribe/${TOKEN}`,
+  });
+  assert.doesNotMatch(blanks.text, /Skill level/);
+  assert.match(blanks.text, /Position\(s\): Pitcher\nDates:/);
 });
 
 test("no child name, player detail, coach email, or phone can get into the parent email", () => {

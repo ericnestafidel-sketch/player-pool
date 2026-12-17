@@ -16,6 +16,7 @@ import {
   indianaToday,
   INACTIVE_NEED_DAYS,
   needStillOpen,
+  normalizeNeedSkillLevels,
   shiftIsoDate,
   sortBoardPosts,
   type NeedState,
@@ -262,7 +263,10 @@ export function toPublicNeed(row: {
   };
 }
 
-/** Open Needs for the public board, optionally one state. Selects only the public columns. */
+/**
+ * Open Needs for the public board, optionally one state. Selects only the public columns.
+ * Skill level is not a filter: a Need with an empty skillLevels list is included.
+ */
 export async function listPublicNeeds(filter: PublicStateFilter, now = new Date()): Promise<PublicNeed[]> {
   const db = getDb();
   if (!db) return [];
@@ -286,6 +290,15 @@ export async function listPublicNeeds(filter: PublicStateFilter, now = new Date(
     .where(and(openConditions(now), inArray(boardPosts.state, states)))
     .orderBy(desc(boardPosts.createdAt));
   return rows.map(toPublicNeed);
+}
+
+/**
+ * The signed-in board filters by state only. There is no skill-level filter, so a Need with no
+ * skill level stays on the list when All states is selected and when its state is selected.
+ */
+export function visibleBoardPosts<T extends { state: string }>(posts: readonly T[], state: PublicStateFilter): T[] {
+  if (!state) return [...posts];
+  return posts.filter((post) => post.state === state);
 }
 
 /**
@@ -419,7 +432,7 @@ export async function saveBoardPost(
     teamName: input.teamName.trim(),
     ageGroup: input.ageGroup,
     positions: input.positions,
-    skillLevels: input.skillLevels,
+    skillLevels: normalizeNeedSkillLevels(input.skillLevels),
     state: input.state.toUpperCase(),
     county: canonicalCounty(input.state, input.county) ?? input.county.trim(),
     eventName: input.eventName.trim() || null,
