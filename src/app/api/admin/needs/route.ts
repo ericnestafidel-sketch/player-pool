@@ -5,6 +5,8 @@ import {
   loadNeedForAdmin,
   lookupCoach,
   postNeedOnBehalf,
+  updateNeedForAdmin,
+  type NeedPatch,
   type OnBehalfInput,
 } from "@/lib/on-behalf-need";
 
@@ -23,6 +25,20 @@ function list(value: unknown): string[] {
   return [];
 }
 
+function present(body: Record<string, unknown>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(body, key) && body[key] !== undefined;
+}
+
+async function readJsonObject(request: Request): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; response: Response }> {
+  try {
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
+    return { ok: true, body: parsed as Record<string, unknown> };
+  } catch {
+    return { ok: false, response: Response.json({ ok: false, error: "Send a JSON object." }, { status: 400, headers: NO_STORE }) };
+  }
+}
+
 /**
  * POST /api/admin/needs  (Authorization: Bearer $ADMIN_API_TOKEN)
  * Body: { coachEmail | coachId, ageGroup, positions[], skillLevels[], state, county,
@@ -31,14 +47,9 @@ function list(value: unknown): string[] {
  */
 export async function POST(request: Request) {
   if (!adminApiAuthorized(request)) return unauthorized();
-  let body: Record<string, unknown>;
-  try {
-    const parsed: unknown = await request.json();
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
-    body = parsed as Record<string, unknown>;
-  } catch {
-    return Response.json({ ok: false, error: "Send a JSON object." }, { status: 400, headers: NO_STORE });
-  }
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
   const input: OnBehalfInput = {
     teamName: str(body.teamName),
     ageGroup: str(body.ageGroup),
@@ -94,4 +105,38 @@ export async function GET(request: Request) {
     { ok: true, coach: { exists: coach.exists, approved: coach.approved, status: coach.status }, needs },
     { headers: NO_STORE },
   );
+}
+
+/**
+ * PATCH /api/admin/needs  (Authorization: Bearer $ADMIN_API_TOKEN)
+ * Body: { id, startsOn?, endsOn?, closesOn?, playersNeeded?, notes?, ageGroup?, positions?, skillLevels?, county?, state? }
+ * Updates only the fields that are present. Same checks as a coach editing the post, including the
+ * public note filter. Does not email parents. 200 { ok, need } in the same shape as GET ?id=.
+ */
+export async function PATCH(request: Request) {
+  if (!adminApiAuthorized(request)) return unauthorized();
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
+  const id = str(body.id);
+  if (!id) return Response.json({ ok: false, error: "Give the Need id (id)." }, { status: 400, headers: NO_STORE });
+  const patch: NeedPatch = {};
+  if (present(body, "startsOn")) patch.startsOn = str(body.startsOn);
+  if (present(body, "endsOn")) patch.endsOn = str(body.endsOn);
+  if (present(body, "closesOn")) patch.closesOn = str(body.closesOn);
+  if (present(body, "playersNeeded")) patch.playersNeeded = str(body.playersNeeded);
+  if (present(body, "notes")) patch.notes = str(body.notes);
+  if (present(body, "ageGroup")) patch.ageGroup = str(body.ageGroup);
+  if (present(body, "positions")) patch.positions = list(body.positions);
+  if (present(body, "skillLevels")) patch.skillLevels = list(body.skillLevels);
+  if (present(body, "county")) patch.county = str(body.county);
+  if (present(body, "state")) patch.state = str(body.state);
+  const result = await updateNeedForAdmin(id, patch);
+  if (!result.ok) {
+    return Response.json(
+      { ok: false, error: result.error, fieldErrors: result.fieldErrors },
+      { status: result.status, headers: NO_STORE },
+    );
+  }
+  return Response.json({ ok: true, need: result.need }, { headers: NO_STORE });
 }

@@ -363,6 +363,13 @@ test("parent Need alerts are wired to create, approval, admin post, and reassign
   assert.match(behalf, /notifyParentsOfOpenNeed\(needId\)/);
   assert.match(accounts, /notifyParentsOfCoachNeeds/);
   assert.match(route, /postNeedOnBehalf/);
+  assert.match(route, /export async function PATCH/);
+  assert.doesNotMatch(route, /notifyParentsOfOpenNeed/);
+  const editAt = behalf.indexOf("Updates only the fields in the patch");
+  assert.ok(editAt > 0);
+  const edit = behalf.slice(editAt);
+  assert.doesNotMatch(edit, /notifyParentsOfOpenNeed|noteReferralNeedPosted|deliverNeedPostedConfirmation|writeReferralAudit/);
+  assert.match(edit, /posted_by_admin_at/);
   assert.match(alert, /onConflictDoNothing/);
   assert.match(read("drizzle/0010_need_alerts.sql"), /need_alerts_parent_post_unique/);
   assert.match(schema, /needAlerts: boolean\("need_alerts"\)\.notNull\(\)\.default\(true\)/);

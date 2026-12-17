@@ -1,10 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { adminApiAuthorized } from "@/lib/admin-api-auth";
-import { onBehalfLimitErrors, onBehalfRejection, reassignTargetError, relayThreadIds } from "@/lib/on-behalf-need";
+import {
+  needPatchIsEmpty,
+  onBehalfLimitErrors,
+  onBehalfRejection,
+  planNeedEdit,
+  reassignTargetError,
+  relayThreadIds,
+  updateNeedForAdmin,
+  type NeedEditSource,
+} from "@/lib/on-behalf-need";
+import { boardNoteError } from "@/lib/board-rules";
 import { boardOnBehalfNoteError, notePrivacyError } from "@/lib/player-rules";
 import { GET as coachesGET } from "@/app/api/admin/coaches/route";
-import { GET as needsGET, POST as needsPOST } from "@/app/api/admin/needs/route";
+import { GET as needsGET, PATCH as needsPATCH, POST as needsPOST } from "@/app/api/admin/needs/route";
 import { POST as reassignPOST } from "@/app/api/admin/needs/reassign/route";
 
 const TOKEN = "t".repeat(40);
@@ -47,11 +57,13 @@ test("admin API routes return 401 without the token or with a wrong token", asyn
       assert.equal((await coachesGET(req(headers))).status, 401);
       assert.equal((await needsGET(req(headers))).status, 401);
       assert.equal((await needsPOST(req(headers, "POST", { coachEmail: "c@example.com" }))).status, 401);
+      assert.equal((await needsPATCH(req(headers, "PATCH", { id: NEED, playersNeeded: 1 }))).status, 401);
       assert.equal((await reassignPOST(req(headers, "POST", { needId: NEED, coachEmail: "c@example.com" }))).status, 401);
     }
   });
   await withToken(undefined, async () => {
     assert.equal((await needsPOST(req({ authorization: "Bearer " }, "POST", {}))).status, 401);
+    assert.equal((await needsPATCH(req({ authorization: "Bearer " }, "PATCH", {}))).status, 401);
     assert.equal((await coachesGET(req({ authorization: "Bearer undefined" }))).status, 401);
   });
 });
@@ -173,5 +185,155 @@ test("reassign route rejects a bad body before it touches a coach", async () => 
     assert.equal(missing.status, 400);
     const body = (await missing.json()) as { error?: string };
     assert.match(body.error ?? "", /Database is not configured/);
+  });
+});
+
+function stored(overrides: Partial<NeedEditSource> = {}): NeedEditSource {
+  return {
+    ageGroup: "12U",
+    positions: ["Pitcher"],
+    skillLevels: ["AA"],
+    state: "IN",
+    county: "Hamilton",
+    teamName: "Indy Travel",
+    eventName: null,
+    startsOn: "2027-06-12",
+    endsOn: "2027-06-13",
+    closesOn: "2027-06-11",
+    playersNeeded: 1,
+    notes: "Need a pitcher for the weekend.",
+    ...overrides,
+  };
+}
+
+test("an admin edit changes only the fields that were sent", () => {
+  assert.equal(needPatchIsEmpty({}), true);
+  assert.equal(needPatchIsEmpty({ playersNeeded: "2" }), false);
+  const count = planNeedEdit(stored(), { playersNeeded: "2" });
+  assert.equal(count.ok, true);
+  if (!count.ok) return;
+  assert.deepEqual(count.set, { playersNeeded: 2 });
+  const dates = planNeedEdit(stored(), { startsOn: "2027-06-20", endsOn: "2027-06-21" });
+  assert.equal(dates.ok, true);
+  if (!dates.ok) return;
+  assert.equal(dates.set.closesOn, undefined);
+  assert.equal(dates.set.expiresAt, undefined);
+  assert.equal(dates.set.notes, undefined);
+  assert.deepEqual(dates.set, { startsOn: "2027-06-20", endsOn: "2027-06-21", neededThrough: "2027-06-21" });
+});
+
+test("admin edit dates follow the coach edit rules", () => {
+  // closesOn may be before the start. It may not be after the end. The same day as either is allowed.
+  const beforeStart = planNeedEdit(stored(), { closesOn: "2027-06-01" });
+  assert.equal(beforeStart.ok, true);
+  if (beforeStart.ok) {
+    assert.equal(beforeStart.set.closesOn, "2027-06-01");
+    assert.ok(beforeStart.set.expiresAt instanceof Date);
+  }
+  const onStart = planNeedEdit(stored(), { closesOn: "2027-06-12" });
+  const onEnd = planNeedEdit(stored(), { closesOn: "2027-06-13" });
+  assert.equal(onStart.ok, true);
+  assert.equal(onEnd.ok, true);
+  const afterEnd = planNeedEdit(stored(), { closesOn: "2027-06-14" });
+  assert.equal(afterEnd.ok, false);
+  if (!afterEnd.ok) assert.match(afterEnd.fieldErrors.closesOn ?? "", /after the end/);
+  const endBeforeStart = planNeedEdit(stored(), { endsOn: "2027-06-11" });
+  assert.equal(endBeforeStart.ok, false);
+  if (!endBeforeStart.ok) assert.match(endBeforeStart.fieldErrors.endsOn ?? "", /before the start/);
+  const sameDay = planNeedEdit(stored(), { startsOn: "2027-06-13", endsOn: "2027-06-13", closesOn: "2027-06-13" });
+  assert.equal(sameDay.ok, true);
+  // A blank close date uses the day before the start. Omitting it keeps the stored date.
+  const blank = planNeedEdit(stored(), { closesOn: "" });
+  assert.equal(blank.ok, true);
+  if (blank.ok) assert.equal(blank.set.closesOn, "2027-06-11");
+  const kept = planNeedEdit(stored({ closesOn: "2027-06-10" }), { playersNeeded: "1" });
+  assert.equal(kept.ok, true);
+  if (kept.ok) assert.equal(kept.set.closesOn, undefined);
+  const impossible = planNeedEdit(stored(), { startsOn: "2027-02-31" });
+  assert.equal(impossible.ok, false);
+  if (!impossible.ok) assert.match(impossible.fieldErrors.startsOn ?? "", /start date/);
+  // Moving the end before the stored close date is rejected until closesOn is sent too.
+  const shortened = planNeedEdit(stored(), { startsOn: "2027-06-09", endsOn: "2027-06-10" });
+  assert.equal(shortened.ok, false);
+  if (!shortened.ok) assert.match(shortened.fieldErrors.closesOn ?? "", /after the end/);
+});
+
+test("an admin edit uses the public note filter and the rest of the coach field checks", () => {
+  const named = planNeedEdit(stored(), { notes: "Ask for John Smith" });
+  assert.equal(named.ok, false);
+  if (!named.ok) assert.equal(named.fieldErrors.notes, boardNoteError("Ask for John Smith"));
+  for (const notes of ["Call 317-555-1212", "Email coach@example.com", "Tournament in Fishers"]) {
+    const rejected = planNeedEdit(stored(), { notes });
+    assert.equal(rejected.ok, false, notes);
+    if (!rejected.ok) assert.equal(rejected.fieldErrors.notes, boardOnBehalfNoteError(notes));
+  }
+  const clean = planNeedEdit(stored(), { notes: "  Looking for a catcher in Hamilton County.  " });
+  assert.equal(clean.ok, true);
+  if (clean.ok) assert.deepEqual(clean.set, { notes: "Looking for a catcher in Hamilton County." });
+  const cleared = planNeedEdit(stored(), { notes: "   " });
+  assert.equal(cleared.ok, true);
+  if (cleared.ok) assert.equal(cleared.set.notes, null);
+  // A stored note that fails today's filter blocks an edit that does not replace it.
+  const blocked = planNeedEdit(stored({ notes: "Call 317-555-1212" }), { playersNeeded: "2" });
+  assert.equal(blocked.ok, false);
+  if (!blocked.ok) assert.match(blocked.fieldErrors.notes ?? "", /phone/);
+  assert.equal(planNeedEdit(stored(), { playersNeeded: "0" }).ok, false);
+  assert.equal(planNeedEdit(stored(), { playersNeeded: "100" }).ok, false);
+  assert.equal(planNeedEdit(stored(), { ageGroup: "18U" }).ok, false);
+  assert.equal(planNeedEdit(stored(), { ageGroup: "13U+" }).ok, false);
+  const legacy = planNeedEdit(stored({ ageGroup: "13U+" }), { playersNeeded: "2" });
+  assert.equal(legacy.ok, true);
+  if (legacy.ok) assert.equal(legacy.set.ageGroup, undefined);
+  const age = planNeedEdit(stored(), { ageGroup: "17U" });
+  assert.equal(age.ok, true);
+  if (age.ok) assert.equal(age.set.ageGroup, "17U");
+  const state = planNeedEdit(stored(), { state: "KY" });
+  assert.equal(state.ok, false);
+  if (!state.ok) assert.match(state.fieldErrors.state ?? "", /Indiana, Illinois, and Ohio/);
+  const moved = planNeedEdit(stored(), { state: "oh", county: "franklin county" });
+  assert.equal(moved.ok, true);
+  if (moved.ok) assert.deepEqual(moved.set, { state: "OH", county: "Franklin" });
+  assert.equal(planNeedEdit(stored(), { county: "Fishers" }).ok, false);
+  assert.equal(planNeedEdit(stored(), { positions: [] }).ok, false);
+  assert.equal(planNeedEdit(stored(), { skillLevels: ["Major", "AAA", "AA"] }).ok, false);
+  const positions = planNeedEdit(stored(), { positions: ["Pitcher", "Catcher"] });
+  assert.equal(positions.ok, true);
+  if (positions.ok) assert.deepEqual(positions.set.positions, ["Pitcher", "Catcher"]);
+  // Team name and event name stay stored. A bad event name does not block an edit, and it is not rewritten.
+  const keptName = planNeedEdit(
+    stored({ teamName: "X", eventName: "Email coach@example.com" }),
+    { playersNeeded: "2" },
+  );
+  assert.equal(keptName.ok, true);
+  if (keptName.ok) assert.deepEqual(keptName.set, { playersNeeded: 2 });
+});
+
+test("PATCH rejects a bad body before it touches a Need", async () => {
+  await withToken(TOKEN, async () => {
+    const auth = { authorization: "Bearer " + TOKEN };
+    const raw = (body: string) =>
+      new Request("https://player-pool.net/api/admin/needs", {
+        method: "PATCH",
+        headers: { authorization: auth.authorization, "content-type": "application/json" },
+        body,
+      });
+    assert.equal((await needsPATCH(raw("not-json"))).status, 400);
+    assert.equal((await needsPATCH(raw("[]"))).status, 400);
+    const missingId = await needsPATCH(req(auth, "PATCH", { playersNeeded: 2 }));
+    assert.equal(missingId.status, 400);
+    assert.match(((await missingId.json()) as { error?: string }).error ?? "", /id/);
+    assert.equal((await needsPATCH(req(auth, "PATCH", { id: "nope", playersNeeded: 2 }))).status, 404);
+    const empty = await needsPATCH(req(auth, "PATCH", { id: NEED }));
+    assert.equal(empty.status, 400);
+    assert.match(((await empty.json()) as { error?: string }).error ?? "", /at least one field/);
+    const ignored = await needsPATCH(req(auth, "PATCH", { id: NEED, eventName: "Fishers Classic", teamName: "Other" }));
+    assert.equal(ignored.status, 400);
+    assert.match(((await ignored.json()) as { error?: string }).error ?? "", /at least one field/);
+    const noDb = await needsPATCH(req(auth, "PATCH", { id: NEED, playersNeeded: 2 }));
+    assert.equal(noDb.status, 400);
+    assert.match(((await noDb.json()) as { error?: string }).error ?? "", /Database is not configured/);
+    const direct = await updateNeedForAdmin(NEED, { notes: "Need a catcher." });
+    assert.equal(direct.ok, false);
+    if (!direct.ok) assert.match(direct.error ?? "", /Database is not configured/);
   });
 });
