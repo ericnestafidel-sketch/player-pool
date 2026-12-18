@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { NEARBY_MILES } from "@/lib/county-distance";
 import { parentWelcomeCopy, parentWelcomeDue, PARENT_WELCOME_SUBJECT } from "@/lib/parent-welcome";
 
 const base = {
@@ -21,7 +22,7 @@ test("parent welcome covers privacy, relay, alerts, availability, and reporting"
   assert.match(text, /message relay/);
   assert.match(text, /You choose whether to reply, and you can block a coach/);
   assert.match(text, /when a coach messages you/);
-  assert.match(text, /Needs Board spot that matches your player/);
+  assert.match(text, new RegExp(`within about ${NEARBY_MILES} miles`));
   assert.match(text, /pause or delete the profile any time/);
   assert.match(text, /https:\/\/player-pool\.net\/parent/);
   assert.match(text, /If anything feels off/);

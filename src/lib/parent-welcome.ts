@@ -1,6 +1,7 @@
 import { and, asc, eq, exists, isNull } from "drizzle-orm";
 import { parents, players, subscriptions, users } from "@/db/schema";
 import { getDb } from "@/db";
+import { NEARBY_MILES } from "@/lib/county-distance";
 import { absoluteUrl, siteOrigin } from "@/lib/launch";
 import { coachEmailConfigured, sendCoachEmailOutcome } from "@/lib/new-player-alert";
 import { freeSeasonSpotsRemaining } from "@/lib/stripe-billing";
@@ -42,7 +43,7 @@ export function parentWelcomeCopy(input: {
     "",
     "We show county and state only. We never show your email, phone, or address. Coaches can reach you only through Player Pool's message relay. You choose whether to reply, and you can block a coach.",
     "",
-    "You'll get an email when a coach messages you, and when a coach posts a Needs Board spot that matches your player.",
+    `You'll get an email when a coach messages you, and when a Needs Board spot within about ${NEARBY_MILES} miles matches your player.`,
     "",
     "Please keep your player's availability up to date. You can pause or delete the profile any time from your Parent page:",
     input.parentLink,
