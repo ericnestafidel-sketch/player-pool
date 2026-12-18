@@ -17,7 +17,9 @@ import {
   notifyCoachesOfNewPlayer,
   openNeedMatchesPlayer,
   playerCanTriggerNewPlayerAlert,
+  positionsOverlap,
   selectCoachesForNewPlayerAlert,
+  skillLevelsMatch,
   unsubscribePath,
   type NewPlayerAlertCoach,
   type NewPlayerAlertNeed,
@@ -244,6 +246,27 @@ test("a Need more than 45 miles away does not email the coach", () => {
   assert.deepEqual(matched([coach()], [need({ county: "Cook", state: "IL" })]), []);
 });
 
+test("Utility on a Need or a player matches any position for the coach alert", () => {
+  const infield = { ...ALERT_PLAYER, positions: ["Shortstop", "Pitcher"] };
+  const utility = { ...ALERT_PLAYER, positions: ["Utility"] };
+  const pitcher = { ...ALERT_PLAYER, positions: ["Pitcher"] };
+  assert.deepEqual(matched([coach()], [need({ positions: ["Utility"] })], infield), ["coach-1"]);
+  assert.deepEqual(matched([coach()], [need({ positions: ["utility"] })], infield), ["coach-1"]);
+  assert.deepEqual(matched([coach()], [need({ positions: ["Catcher"] })], utility), ["coach-1"]);
+  assert.deepEqual(matched([coach()], [need({ positions: ["Catcher"] })], { ...ALERT_PLAYER, positions: ["UTILITY"] }), ["coach-1"]);
+  assert.deepEqual(matched([coach()], [need({ positions: ["Catcher"] })], pitcher), []);
+  assert.deepEqual(matched([coach()], [need({ positions: ["Utility"] })], { ...ALERT_PLAYER, positions: [] }), []);
+  assert.deepEqual(matched([coach()], [need({ positions: [] })], utility), []);
+  assert.deepEqual(matched([coach()], [need({ positions: ["Utility"], skillLevels: ["Major"] })], infield), []);
+  assert.equal(positionsOverlap(["Shortstop", "Pitcher"], ["Utility"]), true);
+  assert.equal(positionsOverlap(["Utility"], ["Catcher"]), true);
+  assert.equal(positionsOverlap(["Pitcher"], ["Catcher"]), false);
+  assert.equal(positionsOverlap([], ["Utility"]), false);
+  assert.equal(skillLevelsMatch(["AA"], ["Utility"]), false);
+  assert.equal(skillLevelsMatch(["Utility"], ["AA"]), false);
+  assert.equal(skillLevelsMatch(["AA"], ["AA"]), true);
+});
+
 test("a mismatched age group, position, or skill level does not email the coach", () => {
   assert.deepEqual(matched([coach()], [need({ ageGroup: "10U" })]), []);
   assert.deepEqual(matched([coach()], [need({ ageGroup: "13U+" })]), []);
@@ -334,6 +357,7 @@ test("coach-facing copy and the legal pages describe Need matching, not home bas
     assert.match(doc, new RegExp(`within about ${NEARBY_MILES} miles`));
     assert.match(doc, /open Need/);
     assert.doesNotMatch(doc, /home base/);
+    assert.match(doc, /"Utility" on a player listing or a Need matches any position for these alert emails/);
   }
   for (const doc of [profile, coachesPage, postPage]) {
     assert.match(doc, /NEARBY_MILES/);

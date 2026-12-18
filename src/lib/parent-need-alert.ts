@@ -87,8 +87,9 @@ export function parentNeedAlertOnTransition(wasLive: boolean, nowLive: boolean):
 
 /**
  * One decision per parent. A parent is included when at least one visible player matches the Need
- * on the same fields as a coach new-player alert: age group, a shared position, skill level when
- * the Need lists one, and county centers within about 45 miles. Several children still produce one
+ * on the same fields as a coach new-player alert: age group, a shared position ("Utility" on
+ * either side matches any non-empty position list), skill level when the Need lists one, and
+ * county centers within about 45 miles. Several children still produce one
  * decision. Opted-out parents are included with deliver false so the sent-log is written once.
  * A parent already recorded for this Need is left out.
  */
@@ -840,7 +841,8 @@ export type OpenNeedForNewPlayer = {
 
 /**
  * Open Needs to email this parent about after they add a player. Same match as a coach
- * new-player alert: age group, a shared position, skill level when the Need lists one, and
+ * new-player alert: age group, a shared position ("Utility" on either side matches any
+ * non-empty position list), skill level when the Need lists one, and
  * county centers within NEARBY_MILES. TEST profiles and listings coaches cannot see are skipped.
  * One decision per Need. Opted-out parents stay in the list with deliver false so the sent-log
  * is written once. A Need already in the sent-log is left out.

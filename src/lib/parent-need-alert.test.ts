@@ -101,6 +101,21 @@ test("a Need more than 45 miles away does not email the parent", () => {
   assert.deepEqual(decisions([player()], [parent()], need({ county: "Cook", state: "IL" })), []);
 });
 
+test("Utility on a Need or a player matches any position for the parent alert", () => {
+  const infield = player({ positions: ["Shortstop", "Pitcher"] });
+  const utility = player({ positions: ["Utility"] });
+  const pitcher = player({ positions: ["Pitcher"] });
+  const hit = [{ parentId: "parent-1", deliver: true }];
+  assert.deepEqual(decisions([infield], [parent()], need({ positions: ["Utility"] })), hit);
+  assert.deepEqual(decisions([infield], [parent()], need({ positions: [" utility "] })), hit);
+  assert.deepEqual(decisions([utility], [parent()], need({ positions: ["Catcher"] })), hit);
+  assert.deepEqual(decisions([player({ positions: ["UTILITY"] })], [parent()], need({ positions: ["Catcher"] })), hit);
+  assert.deepEqual(decisions([pitcher], [parent()], need({ positions: ["Catcher"] })), []);
+  assert.deepEqual(decisions([player({ positions: [] })], [parent()], need({ positions: ["Utility"] })), []);
+  assert.deepEqual(decisions([utility], [parent()], need({ positions: [] })), []);
+  assert.deepEqual(decisions([infield], [parent()], need({ positions: ["Utility"], skillLevels: ["Major"] })), []);
+});
+
 test("a mismatched age group, position, or skill level does not email the parent", () => {
   assert.deepEqual(decisions([player()], [parent()], need({ ageGroup: "10U" })), []);
   assert.deepEqual(decisions([player()], [parent()], need({ positions: ["Catcher"] })), []);
@@ -476,6 +491,7 @@ test("privacy and terms describe parent Need-match emails and the opt-out", () =
     assert.match(doc, /on by default/);
     assert.match(doc, /pending purge/);
     assert.match(doc, /does not name the child/);
+    assert.match(doc, /"Utility" on a player listing or a Need matches any position for these alert emails/);
     assert.doesNotMatch(doc, /home base/);
     assert.doesNotMatch(doc.replace(/Coach Eric LLC/g, ""), /\bEric\b|O'Hair/);
   }
