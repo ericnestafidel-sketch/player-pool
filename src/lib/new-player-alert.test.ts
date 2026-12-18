@@ -73,14 +73,20 @@ test("haversine distance between county centers", () => {
 
 test("same county always matches, nearby matches, far does not", () => {
   const marion = county("IN", "Marion");
-  assert.equal(NEARBY_MILES, 25);
+  assert.equal(NEARBY_MILES, 45);
   assert.ok(countiesAreNearby(marion, marion, 0));
   assert.ok(countiesAreNearby(marion, county("IN", "Hamilton")));
   assert.ok(!countiesAreNearby(marion, county("IN", "Allen")));
   assert.ok(!countiesAreNearby(marion, county("OH", "Franklin")));
-  // Across the state line: Hamilton OH and Dearborn IN are about 23 miles apart. Lake IN and Cook IL are about 32.
+  // Hamilton OH to Dearborn IN is about 23 miles. Lake IN to Cook IL is about 32.
+  // Cook IL to Will IL is about 35, inside 45 and outside 25. Cook IL to McHenry IL is about 51.
+  assert.ok(milesBetween(county("IL", "Cook"), county("IL", "Will")) > 25);
   assert.ok(countiesAreNearby(county("OH", "Hamilton"), county("IN", "Dearborn")));
-  assert.ok(!countiesAreNearby(county("IN", "Lake"), county("IL", "Cook")));
+  assert.ok(countiesAreNearby(county("IN", "Lake"), county("IL", "Cook")));
+  assert.ok(countiesAreNearby(county("IL", "Cook"), county("IL", "Will")));
+  assert.ok(milesBetween(county("IN", "Marion"), county("IN", "Boone")) > 25);
+  assert.ok(countiesAreNearby(county("IN", "Marion"), county("IN", "Boone")));
+  assert.ok(!countiesAreNearby(county("IL", "Cook"), county("IL", "McHenry")));
 });
 
 test("coaches are matched by home-base county and unresolved ones are skipped", () => {
@@ -118,7 +124,7 @@ function copyFor(player: Parameters<typeof newPlayerAlertCopy>[0]["player"]) {
 test("the alert email says only age, positions, skill level, and county", () => {
   const { subject, text } = copyFor(PLAYER);
   assert.equal(subject, "A new player matches an open Need you posted");
-  assert.match(text, /within about 25 miles of an open Need you posted, and they match that Need/);
+  assert.match(text, new RegExp(`within about ${NEARBY_MILES} miles of an open Need you posted, and they match that Need`));
   assert.doesNotMatch(text, /home base/);
   assert.match(text, /Age group: 12U/);
   assert.match(text, /Position\(s\): Pitcher, Shortstop/);
@@ -226,13 +232,13 @@ function matched(coaches: NewPlayerAlertCoach[], needs: NewPlayerAlertNeed[], pl
   return selectCoachesForNewPlayerAlert({ player, coaches, needs, now: NOW }).map((row) => row.coachId);
 }
 
-test("an open Need within 25 miles that matches age, position, and skill emails that coach", () => {
+test("an open Need within 45 miles that matches age, position, and skill emails that coach", () => {
   assert.deepEqual(matched([coach()], [need()]), ["coach-1"]);
   assert.ok(openNeedMatchesPlayer(ALERT_PLAYER, need({ county: "Marion" }), coach(), NOW));
   assert.ok(milesBetween(county("IN", "Marion"), county("IN", "Hamilton")) <= NEARBY_MILES);
 });
 
-test("a Need more than 25 miles away does not email the coach", () => {
+test("a Need more than 45 miles away does not email the coach", () => {
   assert.ok(milesBetween(county("IN", "Marion"), county("IN", "Allen")) > NEARBY_MILES);
   assert.deepEqual(matched([coach()], [need({ county: "Allen", state: "IN" })]), []);
   assert.deepEqual(matched([coach()], [need({ county: "Cook", state: "IL" })]), []);

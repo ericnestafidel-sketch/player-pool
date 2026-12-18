@@ -219,7 +219,7 @@ export function skillLevelsMatch(playerLevels: readonly string[], needLevels: re
 
 /**
  * True when this open Need matches the player: same age label, a shared position, skill level
- * when the Need lists one, and county centers within about 25 miles. The Need's county is used
+ * when the Need lists one, and county centers within about 45 miles. The Need's county is used
  * when it resolves. When it does not, the coach's home county is used.
  */
 export function openNeedMatchesPlayer(
@@ -284,7 +284,7 @@ export function selectCoachesForNewPlayerAlert<T extends NewPlayerAlertCoach>(in
 }
 
 /**
- * Email each approved, opted-in coach who has an open Need within about 25 miles that matches
+ * Email each approved, opted-in coach who has an open Need within about 45 miles that matches
  * this newly added player. Call it once, after the profile is saved and only for a new profile.
  * It never throws, so it cannot fail the save. One coach gets at most one email for this player.
  */

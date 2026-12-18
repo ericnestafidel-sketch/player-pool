@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { coachWelcomeCopy, welcomeGreeting, COACH_WELCOME_SUBJECT } from "@/lib/coach-welcome";
+import { NEARBY_MILES } from "@/lib/county-distance";
 
 const input = {
   fullName: "Sam Rivera",
@@ -30,7 +31,7 @@ test("the welcome email covers the site, the Needs Board, launch phase, and near
   assert.match(text, /Coach Needs Board/);
   assert.match(text, /launch phase/);
   assert.match(text, /Feedback is welcome/);
-  assert.match(text, /within about 25 miles matches an open Need you posted/);
+  assert.match(text, new RegExp(`within about ${NEARBY_MILES} miles matches an open Need you posted`));
   for (const link of Object.values(input).filter((value) => value.startsWith("https://"))) {
     assert.ok(text.includes(link), link);
   }

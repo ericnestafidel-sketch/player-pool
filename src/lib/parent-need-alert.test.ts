@@ -9,10 +9,12 @@ import {
   decideParentNeedAlerts,
   decideParentNeedCatchup,
   needVisibleOnBoard,
+  notifyParentOfMatchingOpenNeeds,
   notifyParentsOfOpenNeed,
   parentNeedAlertCopy,
   parentNeedAlertOnTransition,
   playerVisibleForNeedAlert,
+  selectNeedsForNewPlayerParentAlert,
   PARENT_NEED_ALERT_SUBJECT,
   PARENT_NEED_CATCHUP_CONFIRM,
   parentNeedCatchupTargetsMatch,
@@ -85,15 +87,15 @@ function decisions(
   return decideParentNeedAlerts({ need: openNeed, coach: home, players, parents, now: NOW });
 }
 
-test("an open Need within 25 miles that matches age, position, and skill emails that parent", () => {
+test("an open Need within 45 miles that matches age, position, and skill emails that parent", () => {
   assert.ok(milesBetween(county("IN", "Marion"), county("IN", "Hamilton")) <= NEARBY_MILES);
-  assert.equal(NEARBY_MILES, 25);
+  assert.equal(NEARBY_MILES, 45);
   const rows = decisions([player()]);
   assert.deepEqual(rows, [{ parentId: "parent-1", deliver: true }]);
   assert.ok(needVisibleOnBoard({ ...need(), coachStatus: "approved" }, NOW));
 });
 
-test("a Need more than 25 miles away does not email the parent", () => {
+test("a Need more than 45 miles away does not email the parent", () => {
   assert.ok(milesBetween(county("IN", "Marion"), county("IN", "Allen")) > NEARBY_MILES);
   assert.deepEqual(decisions([player()], [parent()], need({ county: "Allen", state: "IN" })), []);
   assert.deepEqual(decisions([player()], [parent()], need({ county: "Cook", state: "IL" })), []);
@@ -208,7 +210,7 @@ function catchup(
   return decideParentNeedCatchup({ need: openNeed, coach: home, players, parents, now: NOW });
 }
 
-test("the catch-up matches age group and 25 miles, and ignores position and skill", () => {
+test("the catch-up matches age group and 45 miles, and ignores position and skill", () => {
   assert.ok(milesBetween(county("IN", "Marion"), county("IN", "Hamilton")) <= NEARBY_MILES);
   assert.deepEqual(catchup([player({ positions: ["Catcher"], skillLevels: ["Major"] })]), [
     { parentId: "parent-1", deliver: true },
@@ -219,7 +221,7 @@ test("the catch-up matches age group and 25 miles, and ignores position and skil
   assert.deepEqual(decisions([player({ positions: ["Catcher"], skillLevels: ["Major"] })]), []);
 });
 
-test("the catch-up still requires the age group and the 25-mile radius", () => {
+test("the catch-up still requires the age group and the 45-mile radius", () => {
   assert.ok(milesBetween(county("IN", "Marion"), county("IN", "Allen")) > NEARBY_MILES);
   assert.deepEqual(catchup([player()], [parent()], need({ ageGroup: "10U" })), []);
   assert.deepEqual(catchup([player()], [parent()], need({ county: "Allen", state: "IN" })), []);
@@ -300,7 +302,7 @@ test("the parent email shows only board fields and the required phrase", () => {
   });
   assert.equal(subject, PARENT_NEED_ALERT_SUBJECT);
   assert.match(text, /matches your player's age group and position/);
-  assert.match(text, /within about 25 miles/);
+  assert.match(text, new RegExp(`within about ${NEARBY_MILES} miles`));
   assert.match(text, /Age group: 12U/);
   assert.match(text, /Position\(s\): Pitcher, Shortstop/);
   assert.match(text, /Skill level: AA/);
@@ -379,6 +381,7 @@ test("parent Need alerts are wired to create, approval, admin post, and reassign
   const migration = read("drizzle/0023_parent_need_alerts.sql");
   const page = read("src/app/(private)/parent/page.tsx");
   const unsub = read("src/app/unsubscribe/[token]/route.ts");
+  const playerActions = read("src/app/(private)/parent/player/actions.ts");
   assert.match(board, /notifyParentsOfOpenNeed\(created\.id\)/);
   assert.equal((board.match(/notifyParentsOfOpenNeed\(/g) ?? []).length, 1);
   assert.match(behalf, /parentNeedAlertOnTransition/);
@@ -399,8 +402,12 @@ test("parent Need alerts are wired to create, approval, admin post, and reassign
   assert.match(migration, /parents_alert_token_unique/);
   assert.match(page, /updateParentNeedAlerts/);
   assert.match(page, /NEARBY_MILES/);
+  assert.match(playerActions, /notifyParentOfMatchingOpenNeeds\(newPlayerId\)/);
+  assert.match(playerActions, /notifyCoachesOfNewPlayer\(newPlayerId\)/);
+  assert.match(alert, /export async function notifyParentOfMatchingOpenNeeds/);
+  assert.match(alert, /selectNeedsForNewPlayerParentAlert/);
   assert.match(unsub, /unsubscribeParentNeedAlertsByToken/);
-  assert.equal(LEGAL_VERSION, "2026-12-16");
+  assert.equal(LEGAL_VERSION, "2026-12-18");
   const standard = alert.slice(
     alert.indexOf("export function decideParentNeedAlerts"),
     alert.indexOf("export function catchupNeedMatchesPlayer"),
@@ -464,7 +471,7 @@ test("privacy and terms describe parent Need-match emails and the opt-out", () =
   const terms = read("src/content/legal/terms.md");
   for (const doc of [privacy, terms]) {
     assert.match(doc, /matches your player's age group and position/);
-    assert.match(doc, /within about 25 miles/);
+    assert.match(doc, new RegExp(`within about ${NEARBY_MILES} miles`));
     assert.match(doc, /one-click unsubscribe/);
     assert.match(doc, /on by default/);
     assert.match(doc, /pending purge/);
@@ -472,7 +479,175 @@ test("privacy and terms describe parent Need-match emails and the opt-out", () =
     assert.doesNotMatch(doc, /home base/);
     assert.doesNotMatch(doc.replace(/Coach Eric LLC/g, ""), /\bEric\b|O'Hair/);
   }
-  assert.match(privacy, /\*\*Last updated December 16, 2026\*\*/);
-  assert.match(terms, /\*\*Last updated December 16, 2026\*\*/);
+  assert.match(privacy, /\*\*Last updated December 18, 2026\*\*/);
+  assert.match(terms, /\*\*Last updated December 18, 2026\*\*/);
   assert.match(privacy, /turn off Need-match emails/);
+  assert.match(privacy, /an optional skill level/);
+  assert.match(terms, /an optional USSSA level/);
+  assert.match(terms, /on skill level when the Need lists one/);
+  assert.match(privacy, /creates a player listing that matches an existing open Need/);
+  assert.match(terms, /creates a player listing that matches an existing open Need/);
+});
+
+const COOK_NEED = "33333333-3333-4333-8333-333333333333";
+const WILL_FAR_NEED = "44444444-4444-4444-8444-444444444444";
+
+function listedNeed(
+  id: string,
+  overrides: Partial<NewPlayerAlertNeed> = {},
+  alreadySent = false,
+  home = coach,
+) {
+  return {
+    id,
+    need: need(overrides),
+    coach: home,
+    alreadySent,
+    startsOn: "2026-06-20",
+    endsOn: "2026-06-21",
+  };
+}
+
+test("notifyParentOfMatchingOpenNeeds matches an open Need, including Cook to Will at 45 miles", () => {
+  assert.ok(milesBetween(county("IL", "Cook"), county("IL", "Will")) > 25);
+  assert.ok(milesBetween(county("IL", "Cook"), county("IL", "Will")) <= NEARBY_MILES);
+  assert.ok(milesBetween(county("IL", "Cook"), county("IL", "McHenry")) > NEARBY_MILES);
+  const willPlayer = player({ state: "IL", county: "Will" });
+  const cookCoach = { ...coach, state: "IL", county: "Cook" };
+  const rows = selectNeedsForNewPlayerParentAlert({
+    player: willPlayer,
+    parent: parent(),
+    needs: [
+      listedNeed(COOK_NEED, { state: "IL", county: "Cook", skillLevels: [] }, false, cookCoach),
+      listedNeed(WILL_FAR_NEED, { state: "IL", county: "McHenry", skillLevels: [] }, false, cookCoach),
+    ],
+    now: NOW,
+  });
+  assert.deepEqual(rows, [{ postId: COOK_NEED, deliver: true }]);
+});
+
+test("notifyParentOfMatchingOpenNeeds skips a sent Need, an opted-out parent, a skill miss, and hidden or TEST listings", () => {
+  const cookCoach = { ...coach, state: "IL", county: "Cook" };
+  const open = listedNeed(COOK_NEED, { state: "IL", county: "Cook" }, false, cookCoach);
+  const willPlayer = player({ state: "IL", county: "Will", skillLevels: ["AA"] });
+  assert.deepEqual(
+    selectNeedsForNewPlayerParentAlert({
+      player: willPlayer,
+      parent: parent(),
+      needs: [{ ...open, alreadySent: true }],
+      now: NOW,
+    }),
+    [],
+  );
+  assert.deepEqual(
+    selectNeedsForNewPlayerParentAlert({
+      player: willPlayer,
+      parent: parent({ needAlerts: false }),
+      needs: [open],
+      now: NOW,
+    }),
+    [{ postId: COOK_NEED, deliver: false }],
+  );
+  assert.deepEqual(
+    selectNeedsForNewPlayerParentAlert({
+      player: willPlayer,
+      parent: parent({ email: null }),
+      needs: [open],
+      now: NOW,
+    }),
+    [{ postId: COOK_NEED, deliver: false }],
+  );
+  assert.deepEqual(
+    selectNeedsForNewPlayerParentAlert({
+      player: willPlayer,
+      parent: parent(),
+      needs: [listedNeed(COOK_NEED, { state: "IL", county: "Cook", skillLevels: [] }, false, cookCoach)],
+      now: NOW,
+    }),
+    [{ postId: COOK_NEED, deliver: true }],
+  );
+  assert.deepEqual(
+    selectNeedsForNewPlayerParentAlert({
+      player: willPlayer,
+      parent: parent(),
+      needs: [listedNeed(COOK_NEED, { state: "IL", county: "Cook", skillLevels: ["Major"] }, false, cookCoach)],
+      now: NOW,
+    }),
+    [],
+  );
+  assert.deepEqual(
+    selectNeedsForNewPlayerParentAlert({
+      player: player({ state: "IL", county: "Will", adminTest: true }),
+      parent: parent(),
+      needs: [open],
+      now: NOW,
+    }),
+    [],
+  );
+  assert.deepEqual(
+    selectNeedsForNewPlayerParentAlert({
+      player: player({ state: "IL", county: "Will", paused: true }),
+      parent: parent(),
+      needs: [open],
+      now: NOW,
+    }),
+    [],
+  );
+  assert.deepEqual(
+    selectNeedsForNewPlayerParentAlert({
+      player: player({ state: "IL", county: "Will", listingOpen: false }),
+      parent: parent(),
+      needs: [open],
+      now: NOW,
+    }),
+    [],
+  );
+  assert.deepEqual(
+    selectNeedsForNewPlayerParentAlert({
+      player: willPlayer,
+      parent: parent(),
+      needs: [listedNeed(COOK_NEED, { state: "IL", county: "Cook", hiddenAt: NOW }, false, cookCoach)],
+      now: NOW,
+    }),
+    [],
+  );
+});
+
+test("notifyParentOfMatchingOpenNeeds keeps the parent email free of names and contact details", () => {
+  const cookCoach = { ...coach, state: "IL", county: "Cook" };
+  const decisions = selectNeedsForNewPlayerParentAlert({
+    player: player({
+      state: "IL",
+      county: "Will",
+      // Extra fields a caller might attach are not part of the decision.
+    }),
+    parent: parent({ email: "parent@example.com" }),
+    needs: [listedNeed(COOK_NEED, { state: "IL", county: "Cook", skillLevels: ["AA"] }, false, cookCoach)],
+    now: NOW,
+  });
+  const packed = JSON.stringify(decisions);
+  assert.equal(packed.includes("@"), false);
+  assert.equal(packed.includes("parent"), false);
+  assert.deepEqual(Object.keys(decisions[0] ?? {}).sort(), ["deliver", "postId"]);
+  const copy = parentNeedAlertCopy({
+    ageGroup: "12U",
+    positions: ["Pitcher"],
+    skillLevels: ["AA"],
+    startsOn: "2026-06-20",
+    endsOn: "2026-06-21",
+    county: county("IL", "Cook"),
+    needLink: `https://player-pool.net/board/${COOK_NEED}`,
+    unsubscribeUrl: `https://player-pool.net/unsubscribe/${TOKEN}`,
+  });
+  const text = `${copy.subject}\n${copy.text}`;
+  for (const secret of ["Johnny", "Smith", "parent@example.com", "coach@example.com", "317-555", "Carmel", "Bulls"]) {
+    assert.equal(text.includes(secret), false, secret);
+  }
+  assert.match(text, /Area: Cook Co\., IL/);
+  assert.match(text, /does not show a coach's or team's email or phone/);
+});
+
+test("notifyParentOfMatchingOpenNeeds never throws when it cannot send", async () => {
+  assert.deepEqual(await notifyParentOfMatchingOpenNeeds("not-a-player"), { sent: 0 });
+  assert.deepEqual(await notifyParentOfMatchingOpenNeeds(COOK_NEED), { sent: 0 });
 });

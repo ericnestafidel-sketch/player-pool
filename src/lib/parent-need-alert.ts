@@ -13,7 +13,7 @@ import {
   unsubscribePath,
   type NewPlayerAlertNeed,
 } from "@/lib/new-player-alert";
-import { isPlayerId, paidListingEnforced } from "@/lib/player-access";
+import { isPlayerId, listingOpenForCoaches, paidListingEnforced } from "@/lib/player-access";
 
 const AGE_RE = /^\d{1,2}U\+?$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -88,7 +88,7 @@ export function parentNeedAlertOnTransition(wasLive: boolean, nowLive: boolean):
 /**
  * One decision per parent. A parent is included when at least one visible player matches the Need
  * on the same fields as a coach new-player alert: age group, a shared position, skill level when
- * the Need lists one, and county centers within about 25 miles. Several children still produce one
+ * the Need lists one, and county centers within about 45 miles. Several children still produce one
  * decision. Opted-out parents are included with deliver false so the sent-log is written once.
  * A parent already recorded for this Need is left out.
  */
@@ -399,7 +399,7 @@ export async function notifyParentsOfCoachNeeds(coachId: string): Promise<{ sent
 }
 
 /**
- * One-time catch-up match: same age group and within about 25 miles. Position and skill level
+ * One-time catch-up match: same age group and within about 45 miles. Position and skill level
  * are not used. The ongoing alert still uses openNeedMatchesPlayer.
  */
 export function catchupNeedMatchesPlayer(
@@ -423,7 +423,7 @@ export type ParentNeedCatchupDecision = {
 
 /**
  * One decision per parent for the catch-up. A parent matches when a visible player shares the
- * Need's age group and is within about 25 miles. Position and skill level are ignored.
+ * Need's age group and is within about 45 miles. Position and skill level are ignored.
  */
 export function decideParentNeedCatchup(input: {
   need: NewPlayerAlertNeed;
@@ -826,4 +826,200 @@ export async function setParentNeedAlerts(parentId: string, enabled: boolean): P
   const db = getDb();
   if (!db) return;
   await db.update(parents).set({ needAlerts: enabled }).where(eq(parents.userId, parentId));
+}
+
+export type OpenNeedForNewPlayer = {
+  id: string;
+  need: NewPlayerAlertNeed;
+  coach: { userId: string; state: string; county: string; status: string };
+  /** True when this parent already has a sent-log row for this Need. */
+  alreadySent: boolean;
+  startsOn: string;
+  endsOn: string;
+};
+
+/**
+ * Open Needs to email this parent about after they add a player. Same match as a coach
+ * new-player alert: age group, a shared position, skill level when the Need lists one, and
+ * county centers within NEARBY_MILES. TEST profiles and listings coaches cannot see are skipped.
+ * One decision per Need. Opted-out parents stay in the list with deliver false so the sent-log
+ * is written once. A Need already in the sent-log is left out.
+ */
+export function selectNeedsForNewPlayerParentAlert(input: {
+  player: ParentNeedPlayer;
+  parent: ParentNeedCandidate;
+  needs: readonly OpenNeedForNewPlayer[];
+  now?: Date;
+}): { postId: string; deliver: boolean }[] {
+  if (!playerVisibleForNeedAlert(input.player)) return [];
+  const now = input.now ?? new Date();
+  const seen = new Set<string>();
+  const chosen: { postId: string; deliver: boolean }[] = [];
+  for (const row of input.needs) {
+    if (seen.has(row.id)) continue;
+    const [decision] = decideParentNeedAlerts({
+      need: row.need,
+      coach: row.coach,
+      players: [input.player],
+      parents: [{ ...input.parent, alreadySent: row.alreadySent }],
+      now,
+    });
+    if (!decision) continue;
+    seen.add(row.id);
+    chosen.push({ postId: row.id, deliver: decision.deliver });
+  }
+  return chosen;
+}
+
+/**
+ * After a player listing is created, email that parent about each open Need the player matches,
+ * at most once per Need. Uses the same copy as the Need-goes-live alert. Never throws.
+ */
+export async function notifyParentOfMatchingOpenNeeds(playerId: string): Promise<{ sent: number }> {
+  try {
+    return await deliverParentAlertsForNewPlayer(playerId);
+  } catch (error) {
+    console.error(
+      "Could not send parent Need alerts for a new player",
+      error instanceof Error ? error.name : "",
+    );
+    return { sent: 0 };
+  }
+}
+
+async function deliverParentAlertsForNewPlayer(playerId: string): Promise<{ sent: number }> {
+  const db = getDb();
+  if (!db || !isPlayerId(playerId)) return { sent: 0 };
+  const [player] = await db
+    .select({
+      id: players.id,
+      parentId: players.parentId,
+      ageGroup: players.ageGroup,
+      positions: players.positions,
+      skillLevels: players.skillLevels,
+      state: players.state,
+      county: players.county,
+      adminTest: players.adminTest,
+      paused: players.paused,
+      deletedAt: players.deletedAt,
+    })
+    .from(players)
+    .where(eq(players.id, playerId))
+    .limit(1);
+  if (!player) return { sent: 0 };
+  const listingOpen = await listingOpenForCoaches(player);
+  if (!playerVisibleForNeedAlert({ ...player, listingOpen })) return { sent: 0 };
+  const [parent] = await db
+    .select({
+      email: users.email,
+      needAlerts: parents.needAlerts,
+      token: parents.alertToken,
+    })
+    .from(parents)
+    .innerJoin(users, eq(users.id, parents.userId))
+    .where(eq(parents.userId, player.parentId))
+    .limit(1);
+  if (!parent) return { sent: 0 };
+  const now = new Date();
+  const today = indianaToday(now);
+  const posts = await db
+    .select({
+      id: boardPosts.id,
+      coachId: boardPosts.coachId,
+      ageGroup: boardPosts.ageGroup,
+      positions: boardPosts.positions,
+      skillLevels: boardPosts.skillLevels,
+      state: boardPosts.state,
+      county: boardPosts.county,
+      startsOn: boardPosts.startsOn,
+      endsOn: boardPosts.endsOn,
+      closesOn: boardPosts.closesOn,
+      closedAt: boardPosts.closedAt,
+      hiddenAt: boardPosts.hiddenAt,
+      removedAt: boardPosts.removedAt,
+      coachStatus: coaches.status,
+      coachState: coaches.state,
+      coachCounty: coaches.county,
+    })
+    .from(boardPosts)
+    .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
+    .where(
+      and(
+        eq(boardPosts.ageGroup, player.ageGroup),
+        isNull(boardPosts.closedAt),
+        isNull(boardPosts.hiddenAt),
+        isNull(boardPosts.removedAt),
+        gte(boardPosts.closesOn, today),
+        gte(boardPosts.endsOn, today),
+        eq(coaches.status, "approved"),
+      ),
+    );
+  if (posts.length === 0) return { sent: 0 };
+  const sentRows = await db
+    .select({ postId: needAlerts.postId })
+    .from(needAlerts)
+    .where(and(eq(needAlerts.parentId, player.parentId), inArray(needAlerts.postId, posts.map((post) => post.id))));
+  const sent = new Set(sentRows.map((row) => row.postId));
+  const choices = selectNeedsForNewPlayerParentAlert({
+    player: { ...player, listingOpen },
+    parent: {
+      parentId: player.parentId,
+      email: parent.email,
+      needAlerts: parent.needAlerts,
+      alreadySent: false,
+    },
+    needs: posts.map((post) => ({
+      id: post.id,
+      alreadySent: sent.has(post.id),
+      startsOn: post.startsOn,
+      endsOn: post.endsOn,
+      coach: {
+        userId: post.coachId,
+        state: post.coachState,
+        county: post.coachCounty,
+        status: post.coachStatus,
+      },
+      need: {
+        coachId: post.coachId,
+        ageGroup: post.ageGroup,
+        positions: post.positions,
+        skillLevels: post.skillLevels,
+        state: post.state,
+        county: post.county,
+        closedAt: post.closedAt,
+        hiddenAt: post.hiddenAt,
+        removedAt: post.removedAt,
+        closesOn: post.closesOn,
+        endsOn: post.endsOn,
+      },
+    })),
+    now,
+  });
+  const byId = new Map(posts.map((post) => [post.id, post]));
+  let delivered = 0;
+  for (const choice of choices) {
+    const post = byId.get(choice.postId);
+    if (!post) continue;
+    const [claimed] = await db
+      .insert(needAlerts)
+      .values({ parentId: player.parentId, postId: post.id })
+      .onConflictDoNothing()
+      .returning({ id: needAlerts.id });
+    if (!claimed || !choice.deliver || !parent.email) continue;
+    const needLink = absoluteUrl(`/board/${post.id}`, siteOrigin());
+    const unsubscribeUrl = absoluteUrl(unsubscribePath(parent.token), siteOrigin());
+    if (!needLink || !unsubscribeUrl) continue;
+    const copy = parentNeedAlertCopy({
+      ageGroup: post.ageGroup,
+      positions: post.positions,
+      skillLevels: post.skillLevels,
+      startsOn: post.startsOn,
+      endsOn: post.endsOn,
+      county: findCounty(post.state, post.county),
+      needLink,
+      unsubscribeUrl,
+    });
+    if (await sendCoachEmail(parent.email, copy, unsubscribeUrl)) delivered += 1;
+  }
+  return { sent: delivered };
 }

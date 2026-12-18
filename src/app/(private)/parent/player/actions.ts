@@ -9,6 +9,7 @@ import { parents, players } from "@/db/schema";
 import { getDb } from "@/db";
 import { LEGAL_VERSION } from "@/lib/legal";
 import { notifyCoachesOfNewPlayer } from "@/lib/new-player-alert";
+import { notifyParentOfMatchingOpenNeeds } from "@/lib/parent-need-alert";
 import { sendParentWelcomeOnce } from "@/lib/parent-welcome";
 import { draftFromFormData, parsePlayerForm, type PlayerDraft } from "@/lib/player-rules";
 import { saveParentPlayer, setPlayerPaused, softDeletePlayer } from "@/lib/player-store";
@@ -132,10 +133,12 @@ export async function savePlayer(
     );
   refreshPlayer(result.id);
   if (!existingId) {
-    // Email nearby coaches after the response, only for a newly added profile. It never fails the save.
+    // Email nearby coaches, and email this parent about open Needs this player matches, after the
+    // response. Only a newly added profile. Neither call throws, so neither one fails the save.
     const newPlayerId = result.id;
     after(async () => {
       await notifyCoachesOfNewPlayer(newPlayerId);
+      await notifyParentOfMatchingOpenNeeds(newPlayerId);
     });
     // One-time parent welcome, after the response. It sends only if this parent has a real player and
     // has not had it yet. It never throws and never fails the save.

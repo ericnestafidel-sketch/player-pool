@@ -1,7 +1,7 @@
 import { COUNTY_CENTER_DATA } from "@/lib/county-centers-data";
 
-/** "About 25 miles" between county centers. A coach in the same county always matches. */
-export const NEARBY_MILES = 25;
+/** "About 45 miles" between county centers. A coach in the same county always matches. */
+export const NEARBY_MILES = 45;
 
 const EARTH_RADIUS_MILES = 3958.8;
 

@@ -69,7 +69,7 @@ export const parents = pgTable("parents", {
    * if still inactive. Cleared when the parent signs in or becomes active again.
    */
   retentionNoticeSentAt: timestamp("retention_notice_sent_at", { withTimezone: true }),
-  /** Email this parent when a new Need within about 25 miles matches one of their players. On by default. */
+  /** Email this parent when a Need within about 45 miles matches one of their players, including when they add a player who matches an open Need. On by default. */
   needAlerts: boolean("need_alerts").notNull().default(true),
   /** Random token for the one-click unsubscribe link in those emails. Never shown to anyone else. */
   alertToken: uuid("alert_token").notNull().defaultRandom(),
@@ -101,7 +101,7 @@ export const coaches = pgTable(
     callRequested: boolean("call_requested").notNull().default(false),
     foundingCoach: boolean("founding_coach").notNull().default(false),
     foundingNumber: integer("founding_number"),
-    /** Email this coach when a new player within about 25 miles matches an open Need. On by default. */
+    /** Email this coach when a new player within about 45 miles matches an open Need. On by default. */
     newPlayerAlerts: boolean("new_player_alerts").notNull().default(true),
     /** Random token for the one-click unsubscribe link in those emails. Never shown to anyone else. */
     alertToken: uuid("alert_token").notNull().defaultRandom(),
@@ -450,8 +450,9 @@ export const threadReports = pgTable(
 );
 
 /**
- * One row per parent per Need. Written when a Need goes live and matches a visible player.
- * The unique (parent, post) pair is the sent-log, so reassigning or editing that Need does not email again.
+ * One row per parent per Need. Written when a Need goes live and matches a visible player,
+ * and when a new player matches an open Need. The unique (parent, post) pair is the sent-log,
+ * so each parent is emailed at most once for that Need.
  * readAt is the in-app notice on the parent page.
  */
 export const needAlerts = pgTable(
