@@ -90,6 +90,18 @@ test("a Will County player matches a Cook County Need inside 45 miles", () => {
   assert.deepEqual(matched.matchedPlayerIds, [PLAYER_ID]);
 });
 
+test("Utility on a Need or a player matches any position for the retro alert", () => {
+  const infield = retroPlayer({ positions: ["Shortstop", "Pitcher"] });
+  const utility = retroPlayer({ positions: ["Utility"] });
+  assert.equal(plan([infield], retroNeed({ positions: ["Utility"] })).matchedPlayersCount, 1);
+  assert.equal(plan([infield], retroNeed({ positions: ["Utility"] })).parentWouldReceive, true);
+  assert.equal(plan([infield], retroNeed({ positions: ["Utility"] })).coachWouldReceive, true);
+  assert.equal(plan([utility], retroNeed({ positions: ["Catcher"] })).matchedPlayersCount, 1);
+  assert.equal(plan([utility], retroNeed({ positions: ["Catcher"] })).coachWouldReceive, true);
+  assert.equal(plan([retroPlayer({ positions: ["Pitcher"] })], retroNeed({ positions: ["Catcher"] })).matchedPlayersCount, 0);
+  assert.equal(plan([retroPlayer({ positions: [] })], retroNeed({ positions: ["Utility"] })).matchedPlayersCount, 0);
+});
+
 test("skill level is optional, and a listed level still has to match", () => {
   assert.equal(plan([retroPlayer({ skillLevels: ["Major"] })], retroNeed({ skillLevels: [] })).matchedPlayersCount, 1);
   assert.equal(plan([retroPlayer({ skillLevels: [] })], retroNeed({ skillLevels: [] })).parentWouldReceive, true);

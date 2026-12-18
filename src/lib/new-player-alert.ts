@@ -196,31 +196,44 @@ export function needOpenForNewPlayerAlert(
   return needStillOpen(need.closesOn, need.endsOn, now);
 }
 
-/**
- * Shared position labels. The stored position list has no "Any" or other wildcard (search "Any"
- * means no position filter, not a saved value), and parent Need alerts use the same overlap.
- * An empty list on either side does not match.
- */
-export function positionsOverlap(left: readonly string[], right: readonly string[]): boolean {
+function isUtilityPosition(value: string): boolean {
+  return value.trim().toLowerCase() === "utility";
+}
+
+function listsShareValue(left: readonly string[], right: readonly string[]): boolean {
   if (left.length === 0 || right.length === 0) return false;
   const set = new Set(right);
   return left.some((value) => set.has(value));
 }
 
 /**
+ * Shared position labels for coach new-player alerts, parent Need alerts, and the retro alert.
+ * "Utility" on either side (any capitalization of that word) matches any non-empty position
+ * list on the other. Search "Any" is still not a saved value. An empty list on either side
+ * does not match.
+ */
+export function positionsOverlap(left: readonly string[], right: readonly string[]): boolean {
+  if (left.length === 0 || right.length === 0) return false;
+  if (left.some(isUtilityPosition) || right.some(isUtilityPosition)) return true;
+  return listsShareValue(left, right);
+}
+
+/**
  * Shared skill levels when the Need lists any. An open Need with no skill level does not filter
  * on skill. A Need that lists levels matches only a player who lists at least one of them.
+ * "Utility" is a position wildcard only. It does not widen skill matching.
  */
 export function skillLevelsMatch(playerLevels: readonly string[], needLevels: readonly string[]): boolean {
   const levels = needLevels.map((level) => level.trim()).filter(Boolean);
   if (levels.length === 0) return true;
-  return positionsOverlap(playerLevels, levels);
+  return listsShareValue(playerLevels, levels);
 }
 
 /**
- * True when this open Need matches the player: same age label, a shared position, skill level
- * when the Need lists one, and county centers within about 45 miles. The Need's county is used
- * when it resolves. When it does not, the coach's home county is used.
+ * True when this open Need matches the player: same age label, a shared position ("Utility" on
+ * either side matches any non-empty position list), skill level when the Need lists one, and
+ * county centers within about 45 miles. The Need's county is used when it resolves. When it
+ * does not, the coach's home county is used.
  */
 export function openNeedMatchesPlayer(
   player: {

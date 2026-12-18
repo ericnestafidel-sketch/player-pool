@@ -103,7 +103,8 @@ export type RetroPlan = {
 };
 
 /**
- * Counts only. A player matches on age group, a shared position, skill level when the Need lists
+ * Counts only. A player matches on age group, a shared position ("Utility" on either side
+ * matches any non-empty position list), skill level when the Need lists
  * one, and county centers within NEARBY_MILES. TEST, paused, deleted, and closed listings are
  * left out. parentWouldReceive is true only when at least one matching parent would actually be
  * emailed. Coach emails are limited to players created in the last sinceDays. Naming playerNumber
