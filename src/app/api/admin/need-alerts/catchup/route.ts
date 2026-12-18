@@ -7,7 +7,7 @@ export const maxDuration = 60;
 
 /**
  * POST /api/admin/need-alerts/catchup  (Authorization: Bearer $ADMIN_API_TOKEN)
- * One-time catch-up for Needs already on the board. Age group and 25 miles only.
+ * One-time catch-up for Needs already on the board. Age group and 45 miles only.
  * Body omitted, or { dryRun: true }, counts matches and sends nothing.
  * To send: { dryRun: false, confirm: "send-parent-need-catchup", ids: [needId, ...] }.
  * Idempotent: a parent already in the sent-log is not emailed again.

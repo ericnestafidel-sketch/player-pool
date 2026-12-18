@@ -128,7 +128,7 @@ export function needPostedCopy(input: {
     "",
     `It closes on ${input.closesOnLabel}.`,
     "",
-    `If new-player emails are on, we email you when a new player within about ${NEARBY_MILES} miles matches this Need on age group, position, and skill level.`,
+    `If new-player emails are on, we email you when a new player within about ${NEARBY_MILES} miles matches this Need on age group and position, and on skill level when this Need lists one.`,
     "",
     "The Player Pool team",
   ].join("\n");

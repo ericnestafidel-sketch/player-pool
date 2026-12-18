@@ -161,7 +161,7 @@ async function ParentHome() {
           <h2>Need emails</h2>
           <p className="meta">
             {needEmailsOn
-              ? `On. We email you when a new Need within about ${NEARBY_MILES} miles matches your player's age group and position. The email does not name your child, and it does not include a coach's or team's email or phone.`
+              ? `On. We email you when a Need within about ${NEARBY_MILES} miles matches your player's age group and position, including when you add a player who matches an open Need. The email does not name your child, and it does not include a coach's or team's email or phone.`
               : "Off. You won't get an email when a new Need matches your player."}
           </p>
           <form action={updateParentNeedAlerts}>
