@@ -44,6 +44,12 @@ small,.meta,.note{font-size:.875rem;color:var(--muted)}
 .site-header nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;min-width:0}
 .site-header nav a{color:var(--white);text-decoration:none;margin-left:16px;font-size:.875rem;font-weight:600}
 .site-header nav a:hover,.site-header nav a.active{color:var(--gold)}
+.site-header nav a.nav-signin,.site-header nav a.nav-signup,.site-header nav .nav-soon{display:inline-flex;align-items:center;justify-content:center;min-height:36px;margin-left:12px;padding:6px 14px;border-radius:8px;font-family:var(--font-display);font-size:.875rem;font-weight:700;line-height:1.2;white-space:nowrap;box-sizing:border-box}
+.site-header nav a.nav-signin{border:2px solid var(--white);background:transparent;color:var(--white)}
+.site-header nav a.nav-signin:hover,.site-header nav a.nav-signin:focus-visible,.site-header nav a.nav-signin.active{background:var(--white);color:var(--navy)}
+.site-header nav a.nav-signup{border:2px solid var(--gold);background:var(--gold);color:var(--navy)}
+.site-header nav a.nav-signup:hover,.site-header nav a.nav-signup:focus-visible,.site-header nav a.nav-signup.active{background:#f3c83a;border-color:#f3c83a;color:var(--navy)}
+.site-header nav a.nav-signin:focus-visible,.site-header nav a.nav-signup:focus-visible,.site-header nav .nav-soon:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .nav-toggle{display:none;width:44px;height:44px;margin:0;padding:0;border:1px solid rgba(255,255,255,.4);border-radius:8px;background:transparent;color:var(--white);cursor:pointer;align-items:center;justify-content:center;flex:none}
 .nav-toggle:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .nav-toggle-icon{position:relative;display:block;width:18px;height:2px;background:currentColor;border-radius:1px}
@@ -54,7 +60,7 @@ small,.meta,.note{font-size:.875rem;color:var(--muted)}
 .site-header.nav-open .nav-toggle-icon::before{top:0;transform:rotate(45deg)}
 .site-header.nav-open .nav-toggle-icon::after{top:0;transform:rotate(-45deg)}
 .nav-backdrop{display:none}
-.nav-soon{margin-left:16px;background:transparent;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;font-weight:700}
+.nav-soon{margin-left:16px;background:transparent;border:2px solid var(--gold);color:var(--gold);border-radius:8px;padding:6px 14px;font:inherit;font-size:.875rem;font-weight:700}
 .nav-soon:disabled{opacity:1;cursor:not-allowed}
 .admin-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .admin-nav a{background:var(--navy);color:var(--white);text-decoration:none;font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px}
@@ -302,7 +308,10 @@ ul.checklist{list-style:none}
   .site-header nav a:hover,.site-header nav a:focus-visible{background:rgba(255,255,255,.08)}
   .site-header nav .tournament-links{display:flex;flex-direction:column;align-items:stretch;margin:0;padding:8px 12px 4px;max-width:100%;min-width:0}
   .site-header nav .tournament-links a{margin:0;padding:10px 8px 10px 4px}
-  .site-header nav .nav-soon{align-self:flex-start;margin:8px 12px}
+  .site-header nav a.nav-signin,.site-header nav a.nav-signup,.site-header nav .nav-soon{align-self:stretch;justify-content:center;width:auto;margin:8px 12px 0;min-height:44px;padding:10px 14px;font-size:1rem;white-space:normal}
+  .site-header nav a.nav-signin:hover,.site-header nav a.nav-signin:focus-visible{background:var(--white);color:var(--navy)}
+  .site-header nav a.nav-signup:hover,.site-header nav a.nav-signup:focus-visible{background:#f3c83a;border-color:#f3c83a;color:var(--navy)}
+  .site-header nav .nav-soon{align-self:stretch;margin:8px 12px 0}
   .site-header nav .nav-user{align-self:flex-start;margin:8px 12px 4px;padding:0;min-height:0}
 }
 
