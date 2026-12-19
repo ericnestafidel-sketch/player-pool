@@ -66,7 +66,7 @@ export function PlayerSignupCallToAction({
 }) {
   if (status === "open") {
     return (
-      <Link className={tone === "nav" ? undefined : className} href={href}>
+      <Link className={tone === "nav" ? "nav-signup" : className} href={href}>
         {children}
       </Link>
     );

@@ -23,7 +23,9 @@ export function SiteHeader() {
         fallback={
           <>
             <BoardNavLink />
-            <Link href="/sign-in">Sign in</Link>
+            <span className="nav-auth">
+              <SignInNavLink />
+            </span>
           </>
         }
       >
@@ -39,13 +41,23 @@ function BoardNavLink() {
   );
 }
 
+function SignInNavLink() {
+  return (
+    <Link className="nav-signin" href="/sign-in">
+      Sign in
+    </Link>
+  );
+}
+
 async function HeaderSession() {
   await connection();
   if (!clerkConfigured()) {
     return (
       <>
         <BoardNavLink />
-        <Link href="/sign-in">Sign in</Link>
+        <span className="nav-auth">
+          <SignInNavLink />
+        </span>
       </>
     );
   }
@@ -54,10 +66,12 @@ async function HeaderSession() {
     return (
       <>
         <BoardNavLink />
-        <Link href="/sign-in">Sign in</Link>
-        <PlayerSignupCallToAction href={withRedirect("/sign-up", "/parent/player/new")} status={signupStatus} tone="nav">
-          List a player
-        </PlayerSignupCallToAction>
+        <span className="nav-auth">
+          <SignInNavLink />
+          <PlayerSignupCallToAction href={withRedirect("/sign-up", "/parent/player/new")} status={signupStatus} tone="nav">
+            List a player
+          </PlayerSignupCallToAction>
+        </span>
       </>
     );
   }
