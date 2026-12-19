@@ -44,7 +44,9 @@ small,.meta,.note{font-size:.875rem;color:var(--muted)}
 .site-header nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;min-width:0}
 .site-header nav a{color:var(--white);text-decoration:none;margin-left:16px;font-size:.875rem;font-weight:600}
 .site-header nav a:hover,.site-header nav a.active{color:var(--gold)}
+.site-header nav .nav-auth{display:inline-flex;align-items:center;gap:8px;margin-left:12px}
 .site-header nav a.nav-signin,.site-header nav a.nav-signup,.site-header nav .nav-soon{display:inline-flex;align-items:center;justify-content:center;min-height:36px;margin-left:12px;padding:6px 14px;border-radius:8px;font-family:var(--font-display);font-size:.875rem;font-weight:700;line-height:1.2;white-space:nowrap;box-sizing:border-box}
+.site-header nav .nav-auth a.nav-signin,.site-header nav .nav-auth a.nav-signup,.site-header nav .nav-auth .nav-soon{margin-left:0}
 .site-header nav a.nav-signin{border:2px solid var(--white);background:transparent;color:var(--white)}
 .site-header nav a.nav-signin:hover,.site-header nav a.nav-signin:focus-visible,.site-header nav a.nav-signin.active{background:var(--white);color:var(--navy)}
 .site-header nav a.nav-signup{border:2px solid var(--gold);background:var(--gold);color:var(--navy)}
@@ -308,7 +310,9 @@ ul.checklist{list-style:none}
   .site-header nav a:hover,.site-header nav a:focus-visible{background:rgba(255,255,255,.08)}
   .site-header nav .tournament-links{display:flex;flex-direction:column;align-items:stretch;margin:0;padding:8px 12px 4px;max-width:100%;min-width:0}
   .site-header nav .tournament-links a{margin:0;padding:10px 8px 10px 4px}
+  .site-header nav .nav-auth{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:8px 12px 0;width:auto}
   .site-header nav a.nav-signin,.site-header nav a.nav-signup,.site-header nav .nav-soon{align-self:stretch;justify-content:center;width:auto;margin:8px 12px 0;min-height:44px;padding:10px 14px;font-size:1rem;white-space:normal}
+  .site-header nav .nav-auth a.nav-signin,.site-header nav .nav-auth a.nav-signup,.site-header nav .nav-auth .nav-soon{margin:0}
   .site-header nav a.nav-signin:hover,.site-header nav a.nav-signin:focus-visible{background:var(--white);color:var(--navy)}
   .site-header nav a.nav-signup:hover,.site-header nav a.nav-signup:focus-visible{background:#f3c83a;border-color:#f3c83a;color:var(--navy)}
   .site-header nav .nav-soon{align-self:stretch;margin:8px 12px 0}

@@ -42,6 +42,7 @@ test("the header still renders every signed-out and signed-in destination", () =
     "Coach Needs Board",
     "Sign in",
     "nav-signin",
+    "nav-auth",
     "List a player",
     "Your players",
     "Messages",
@@ -60,6 +61,7 @@ test("signed-out header auth controls are styled as high-contrast buttons", () =
   assert.match(headerSource, /className="nav-signin"/);
   assert.match(css, /\.site-header nav a\.nav-signin\{[^}]*border:2px solid var\(--white\)/);
   assert.match(css, /\.site-header nav a\.nav-signup\{[^}]*background:var\(--gold\)/);
+  assert.match(css, /\.site-header nav \.nav-auth\{[^}]*display:inline-flex/);
   assert.match(css, /@media\(max-width:800px\)\{[\s\S]*\.site-header nav a\.nav-signin,\.site-header nav a\.nav-signup/);
   const html = renderToStaticMarkup(
     <PlayerSignupCallToAction href="/sign-up?redirect_url=%2Fparent%2Fplayer%2Fnew" status="open" tone="nav">

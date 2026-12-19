@@ -23,7 +23,9 @@ export function SiteHeader() {
         fallback={
           <>
             <BoardNavLink />
-            <SignInNavLink />
+            <span className="nav-auth">
+              <SignInNavLink />
+            </span>
           </>
         }
       >
@@ -53,7 +55,9 @@ async function HeaderSession() {
     return (
       <>
         <BoardNavLink />
-        <SignInNavLink />
+        <span className="nav-auth">
+          <SignInNavLink />
+        </span>
       </>
     );
   }
@@ -62,10 +66,12 @@ async function HeaderSession() {
     return (
       <>
         <BoardNavLink />
-        <SignInNavLink />
-        <PlayerSignupCallToAction href={withRedirect("/sign-up", "/parent/player/new")} status={signupStatus} tone="nav">
-          List a player
-        </PlayerSignupCallToAction>
+        <span className="nav-auth">
+          <SignInNavLink />
+          <PlayerSignupCallToAction href={withRedirect("/sign-up", "/parent/player/new")} status={signupStatus} tone="nav">
+            List a player
+          </PlayerSignupCallToAction>
+        </span>
       </>
     );
   }
