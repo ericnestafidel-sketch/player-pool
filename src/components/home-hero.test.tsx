@@ -31,7 +31,7 @@ test("the hero proof strip uses the real count and links to the board", () => {
   assert.equal(html.includes("Shared with Perfect Game teams"), false);
   assert.equal((html.match(/<img/g) ?? []).length, 2);
   assert.ok(html.includes("Player Pool travel baseball logo"));
-  assert.equal((html.match(/pg-logo\.webp/g) ?? []).length, 1);
+  assert.equal((html.match(/alt="Perfect Game"/g) ?? []).length, 1);
   assert.equal(html.split(`href="${PERFECT_GAME_FEATURED_EVENTS_HREF}"`).length - 1, 1);
 });
 
