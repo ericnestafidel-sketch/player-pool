@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { HomeHero } from "@/components/home-hero";
+import { PerfectGamePartner } from "@/components/perfect-game-partner";
 import { FaqJsonLd } from "@/components/site-jsonld";
 import { countOpenNeeds } from "@/lib/board";
 import { openNeedsCopy } from "@/lib/board-rules";
@@ -51,6 +52,7 @@ export default async function HomePage({
           : `Launch offer: the first ${LAUNCH_FREE_SEASON_SPOTS} players in ${launchStates().join("/")} get their first season, Spring 2027, free through May 31, 2027, no payment needed — ${spotsLeft} of ${LAUNCH_FREE_SEASON_SPOTS} spots left.`}
       </Link>
       <HomeHero openNeeds={openNeeds} states={launchStates()} signupStatus={signupStatus} />
+      <PerfectGamePartner />
       <section className="wrap" id="how">
         <h2>How it works</h2>
         <div className="cols">
