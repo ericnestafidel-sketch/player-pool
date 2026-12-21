@@ -31,7 +31,7 @@ export function isIndyMetroCounty(state: string, county: string | null): boolean
 
 /**
  * Factual line only. Do not add a Perfect Game logo — permission is still pending.
- * The homepage and /indianapolis-12u both render this exact sentence.
+ * City 12U pages render this exact sentence. The homepage uses a separate Perfect Game badge.
  */
 export const PERFECT_GAME_FACT =
   "Perfect Game has been sharing Player Pool with teams registered for their 2027 events.";

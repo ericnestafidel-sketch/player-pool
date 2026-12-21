@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { SamplePlayerCard } from "@/components/sample-player-card";
+import { PerfectGamePartner } from "@/components/perfect-game-partner";
 import { PlayerSignupCallToAction } from "@/components/player-signup-gate";
 import { openNeedsCopy } from "@/lib/board-rules";
-import { PERFECT_GAME_FACT } from "@/lib/indy-12u";
 import { withRedirect } from "@/lib/redirects";
 import type { PlayerSignupStatus } from "@/lib/signup-access";
 
@@ -50,7 +50,7 @@ export function HomeHero({
             <span className="hero-proof-count">{openNeedsCopy(openNeeds, states)}</span>
             <Link href="/board">See the Coach Needs Board</Link>
           </p>
-          <p className="hero-pg">{PERFECT_GAME_FACT}</p>
+          <PerfectGamePartner />
         </div>
         <SamplePlayerCard />
       </div>
