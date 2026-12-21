@@ -3,6 +3,10 @@ import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { HomeHero } from "@/components/home-hero";
 import { SamplePlayerCard } from "@/components/sample-player-card";
+import {
+  PERFECT_GAME_FEATURED_EVENTS_HREF,
+  PERFECT_GAME_SHARE_COPY,
+} from "@/components/perfect-game-partner";
 import { PERFECT_GAME_FACT } from "@/lib/indy-12u";
 
 test("the hero proof strip uses the real count and links to the board", () => {
@@ -14,16 +18,21 @@ test("the hero proof strip uses the real count and links to the board", () => {
     "List my player",
     "I&#x27;m a coach — request access",
     "No names, no addresses, no phone numbers shown.",
-    PERFECT_GAME_FACT,
+    PERFECT_GAME_SHARE_COPY,
+    "pg-logo.webp",
+    `href="${PERFECT_GAME_FEATURED_EVENTS_HREF}"`,
     "Sample profile",
     "Not a real player.",
   ]) {
     assert.ok(html.includes(text), text);
   }
   assert.equal(html.includes("experienced baseball staff"), false);
-  assert.equal((html.match(/<img/g) ?? []).length, 1);
+  assert.equal(html.includes(PERFECT_GAME_FACT), false);
+  assert.equal(html.includes("Shared with Perfect Game teams"), false);
+  assert.equal((html.match(/<img/g) ?? []).length, 2);
   assert.ok(html.includes("Player Pool travel baseball logo"));
-  assert.equal(/<img[^>]*(perfect|pg-logo)/i.test(html), false);
+  assert.equal((html.match(/pg-logo\.webp/g) ?? []).length, 1);
+  assert.equal(html.split(`href="${PERFECT_GAME_FEATURED_EVENTS_HREF}"`).length - 1, 1);
 });
 
 test("zero open needs stays an honest empty state with no invented count", () => {
