@@ -1,7 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import {
+  createCoachSearchAlert,
+  deleteCoachSearchAlert,
+  parsePendingSearchAlert,
+  SEARCH_ALERT_COOKIE,
+  SEARCH_ALERT_COOKIE_MAX_AGE,
+  searchAlertFromFilters,
+  serializePendingSearchAlert,
+  setCoachSearchAlertPaused,
+} from "@/lib/coach-search-alert";
 import { canReadPlayer } from "@/lib/player-access";
 import { filtersFromParams, type SearchFilters } from "@/lib/player-rules";
 import { deleteSavedSearch, recordCoachView, saveCoachNote, saveCoachSearch } from "@/lib/player-store";
@@ -79,5 +90,82 @@ export async function saveSearch(
 export async function removeSavedSearch(formData: FormData) {
   const coachId = await approvedCoachId();
   await deleteSavedSearch(coachId, text(formData.get("searchId")).trim());
+  revalidatePath("/coach/search");
+}
+
+async function filtersFromAlertForm(formData: FormData): Promise<SearchFilters> {
+  const sports = await listSports();
+  return filtersFromParams(
+    {
+      age: text(formData.get("age")),
+      position: text(formData.get("position")),
+      level: text(formData.get("level")),
+      state: text(formData.get("state")),
+      county: text(formData.get("county")),
+      weekend: text(formData.get("weekend")),
+      status: text(formData.get("status")),
+    },
+    preferredSport(sports),
+    new Date(),
+  );
+}
+
+export async function consumePendingSearchAlert(): Promise<void> {
+  const viewer = await getRequestViewer();
+  if (!viewer || viewer.role !== "coach" || viewer.coachStatus !== "approved") return;
+  const jar = await cookies();
+  const pending = parsePendingSearchAlert(jar.get(SEARCH_ALERT_COOKIE)?.value);
+  if (!pending) return;
+  await createCoachSearchAlert(viewer.userId, pending);
+  jar.delete(SEARCH_ALERT_COOKIE);
+  revalidatePath("/coach/search");
+}
+
+export async function saveSearchAlert(formData: FormData) {
+  const viewer = await getRequestViewer();
+  const filters = await filtersFromAlertForm(formData);
+  const input = searchAlertFromFilters(filters, text(formData.get("radius")) || 45);
+  if (!viewer) {
+    const jar = await cookies();
+    jar.set(SEARCH_ALERT_COOKIE, serializePendingSearchAlert(input), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: SEARCH_ALERT_COOKIE_MAX_AGE,
+    });
+    redirect("/coach/apply");
+  }
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
+  if (viewer.role !== "coach" || viewer.coachStatus !== "approved") {
+    const jar = await cookies();
+    jar.set(SEARCH_ALERT_COOKIE, serializePendingSearchAlert(input), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: SEARCH_ALERT_COOKIE_MAX_AGE,
+    });
+    redirect(viewer.role === "coach" ? "/coach/pending" : "/coach/apply");
+  }
+  await createCoachSearchAlert(viewer.userId, input);
+  revalidatePath("/coach/search");
+}
+
+export async function pauseSearchAlert(formData: FormData) {
+  const coachId = await approvedCoachId();
+  await setCoachSearchAlertPaused(coachId, text(formData.get("alertId")).trim(), true);
+  revalidatePath("/coach/search");
+}
+
+export async function resumeSearchAlert(formData: FormData) {
+  const coachId = await approvedCoachId();
+  await setCoachSearchAlertPaused(coachId, text(formData.get("alertId")).trim(), false);
+  revalidatePath("/coach/search");
+}
+
+export async function removeSearchAlert(formData: FormData) {
+  const coachId = await approvedCoachId();
+  await deleteCoachSearchAlert(coachId, text(formData.get("alertId")).trim());
   revalidatePath("/coach/search");
 }

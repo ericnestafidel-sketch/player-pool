@@ -6,6 +6,8 @@ import { BASEBALL_LEVELS, BASEBALL_POSITIONS } from "@/lib/coach-options";
 import { countiesAreNearby, findCounty, NEARBY_MILES, type CountyCenter } from "@/lib/county-distance";
 import { resendEmailBody } from "@/lib/email-layout";
 import { absoluteUrl, siteOrigin } from "@/lib/launch";
+import { notifyCoachesOfSearchAlerts } from "@/lib/coach-search-alert";
+import { emailIsSuppressed } from "@/lib/email-suppression";
 import { listingOpenForCoaches } from "@/lib/player-access";
 import { consumeRateLimits } from "@/lib/rate-limit";
 
@@ -83,7 +85,7 @@ export function coachEmailConfigured(): boolean {
   return Boolean(process.env["RESEND_API_KEY"]?.trim() && process.env["NOTIFY_FROM_EMAIL"]?.trim());
 }
 
-export type CoachEmailOutcome = "sent" | "not_configured" | "failed";
+export type CoachEmailOutcome = "sent" | "not_configured" | "failed" | "suppressed";
 
 /** Like sendCoachEmail, but says why it did not send. */
 export async function sendCoachEmailOutcome(
@@ -96,6 +98,10 @@ export async function sendCoachEmailOutcome(
   if (!key || !from) {
     console.info("Player Pool coach email skipped (RESEND_API_KEY or NOTIFY_FROM_EMAIL is not set).");
     return "not_configured";
+  }
+  if (await emailIsSuppressed(to)) {
+    console.info("Player Pool coach email skipped (address is suppressed).");
+    return "suppressed";
   }
   try {
     const response = await fetch("https://api.resend.com/emails", {
@@ -335,99 +341,101 @@ async function notify(playerId: string): Promise<{ sent: number }> {
   if (!(await listingOpenForCoaches(player))) return { sent: 0 };
   const center = findCounty(player.state, player.county);
   if (!center) return { sent: 0 };
-  if (
-    !(await consumeRateLimits([
-      {
-        key: `playeralert:parent:${player.parentId}`,
-        limit: PLAYER_ALERT_PER_PARENT_DAILY,
-        windowMs: DAY_MS,
-      },
-    ]))
-  ) {
-    return { sent: 0 };
-  }
-  const now = new Date();
-  const today = indianaToday(now);
-  const candidates = await db
-    .select({
-      coachId: coaches.userId,
-      state: coaches.state,
-      county: coaches.county,
-      token: coaches.alertToken,
-      email: users.email,
-      status: coaches.status,
-      newPlayerAlerts: coaches.newPlayerAlerts,
-    })
-    .from(coaches)
-    .innerJoin(users, eq(users.id, coaches.userId))
-    .where(
-      and(
-        eq(coaches.status, "approved"),
-        eq(coaches.newPlayerAlerts, true),
-        // The coach is not the parent who added this player.
-        ne(coaches.userId, player.parentId),
-        // A parent who blocked a coach is never shown to them.
-        notExists(
-          db
-            .select({ parentId: blocks.parentId })
-            .from(blocks)
-            .where(and(eq(blocks.parentId, player.parentId), eq(blocks.coachId, coaches.userId))),
+  const emailedCoachIds: string[] = [];
+  const parentAllowed = await consumeRateLimits([
+    {
+      key: `playeralert:parent:${player.parentId}`,
+      limit: PLAYER_ALERT_PER_PARENT_DAILY,
+      windowMs: DAY_MS,
+    },
+  ]);
+  if (parentAllowed) {
+    const now = new Date();
+    const today = indianaToday(now);
+    const candidates = await db
+      .select({
+        coachId: coaches.userId,
+        state: coaches.state,
+        county: coaches.county,
+        token: coaches.alertToken,
+        email: users.email,
+        status: coaches.status,
+        newPlayerAlerts: coaches.newPlayerAlerts,
+      })
+      .from(coaches)
+      .innerJoin(users, eq(users.id, coaches.userId))
+      .where(
+        and(
+          eq(coaches.status, "approved"),
+          eq(coaches.newPlayerAlerts, true),
+          // The coach is not the parent who added this player.
+          ne(coaches.userId, player.parentId),
+          // A parent who blocked a coach is never shown to them.
+          notExists(
+            db
+              .select({ parentId: blocks.parentId })
+              .from(blocks)
+              .where(and(eq(blocks.parentId, player.parentId), eq(blocks.coachId, coaches.userId))),
+          ),
         ),
-      ),
-    );
-  if (candidates.length === 0) return { sent: 0 };
-  const needs = await db
-    .select({
-      coachId: boardPosts.coachId,
-      ageGroup: boardPosts.ageGroup,
-      positions: boardPosts.positions,
-      skillLevels: boardPosts.skillLevels,
-      state: boardPosts.state,
-      county: boardPosts.county,
-      closedAt: boardPosts.closedAt,
-      hiddenAt: boardPosts.hiddenAt,
-      removedAt: boardPosts.removedAt,
-      closesOn: boardPosts.closesOn,
-      endsOn: boardPosts.endsOn,
-    })
-    .from(boardPosts)
-    .where(
-      and(
-        inArray(
-          boardPosts.coachId,
-          candidates.map((coach) => coach.coachId),
-        ),
-        isNull(boardPosts.closedAt),
-        isNull(boardPosts.hiddenAt),
-        isNull(boardPosts.removedAt),
-        gte(boardPosts.closesOn, today),
-        gte(boardPosts.endsOn, today),
-      ),
-    );
-  const recipients = selectCoachesForNewPlayerAlert({
-    player,
-    coaches: candidates.map((coach) => ({ ...coach, blocked: false })),
-    needs,
-    now,
-  }).slice(0, PLAYER_ALERT_MAX_RECIPIENTS);
-  let sent = 0;
-  for (const coach of recipients) {
-    if (!coach.email) continue;
-    const playerLink = absoluteUrl(`/players/${player.id}`, siteOrigin());
-    const unsubscribeUrl = absoluteUrl(unsubscribePath(coach.token), siteOrigin());
-    if (!playerLink || !unsubscribeUrl) continue;
-    const allowedToday = await consumeRateLimits([
-      {
-        key: `playeralert:coach:${coach.coachId}`,
-        limit: PLAYER_ALERT_PER_COACH_DAILY,
-        windowMs: DAY_MS,
-      },
-    ]);
-    if (!allowedToday) continue;
-    const copy = newPlayerAlertCopy({ player, county: center, playerLink, unsubscribeUrl });
-    if (await sendCoachEmail(coach.email, copy, unsubscribeUrl)) sent += 1;
+      );
+    if (candidates.length > 0) {
+      const needs = await db
+        .select({
+          coachId: boardPosts.coachId,
+          ageGroup: boardPosts.ageGroup,
+          positions: boardPosts.positions,
+          skillLevels: boardPosts.skillLevels,
+          state: boardPosts.state,
+          county: boardPosts.county,
+          closedAt: boardPosts.closedAt,
+          hiddenAt: boardPosts.hiddenAt,
+          removedAt: boardPosts.removedAt,
+          closesOn: boardPosts.closesOn,
+          endsOn: boardPosts.endsOn,
+        })
+        .from(boardPosts)
+        .where(
+          and(
+            inArray(
+              boardPosts.coachId,
+              candidates.map((coach) => coach.coachId),
+            ),
+            isNull(boardPosts.closedAt),
+            isNull(boardPosts.hiddenAt),
+            isNull(boardPosts.removedAt),
+            gte(boardPosts.closesOn, today),
+            gte(boardPosts.endsOn, today),
+          ),
+        );
+      const recipients = selectCoachesForNewPlayerAlert({
+        player,
+        coaches: candidates.map((coach) => ({ ...coach, blocked: false })),
+        needs,
+        now,
+      }).slice(0, PLAYER_ALERT_MAX_RECIPIENTS);
+      for (const coach of recipients) {
+        if (!coach.email) continue;
+        const playerLink = absoluteUrl(`/players/${player.id}`, siteOrigin());
+        const unsubscribeUrl = absoluteUrl(unsubscribePath(coach.token), siteOrigin());
+        if (!playerLink || !unsubscribeUrl) continue;
+        const allowedToday = await consumeRateLimits([
+          {
+            key: `playeralert:coach:${coach.coachId}`,
+            limit: PLAYER_ALERT_PER_COACH_DAILY,
+            windowMs: DAY_MS,
+          },
+        ]);
+        if (!allowedToday) continue;
+        const copy = newPlayerAlertCopy({ player, county: center, playerLink, unsubscribeUrl });
+        if (await sendCoachEmail(coach.email, copy, unsubscribeUrl)) {
+          emailedCoachIds.push(coach.coachId);
+        }
+      }
+    }
   }
-  return { sent };
+  await notifyCoachesOfSearchAlerts(player.id, emailedCoachIds);
+  return { sent: emailedCoachIds.length };
 }
 
 /** One-click unsubscribe from the emailed link. True when a coach matched the token. */

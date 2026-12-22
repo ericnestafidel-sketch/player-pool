@@ -129,7 +129,8 @@ export async function sendParentWelcomeOnce(parentId: string): Promise<ParentWel
           launchPhase,
           freeSeasonGranted,
         });
-        outcome = await sendCoachEmailOutcome(user.email, copy);
+        const sent = await sendCoachEmailOutcome(user.email, copy);
+        outcome = sent === "suppressed" ? "failed" : sent;
       }
     } catch (error) {
       console.error("Could not send the parent welcome email", error instanceof Error ? error.name : "");

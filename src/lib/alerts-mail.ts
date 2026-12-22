@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { coaches, users } from "@/db/schema";
 import { getDb } from "@/db";
 import { welcomeGreeting } from "@/lib/coach-welcome";
+import { emailIsSuppressed } from "@/lib/email-suppression";
 import { resendEmailBody } from "@/lib/email-layout";
 import { absoluteUrl, siteOrigin } from "@/lib/launch";
 import { NEARBY_MILES } from "@/lib/county-distance";
@@ -16,7 +17,7 @@ export const COACH_INFO_REQUEST_SUBJECT = "We need a little more for your Player
 export const NEED_POSTED_SUBJECT = "Your open spot is live on Player Pool";
 export const NEED_EXPIRY_REMINDER_SUBJECT = "Still need players? Extend your spot in one click";
 
-export type CoachEmailOutcome = "sent" | "not_configured" | "failed";
+export type CoachEmailOutcome = "sent" | "not_configured" | "failed" | "suppressed";
 
 /** Send an account email from alerts@player-pool.net, with HTML and a plain-text fallback. Never throws. */
 export async function sendAlertsEmail(
@@ -27,6 +28,10 @@ export async function sendAlertsEmail(
   if (!key || !to.trim()) {
     console.info("Player Pool alert email skipped (RESEND_API_KEY is not set).");
     return "not_configured";
+  }
+  if (await emailIsSuppressed(to)) {
+    console.info("Player Pool alert email skipped (address is suppressed).");
+    return "suppressed";
   }
   try {
     const response = await fetch("https://api.resend.com/emails", {

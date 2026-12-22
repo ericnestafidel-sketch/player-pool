@@ -141,7 +141,8 @@ export async function sendCoachWelcomeOnceDetailed(coachId: string): Promise<Wel
         launchPhase: await launchPhaseActive(),
         inviteLine: inviteLink ? welcomeInviteLine(inviteLink) : undefined,
       });
-      outcome = await sendCoachEmailOutcome(user.email, copy, unsubscribeUrl);
+      const sent = await sendCoachEmailOutcome(user.email, copy, unsubscribeUrl);
+      outcome = sent === "suppressed" ? "failed" : sent;
     }
   } catch (error) {
     console.error("Could not send the coach welcome email", error instanceof Error ? error.name : "");

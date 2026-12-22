@@ -786,3 +786,101 @@ export const savedSearches = pgTable("saved_searches", {
   filters: jsonb("filters").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * A coach's standing watch for a player search that returned no matches.
+ * Skill level is stored for display and never used to gate a match.
+ */
+export const coachSearchAlerts = pgTable(
+  "coach_search_alerts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    coachId: text("coach_id")
+      .notNull()
+      .references(() => coaches.userId, { onDelete: "cascade" }),
+    ageGroup: text("age_group").notNull().default(""),
+    position: text("position").notNull().default(""),
+    skillLevel: text("skill_level").notNull().default(""),
+    state: text("state").notNull().default(""),
+    county: text("county").notNull().default(""),
+    radiusMiles: integer("radius_miles").notNull().default(45),
+    weekend: text("weekend").notNull().default(""),
+    status: text("status").notNull().default(""),
+    paused: boolean("paused").notNull().default(false),
+    lastNotifiedAt: timestamp("last_notified_at", { withTimezone: true }),
+    notifyCount: integer("notify_count").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("coach_search_alerts_coach_idx").on(table.coachId, table.createdAt),
+    index("coach_search_alerts_active_idx").on(table.paused, table.coachId),
+  ],
+);
+
+/** One saved-search email per coach per newly published player. */
+export const coachSearchAlertSends = pgTable(
+  "coach_search_alert_sends",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    coachId: text("coach_id")
+      .notNull()
+      .references(() => coaches.userId, { onDelete: "cascade" }),
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("coach_search_alert_sends_coach_player_unique").on(table.coachId, table.playerId),
+  ],
+);
+
+/** Demand map: empty coach searches. Age, position, county, and state only. */
+export const coachEmptySearches = pgTable(
+  "coach_empty_searches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    coachId: text("coach_id")
+      .notNull()
+      .references(() => coaches.userId, { onDelete: "cascade" }),
+    ageGroup: text("age_group").notNull().default(""),
+    position: text("position").notNull().default(""),
+    state: text("state").notNull().default(""),
+    county: text("county").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("coach_empty_searches_created_idx").on(table.createdAt)],
+);
+
+/** Resend bounce, complaint, and delivery-failure events. Unique on the Svix event id. */
+export const emailDeliveryEvents = pgTable(
+  "email_delivery_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: text("event_id").notNull(),
+    emailId: text("email_id"),
+    eventType: text("event_type").notNull(),
+    recipient: text("recipient").notNull().default(""),
+    bounceType: text("bounce_type"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("email_delivery_events_event_id_unique").on(table.eventId),
+    index("email_delivery_events_type_idx").on(table.eventType, table.createdAt),
+  ],
+);
+
+/** Hard-bounced or complained addresses skipped on later automated mail. */
+export const emailSuppressions = pgTable(
+  "email_suppressions",
+  {
+    email: text("email").primaryKey(),
+    reason: text("reason").notNull(),
+    eventId: text("event_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    clearedAt: timestamp("cleared_at", { withTimezone: true }),
+    clearedBy: text("cleared_by"),
+  },
+  (table) => [index("email_suppressions_active_idx").on(table.clearedAt, table.createdAt)],
+);
