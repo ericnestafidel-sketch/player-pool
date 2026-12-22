@@ -444,6 +444,97 @@ export async function loadReplySpeedMetrics(): Promise<ReplySpeedMetrics> {
   return replySpeedMetrics(rows);
 }
 
+export const RECENT_CONTACTS_LIMIT = 50;
+
+export const RECENT_CONTACT_FIELDS = [
+  "sentAt",
+  "ageGroup",
+  "location",
+  "status",
+  "replyTime",
+  "nudgeSent",
+] as const;
+
+export type RecentContactInput = {
+  createdAt: Date;
+  firstReplyAt: Date | null;
+  nudgeSentAt: Date | null;
+  adminTest: boolean;
+  ageGroup: string;
+  county: string;
+  state: string;
+};
+
+export type RecentContactRow = {
+  sentAt: Date;
+  ageGroup: string;
+  location: string;
+  status: "Replied" | "Waiting";
+  replyTime: string;
+  nudgeSent: "Yes" | "No";
+};
+
+/** County and state only. Never a town or street address. */
+export function formatCountyState(county: string, state: string): string {
+  const name = county.trim().replace(/\s+(county|co\.?)$/i, "");
+  return `${name} County, ${state.trim()}`;
+}
+
+/** Compact first-reply delay: `29 min`, `3h 12m`, or `—` while waiting. */
+export function formatFirstReplyTime(createdAt: Date, firstReplyAt: Date | null): string {
+  if (!firstReplyAt) return "—";
+  const totalMinutes = Math.max(0, Math.round((firstReplyAt.getTime() - createdAt.getTime()) / 60000));
+  if (totalMinutes < 60) return `${totalMinutes} min`;
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (minutes === 0) return `${hours}h`;
+  return `${hours}h ${minutes}m`;
+}
+
+/**
+ * Newest real contacts for the admin table.
+ * TEST / adminTest rows are dropped with the same rule as reply-speed metrics.
+ */
+export function recentContactRows(
+  rows: RecentContactInput[],
+  limit = RECENT_CONTACTS_LIMIT,
+): RecentContactRow[] {
+  return [...rows]
+    .filter((row) => !row.adminTest)
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .slice(0, Math.max(0, limit))
+    .map((row) => ({
+      sentAt: row.createdAt,
+      ageGroup: row.ageGroup,
+      location: formatCountyState(row.county, row.state),
+      status: row.firstReplyAt ? "Replied" : "Waiting",
+      replyTime: formatFirstReplyTime(row.createdAt, row.firstReplyAt),
+      nudgeSent: row.nudgeSentAt ? "Yes" : "No",
+    }));
+}
+
+export async function loadRecentContacts(): Promise<RecentContactRow[]> {
+  const db = getDb();
+  if (!db) return [];
+  await backfillFirstReplies();
+  const rows = await db
+    .select({
+      createdAt: contactRequests.createdAt,
+      firstReplyAt: contactRequests.firstReplyAt,
+      nudgeSentAt: contactRequests.nudgeSentAt,
+      adminTest: players.adminTest,
+      ageGroup: players.ageGroup,
+      county: players.county,
+      state: players.state,
+    })
+    .from(contactRequests)
+    .innerJoin(players, eq(players.id, contactRequests.playerId))
+    .where(eq(players.adminTest, false))
+    .orderBy(desc(contactRequests.createdAt))
+    .limit(RECENT_CONTACTS_LIMIT);
+  return recentContactRows(rows);
+}
+
 export async function unansweredNudgeBanner(
   userId: string,
   role: "parent" | "coach",
