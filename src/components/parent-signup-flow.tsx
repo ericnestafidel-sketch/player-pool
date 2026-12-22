@@ -98,8 +98,8 @@ function HydratedFlow({
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState(() => restoredDraft(initialAttribution, serverDraft));
-  const [nearbyNeeds, setNearbyNeeds] = useState(0);
-  const [freeSpots, setFreeSpots] = useState(0);
+  const [nearbyNeeds, setNearbyNeeds] = useState<number | null>(null);
+  const [freeSpots, setFreeSpots] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -111,21 +111,60 @@ function HydratedFlow({
     window.scrollTo(0, 0);
   }, [draft.step]);
 
+  const previewAgeGroup = draft.ageGroup;
+  const previewState = draft.state;
+  const previewCounty = draft.county;
+  const previewPrimaryPosition = draft.primaryPosition;
+  const previewAlsoPlays = draft.alsoPlays;
+  const previewLevel = draft.level;
+  const previewLookingFor = draft.lookingFor;
+  const previewStep = draft.step;
+  const previewReady = screen1IsComplete({
+    ...emptyParentDraftScreen1(),
+    ageGroup: previewAgeGroup,
+    state: previewState,
+    county: previewCounty,
+    primaryPosition: previewPrimaryPosition,
+    alsoPlays: previewAlsoPlays,
+    lookingFor: previewLookingFor,
+    level: previewLevel,
+  });
+
   useEffect(() => {
-    if (draft.step !== 2 || !screen1IsComplete(draft)) return;
+    if (previewStep !== 2 || !previewReady) return;
+    let cancelled = false;
     void markFunnelStep("parent", "preview_view", "preview");
     void previewParentSignup({
-      ageGroup: draft.ageGroup,
-      state: draft.state,
-      county: draft.county,
-      primaryPosition: draft.primaryPosition,
-      alsoPlays: draft.alsoPlays,
-      level: draft.level,
-    }).then((preview) => {
-      setNearbyNeeds(preview.nearbyNeeds);
-      setFreeSpots(preview.freeSpots);
-    });
-  }, [draft]);
+      ageGroup: previewAgeGroup,
+      state: previewState,
+      county: previewCounty,
+      primaryPosition: previewPrimaryPosition,
+      alsoPlays: previewAlsoPlays,
+      level: previewLevel,
+    })
+      .then((preview) => {
+        if (cancelled) return;
+        setNearbyNeeds(preview.nearbyNeeds);
+        setFreeSpots(preview.freeSpots);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setNearbyNeeds(null);
+        setFreeSpots(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    previewStep,
+    previewReady,
+    previewAgeGroup,
+    previewState,
+    previewCounty,
+    previewPrimaryPosition,
+    previewAlsoPlays,
+    previewLevel,
+  ]);
 
   function update(next: ParentDraftScreen1 | ((current: ParentDraftScreen1) => ParentDraftScreen1)) {
     setDraft((current) => (typeof next === "function" ? next(current) : next));

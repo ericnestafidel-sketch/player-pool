@@ -24,15 +24,15 @@ export function ParentSignupScreen2({
   onContinue,
 }: {
   draft: ParentDraftScreen1;
-  nearbyNeeds: number;
-  freeSpots: number;
+  nearbyNeeds: number | null;
+  freeSpots: number | null;
   error?: string | null;
   busy?: boolean;
   onEdit: () => void;
   onGuardian: (agreed: boolean) => void;
   onContinue: () => void;
 }) {
-  const nearby = nearbyNeedsLine(nearbyNeeds, draft.ageGroup);
+  const nearby = nearbyNeeds == null ? null : nearbyNeedsLine(nearbyNeeds, draft.ageGroup);
   const positions = draftPositions(draft);
   return (
     <main className="draft-preview">
@@ -63,7 +63,7 @@ export function ParentSignupScreen2({
         </button>
       </p>
       {nearby ? <p className="draft-preview-lead">{nearby}</p> : null}
-      <p className="draft-preview-lead">{freeSpotsLine(freeSpots)}</p>
+      {freeSpots == null ? null : <p className="draft-preview-lead">{freeSpotsLine(freeSpots)}</p>}
       <label className="check">
         <input
           type="checkbox"

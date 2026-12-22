@@ -1,7 +1,6 @@
 "use client";
 
 import { useSignUp } from "@clerk/nextjs";
-import Link from "next/link";
 import { useState } from "react";
 import { SCREEN3_HEADLINE, SCREEN3_PROGRESS, type ParentDraftScreen1 } from "@/lib/parent-draft-screen1";
 import { saveParentSignupEmailDraft } from "@/app/(private)/sign-up/actions";
@@ -172,9 +171,6 @@ function ClerkScreen3({
         <button type="button" className="draft-skip" onClick={onBack}>
           Back to the card
         </button>
-      </p>
-      <p className="draft-preview-note">
-        Already listed a player? <Link href="/sign-in">Sign in</Link>
       </p>
     </main>
   );
