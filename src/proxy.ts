@@ -57,6 +57,7 @@ const isPrivate = createRouteMatcher([
   "/resume(.*)",
   "/need-check(.*)",
   "/contact-nudge(.*)",
+  "/search-alert-unsubscribe(.*)",
 ]);
 const isPublic = createRouteMatcher([
   "/",
@@ -66,7 +67,8 @@ const isPublic = createRouteMatcher([
   "/conduct(.*)",
   "/code-of-conduct(.*)",
   "/coaches(.*)",
-  "/contact(.*)",
+  "/contact",
+  "/contact/(.*)",
   "/indianapolis-12u(.*)",
   "/chicago-12u(.*)",
   "/cincinnati-12u(.*)",
@@ -320,6 +322,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   if (
     path === "/api/stripe/webhook" ||
     path === "/api/webhooks/clerk" ||
+    path === "/api/webhooks/resend" ||
     path === "/api/cron/season-expire" ||
     path === "/api/cron/coach-welcome" ||
     path.startsWith("/api/admin/")

@@ -71,6 +71,18 @@ export function countiesAreNearby(a: CountyCenter, b: CountyCenter, miles = NEAR
   return milesBetween(a, b) <= miles;
 }
 
+/** Every Census county whose center is the given county or within the radius. */
+export function countiesWithinMiles(center: CountyCenter, miles = NEARBY_MILES): CountyCenter[] {
+  const matches: CountyCenter[] = [];
+  for (const line of COUNTY_CENTER_DATA.split("\n")) {
+    const [state, name, lat, lng] = line.split("|");
+    if (!state || !name || lat === undefined || lng === undefined) continue;
+    const other: CountyCenter = { state, name, lat: Number(lat), lng: Number(lng) };
+    if (countiesAreNearby(center, other, miles)) matches.push(other);
+  }
+  return matches;
+}
+
 /**
  * Coaches whose home-base county is the player's county or within the radius of it.
  * A coach whose state and county cannot be matched to a county is skipped.

@@ -1,9 +1,10 @@
+import { emailIsSuppressed } from "@/lib/email-suppression";
 import { resendEmailBody } from "@/lib/email-layout";
 
 /** Phase 2 filled-check and reply-nudge mail. Separate from alerts@ so those stay unchanged. */
 export const NOTIFICATIONS_FROM_EMAIL = "Player Pool <notifications@player-pool.net>";
 
-export type MarketplaceEmailOutcome = "sent" | "not_configured" | "failed";
+export type MarketplaceEmailOutcome = "sent" | "not_configured" | "failed" | "suppressed";
 
 const PII_RE =
   /player\s*#|@[a-z0-9.-]+\.[a-z]{2,}|\b\d{3}[-.\s]?\d{3}[-.\s]?\d{4}\b|\btown\b|\bphone\b|\bemail address\b/i;
@@ -16,11 +17,16 @@ export function marketplaceCopyIsPrivate(text: string): boolean {
 export async function sendNotificationsEmail(
   to: string,
   copy: { subject: string; text: string },
+  unsubscribeUrl?: string,
 ): Promise<MarketplaceEmailOutcome> {
   const key = process.env["RESEND_API_KEY"]?.trim();
   if (!key || !to.trim()) {
     console.info("Player Pool notification email skipped (RESEND_API_KEY is not set).");
     return "not_configured";
+  }
+  if (await emailIsSuppressed(to)) {
+    console.info("Player Pool notification email skipped (address is suppressed).");
+    return "suppressed";
   }
   try {
     const response = await fetch("https://api.resend.com/emails", {
@@ -35,6 +41,12 @@ export async function sendNotificationsEmail(
           to,
           subject: copy.subject,
           text: copy.text,
+          headers: unsubscribeUrl
+            ? {
+                "List-Unsubscribe": `<${unsubscribeUrl}>`,
+                "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+              }
+            : undefined,
         }),
       ),
     });

@@ -36,8 +36,12 @@ test("production release migrations apply 0025 and record it after 0024", () => 
   assert.ok(recorded25 > utm);
   assert.ok(fill > recorded25);
   assert.ok(recorded26 > fill);
-  assert.match(script, /Release migrations through 0026 are applied/);
-  assert.doesNotMatch(script, /through 0025 are applied/);
+  const searchAlerts = script.indexOf("drizzle/0027_coach_search_alerts_email_health.sql");
+  const recorded27 = script.indexOf('recordJournal("0027_coach_search_alerts_email_health")');
+  assert.ok(searchAlerts > recorded26);
+  assert.ok(recorded27 > searchAlerts);
+  assert.match(script, /Release migrations through 0027 are applied/);
+  assert.doesNotMatch(script, /through 0026 are applied/);
 });
 
 test("0026 filled-check and reply-nudge SQL is idempotent", () => {
@@ -48,3 +52,14 @@ test("0026 filled-check and reply-nudge SQL is idempotent", () => {
   assert.match(sql, /CREATE INDEX IF NOT EXISTS "need_fill_checks_need_idx"/);
   assert.doesNotMatch(sql, /DROP TABLE/);
 });
+
+test("0027 saved-search alert and email-health SQL is idempotent", () => {
+  const sql = readFileSync(path.join(process.cwd(), "drizzle/0027_coach_search_alerts_email_health.sql"), "utf8");
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS "coach_search_alerts"/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS "email_delivery_events"/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS "email_suppressions"/);
+  assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS "email_delivery_events_event_id_unique"/);
+  assert.match(sql, /EXCEPTION/);
+  assert.doesNotMatch(sql, /DROP TABLE/);
+});
+

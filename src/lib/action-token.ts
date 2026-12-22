@@ -15,6 +15,7 @@ export const ACTION_PURPOSES = [
   "need-one-spot",
   "need-all-spots",
   "contact-decline",
+  "search-alert-unsubscribe",
 ] as const;
 
 export type ActionPurpose = (typeof ACTION_PURPOSES)[number];

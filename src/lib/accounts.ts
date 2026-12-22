@@ -331,6 +331,9 @@ async function relinkUserAccount(
   await tx.execute(sql`update reports set coach_id = ${newId} where coach_id = ${oldId}`);
   await tx.execute(sql`update coach_notes set coach_id = ${newId} where coach_id = ${oldId}`);
   await tx.execute(sql`update saved_searches set coach_id = ${newId} where coach_id = ${oldId}`);
+  await tx.execute(sql`update coach_search_alerts set coach_id = ${newId} where coach_id = ${oldId}`);
+  await tx.execute(sql`update coach_search_alert_sends set coach_id = ${newId} where coach_id = ${oldId}`);
+  await tx.execute(sql`update coach_empty_searches set coach_id = ${newId} where coach_id = ${oldId}`);
   await tx.execute(sql`update board_posts set coach_id = ${newId} where coach_id = ${oldId}`);
   await tx.execute(sql`update referral_holds set referred_coach_id = ${newId} where referred_coach_id = ${oldId}`);
   await tx.execute(sql`update referral_credits set owner_coach_id = ${newId} where owner_coach_id = ${oldId}`);

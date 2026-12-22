@@ -1,4 +1,4 @@
-import { and, desc, eq, exists, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import {
   availabilityWeekends,
   blocks,
@@ -33,6 +33,7 @@ import {
   type StatEntry,
   type WeekendMark,
 } from "@/lib/player-rules";
+import { countiesWithinMiles, findCounty } from "@/lib/county-distance";
 import { lookingForFromStatus } from "@/lib/parent-draft-screen1";
 import { formatPlayerLabel, toPublicPlayer, type PublicPlayer } from "@/lib/safety";
 
@@ -460,19 +461,39 @@ export async function searchPlayers(
   coachId: string,
   filters: SearchFilters,
   now = new Date(),
-  options?: { includeAdminTests?: boolean },
+  options?: { includeAdminTests?: boolean; ageGroups?: string[]; radiusMiles?: number },
 ): Promise<{ hits: SearchHit[]; truncated: boolean }> {
   const db = getDb();
   const visibility = coachVisibilityConditions(coachId, now, options);
   if (!db || !visibility) return { hits: [], truncated: false };
   const conditions = [...visibility];
-  if (filters.ageGroup) conditions.push(eq(players.ageGroup, filters.ageGroup));
+  const ageGroups = (options?.ageGroups ?? []).filter(Boolean);
+  if (ageGroups.length > 0) conditions.push(inArray(players.ageGroup, ageGroups));
+  else if (filters.ageGroup) conditions.push(eq(players.ageGroup, filters.ageGroup));
   if (filters.position) conditions.push(sql`${filters.position} = any(${players.positions})`);
   if (filters.skillLevel) {
     conditions.push(sql`${filters.skillLevel} = any(${players.skillLevels})`);
   }
-  if (filters.state) conditions.push(eq(players.state, filters.state));
-  if (filters.county) conditions.push(sql`lower(${players.county}) = ${filters.county.toLowerCase()}`);
+  const radiusMiles = options?.radiusMiles;
+  const radiusSearch = Boolean(filters.county && radiusMiles && filters.state);
+  if (filters.state && !radiusSearch) conditions.push(eq(players.state, filters.state));
+  if (radiusSearch && filters.state && radiusMiles) {
+    const center = findCounty(filters.state, filters.county);
+    const nearby = center ? countiesWithinMiles(center, radiusMiles) : [];
+    if (nearby.length === 0) {
+      conditions.push(sql`lower(${players.county}) = ${filters.county.toLowerCase()}`);
+    } else {
+      conditions.push(
+        or(
+          ...nearby.map((county) =>
+            and(eq(players.state, county.state), sql`lower(${players.county}) = ${county.name.toLowerCase()}`),
+          ),
+        )!,
+      );
+    }
+  } else if (filters.county) {
+    conditions.push(sql`lower(${players.county}) = ${filters.county.toLowerCase()}`);
+  }
   if (filters.status === "pickup") {
     conditions.push(sql`(${players.status} = 'pickup' OR ${players.lookingFor} = 'both')`);
   } else if (filters.status === "full") {

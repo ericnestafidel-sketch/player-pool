@@ -2,12 +2,28 @@ import { connection } from "next/server";
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CoachNoteForm } from "@/components/coach-note-form";
 import { PlayerCard } from "@/components/player-card";
 import { SaveSearchForm } from "@/components/save-search-form";
+import { ConsumePendingAlert } from "@/components/consume-pending-alert";
+import {
+  SearchAlertEmptyCard,
+  SearchAlertList,
+  SearchAlertWidenNotice,
+} from "@/components/search-alert-card";
 import { removeSavedSearch } from "@/app/(private)/coach/search/actions";
+import {
+  createCoachSearchAlert,
+  listCoachSearchAlerts,
+  logEmptyCoachSearch,
+  neighboringAges,
+  parsePendingSearchAlert,
+  SEARCH_ALERT_COOKIE,
+  matchingOpenNeedForSearch,
+} from "@/lib/coach-search-alert";
 import {
   filtersFromParams,
   filtersToQuery,
@@ -68,11 +84,28 @@ async function Search({
   const sport = preferredSport(sports);
   const filters = filtersFromParams(raw, sport, now);
   if (filters.state && !isLaunchState(filters.state)) filters.state = "";
+  const widenRadius = raw.radius === "75" || raw.radius === "25" ? Number(raw.radius) : 0;
+  const nearbyAge = raw.nearbyAge === "1" && Boolean(filters.ageGroup);
+  const widenActive = Boolean(widenRadius || nearbyAge);
   const stateChoices = launchStates();
   const db = getDb();
-  const [saved, results, badgeRows, invite] = await Promise.all([
+  const pendingAlert = preview
+    ? null
+    : parsePendingSearchAlert((await cookies()).get(SEARCH_ALERT_COOKIE)?.value);
+  if (!preview && pendingAlert) {
+    await createCoachSearchAlert(viewer.userId, pendingAlert);
+  }
+  const searchOptions = {
+    includeAdminTests: preview,
+    ageGroups: nearbyAge ? neighboringAges(filters.ageGroup) : undefined,
+    radiusMiles: widenRadius || undefined,
+  };
+  const [saved, results, originalResults, badgeRows, invite, alerts, matchingNeed] = await Promise.all([
     preview ? Promise.resolve([]) : listSavedSearches(viewer.userId, sport, now),
-    searchPlayers(viewer.userId, filters, now, { includeAdminTests: preview }),
+    searchPlayers(viewer.userId, filters, now, searchOptions),
+    widenActive
+      ? searchPlayers(viewer.userId, filters, now, { includeAdminTests: preview })
+      : Promise.resolve(null),
     db
       ? db
           .select({
@@ -84,7 +117,13 @@ async function Search({
           .limit(1)
       : Promise.resolve([]),
     !preview && coachReferralsEnabled() ? loadInviteCard(viewer.userId) : Promise.resolve(null),
+    preview ? Promise.resolve([]) : listCoachSearchAlerts(viewer.userId),
+    preview ? Promise.resolve(null) : matchingOpenNeedForSearch(viewer.userId, filters, now),
   ]);
+  const originalEmpty = (originalResults ?? results).hits.length === 0;
+  if (!preview && originalEmpty) {
+    await logEmptyCoachSearch(viewer.userId, filters);
+  }
   const badge = badgeRows[0];
   const weekendOptions = upcomingWeekends(WEEKENDS_SHOWN, now);
   if (filters.weekend && !weekendOptions.includes(filters.weekend)) {
@@ -184,7 +223,9 @@ async function Search({
         </p>
         {preview ? null : (
           <>
+            <ConsumePendingAlert pending={Boolean(pendingAlert)} />
             <SaveSearchForm filters={filters} />
+            <SearchAlertList alerts={alerts} />
             <div className="saved-list">
               {saved.length === 0 ? (
                 <p className="saved-empty">No saved searches yet.</p>
@@ -209,6 +250,12 @@ async function Search({
             ? `Showing the first ${results.hits.length}. Narrow the filters to see fewer.`
             : `${results.hits.length} player${results.hits.length === 1 ? "" : "s"}`}
         </p>
+        {preview ? null : originalEmpty && results.hits.length === 0 ? (
+          <SearchAlertEmptyCard filters={filters} matchingNeed={matchingNeed} />
+        ) : null}
+        {preview ? null : originalEmpty && results.hits.length > 0 ? (
+          <SearchAlertWidenNotice filters={filters} />
+        ) : null}
         {results.hits.length === 0 ? (
           <div className="hint">
             No players match. Paused and deleted profiles stay hidden.

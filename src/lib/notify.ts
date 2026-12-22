@@ -1,3 +1,4 @@
+import { emailIsSuppressed } from "@/lib/email-suppression";
 import { resendEmailBody } from "@/lib/email-layout";
 import { absoluteUrl, fallbackOrigin, siteOrigin } from "@/lib/launch";
 import { supportEmail } from "@/lib/legal";
@@ -18,6 +19,10 @@ export async function sendNotification(to: string, linkPath: string, subject?: s
   const from = process.env["NOTIFY_FROM_EMAIL"];
   if (!key || !from) {
     console.info("Player Pool notification skipped (RESEND_API_KEY or NOTIFY_FROM_EMAIL is not set).");
+    return;
+  }
+  if (await emailIsSuppressed(to)) {
+    console.info("Player Pool notification skipped (address is suppressed).");
     return;
   }
   if (!link) {
@@ -78,6 +83,10 @@ export async function sendPendingCoachAlert(coach: PendingCoachAlert): Promise<v
     return;
   }
   const to = supportEmail();
+  if (await emailIsSuppressed(to)) {
+    console.info("Player Pool pending-coach alert skipped (address is suppressed).");
+    return;
+  }
   const text = [
     "A coach requested access and is pending approval.",
     "",
