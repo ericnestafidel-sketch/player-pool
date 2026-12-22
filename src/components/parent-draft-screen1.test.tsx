@@ -59,5 +59,6 @@ test("live /sign-up uses the 3-step draft-first flow and the preview route redir
   assert.match(screen3, /sendEmailCode/);
   assert.doesNotMatch(screen3, /oauth_google|Continue with Google/);
   assert.doesNotMatch(screen3, /Already listed a player/);
-  assert.match(screen2, /freeSpots == null/);
+  assert.match(screen2, /verifiedFreeSpots/);
+  assert.match(liveSignup, /freeSeasonSpotsRemaining/);
 });

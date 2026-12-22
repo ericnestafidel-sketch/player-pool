@@ -8,12 +8,14 @@ import {
   SCREEN1_SUBHEAD,
   attributionFromSearch,
   emptyParentDraftScreen1,
+  freeSpotsLine,
   mergeAttribution,
   parseParentDraftScreen1,
   readParentDraftScreen1,
   screen1FieldErrors,
   screen1IsComplete,
   teamsNeedPlayersHeadline,
+  verifiedFreeSpots,
   writeParentDraftScreen1,
 } from "@/lib/parent-draft-screen1";
 
@@ -148,4 +150,12 @@ test("UTM and referral params are captured and a later empty visit does not wipe
     ref: "pg",
     utm_content: "story",
   });
+});
+
+test("free-spot copy uses a verified count and does not invent 0 from unknown values", () => {
+  assert.equal(verifiedFreeSpots(88), 88);
+  assert.equal(verifiedFreeSpots(0), 0);
+  assert.equal(verifiedFreeSpots(null), null);
+  assert.equal(verifiedFreeSpots(undefined), null);
+  assert.equal(freeSpotsLine(88), "First 100 players list free for Spring 2027 — 88 free spots left.");
 });

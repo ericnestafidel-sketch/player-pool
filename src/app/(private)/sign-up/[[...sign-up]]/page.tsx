@@ -10,6 +10,7 @@ import { loadParentSignupDraft } from "@/app/(private)/sign-up/actions";
 import { attributionFromSearch } from "@/lib/parent-draft-screen1";
 import { playerSignupStatus } from "@/lib/signup-access";
 import { countParentPlayers } from "@/lib/player-store";
+import { freeSeasonSpotsRemaining } from "@/lib/stripe-billing";
 import { clerkConfigured, getRequestViewer, homeFor, usesParentArea } from "@/lib/viewer";
 
 export const metadata: Metadata = {
@@ -58,14 +59,16 @@ async function ParentSignUp({ searchParams }: { searchParams: Promise<SignUpSear
     }
   }
   const draftToken = Array.isArray(query.draft) ? query.draft[0] : query.draft;
-  const [openNeeds, serverDraft] = await Promise.all([
+  const [openNeeds, serverDraft, initialFreeSpots] = await Promise.all([
     countOpenNeeds(),
     draftToken ? loadParentSignupDraft(draftToken) : Promise.resolve(null),
+    freeSeasonSpotsRemaining(),
   ]);
   return (
     <>
       <ParentSignupFlow
         openNeeds={openNeeds}
+        initialFreeSpots={initialFreeSpots}
         initialAttribution={attributionFromSearch(query)}
         clerkReady={clerkConfigured()}
         signedIn={Boolean(viewer)}

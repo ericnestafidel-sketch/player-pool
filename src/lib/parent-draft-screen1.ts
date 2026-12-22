@@ -309,8 +309,14 @@ export function nearbyNeedsLine(count: number, ageGroup: string): string | null 
   return `${n} teams near you need a ${ageGroup} player right now.`;
 }
 
+/** A live remaining-spot count. Null means unknown — never treat that as 0. */
+export function verifiedFreeSpots(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return null;
+  return Math.trunc(value);
+}
+
 export function freeSpotsLine(spotsLeft: number): string {
-  const n = Number.isFinite(spotsLeft) && spotsLeft > 0 ? Math.trunc(spotsLeft) : 0;
+  const n = verifiedFreeSpots(spotsLeft) ?? 0;
   return `First 100 players list free for Spring 2027 — ${n} free spots left.`;
 }
 

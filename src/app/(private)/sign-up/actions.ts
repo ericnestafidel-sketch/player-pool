@@ -69,18 +69,16 @@ export async function previewParentSignup(input: {
   level: string;
 }): Promise<PreviewSignupState> {
   const draft = parseParentDraftScreen1(input);
-  const [nearbyNeeds, freeSpots] = await Promise.all([
-    screen1IsComplete({ ...draft, lookingFor: draft.lookingFor || "roster" })
-      ? countNearbyMatchingNeeds({
-          ageGroup: draft.ageGroup,
-          positions: draftPositions(draft),
-          skillLevels: draftSkillLevels(draft),
-          state: draft.state,
-          county: draft.county,
-        })
-      : Promise.resolve(0),
-    freeSeasonSpotsRemaining(),
-  ]);
+  const nearbyPromise = screen1IsComplete({ ...draft, lookingFor: draft.lookingFor || "roster" })
+    ? countNearbyMatchingNeeds({
+        ageGroup: draft.ageGroup,
+        positions: draftPositions(draft),
+        skillLevels: draftSkillLevels(draft),
+        state: draft.state,
+        county: draft.county,
+      }).catch(() => 0)
+    : Promise.resolve(0);
+  const [nearbyNeeds, freeSpots] = await Promise.all([nearbyPromise, freeSeasonSpotsRemaining()]);
   return { nearbyNeeds, freeSpots };
 }
 
