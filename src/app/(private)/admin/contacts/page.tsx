@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AdminNav } from "@/components/admin-nav";
 import { ensureAdminRecord } from "@/lib/accounts";
-import { listStuckContacts, loadReplySpeedMetrics } from "@/lib/contact-reply";
+import { listStuckContacts, loadRecentContacts, loadReplySpeedMetrics } from "@/lib/contact-reply";
 import { clerkSaysAdmin, getRequestViewer } from "@/lib/viewer";
 import { runMarketplaceJobsNow } from "./actions";
 
@@ -22,6 +22,17 @@ function formatDuration(ms: number | null): string {
   const hours = ms / (60 * 60 * 1000);
   if (hours < 1) return `${Math.round(ms / 60000)} min`;
   return `${Math.round(hours * 10) / 10} h`;
+}
+
+function formatSentWhen(value: Date) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "America/Indiana/Indianapolis",
+  }).format(value);
 }
 
 export default function AdminContactsPage({
@@ -44,7 +55,11 @@ async function Contacts({ searchParams }: { searchParams: Promise<{ ran?: string
   if (!allowed) redirect("/");
   await ensureAdminRecord(viewer.userId);
   const params = await searchParams;
-  const [stuck, metrics] = await Promise.all([listStuckContacts(), loadReplySpeedMetrics()]);
+  const [stuck, metrics, recent] = await Promise.all([
+    listStuckContacts(),
+    loadReplySpeedMetrics(),
+    loadRecentContacts(),
+  ]);
   return (
     <main className="admin">
       <AdminNav />
@@ -102,6 +117,39 @@ async function Contacts({ searchParams }: { searchParams: Promise<{ ran?: string
                     </td>
                     <td>{row.nudgeSent ? "sent" : "not yet"}</td>
                     <td>{row.playerLabel}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </section>
+      <section className="section-card">
+        <h2>Recent contacts</h2>
+        <p className="meta">Newest 50 real contacts. TEST / admin-test players are left out.</p>
+        {recent.length === 0 ? <p className="meta">No real contacts yet.</p> : null}
+        {recent.length > 0 ? (
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Sent</th>
+                  <th>Age group</th>
+                  <th>County / State</th>
+                  <th>Status</th>
+                  <th>Time to first reply</th>
+                  <th>Nudge sent</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recent.map((row, index) => (
+                  <tr key={`${row.sentAt.toISOString()}-${index}`}>
+                    <td>{formatSentWhen(row.sentAt)}</td>
+                    <td>{row.ageGroup}</td>
+                    <td>{row.location}</td>
+                    <td>{row.status}</td>
+                    <td>{row.replyTime}</td>
+                    <td>{row.nudgeSent}</td>
                   </tr>
                 ))}
               </tbody>

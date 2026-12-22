@@ -3,11 +3,17 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import {
+  RECENT_CONTACT_FIELDS,
+  RECENT_CONTACTS_LIMIT,
   REPLY_NUDGE_AFTER_MS,
+  formatCountyState,
+  formatFirstReplyTime,
   isRecipientReply,
+  recentContactRows,
   replyNudgeDue,
   replySpeedMetrics,
   stuckContact,
+  type RecentContactInput,
   type ReplyContact,
 } from "@/lib/contact-reply";
 import {
@@ -77,6 +83,115 @@ test("reply-speed metrics report rate, 24-hour share, median, and average", () =
   assert.equal(metrics.repliedWithin24hRate, 1 / 3);
   assert.equal(metrics.medianMs, (6 * 60 * 60 * 1000 + 36 * 60 * 60 * 1000) / 2);
   assert.equal(metrics.averageMs, (6 * 60 * 60 * 1000 + 36 * 60 * 60 * 1000) / 2);
+});
+
+function recentInput(overrides: Partial<RecentContactInput> = {}): RecentContactInput {
+  return {
+    createdAt: new Date("2026-12-22T15:00:00.000Z"),
+    firstReplyAt: null,
+    nudgeSentAt: null,
+    adminTest: false,
+    ageGroup: "12U",
+    county: "Montgomery",
+    state: "IN",
+    ...overrides,
+  };
+}
+
+test("recent contacts exclude TEST / adminTest rows and keep newest real contacts", () => {
+  const rows = recentContactRows([
+    recentInput({
+      createdAt: new Date("2026-12-20T12:00:00.000Z"),
+      firstReplyAt: new Date("2026-12-20T12:29:00.000Z"),
+    }),
+    recentInput({
+      createdAt: new Date("2026-12-22T18:00:00.000Z"),
+      adminTest: true,
+      ageGroup: "10U",
+    }),
+    recentInput({
+      createdAt: new Date("2026-12-21T09:00:00.000Z"),
+      firstReplyAt: new Date("2026-12-21T12:12:00.000Z"),
+      nudgeSentAt: new Date("2026-12-22T09:00:00.000Z"),
+      ageGroup: "14U",
+      county: "Marion County",
+    }),
+  ]);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0]?.ageGroup, "14U");
+  assert.equal(rows[0]?.status, "Replied");
+  assert.equal(rows[0]?.nudgeSent, "Yes");
+  assert.equal(rows[0]?.location, "Marion County, IN");
+  assert.equal(rows[1]?.ageGroup, "12U");
+  assert.equal(rows[1]?.status, "Replied");
+  assert.equal(rows[1]?.replyTime, "29 min");
+  assert.equal(rows[1]?.nudgeSent, "No");
+  assert.equal(
+    recentContactRows(
+      Array.from({ length: RECENT_CONTACTS_LIMIT + 5 }, (_, index) =>
+        recentInput({ createdAt: new Date(Date.UTC(2026, 11, 1, 0, index)) }),
+      ),
+    ).length,
+    RECENT_CONTACTS_LIMIT,
+  );
+});
+
+test("recent contact rows expose only non-PII fields", () => {
+  const [row] = recentContactRows([
+    recentInput({
+      firstReplyAt: new Date("2026-12-22T18:12:00.000Z"),
+    }),
+  ]);
+  assert.ok(row);
+  assert.deepEqual(Object.keys(row).sort(), [...RECENT_CONTACT_FIELDS].sort());
+  const serialized = JSON.stringify(row);
+  assert.doesNotMatch(serialized, /@/);
+  assert.doesNotMatch(serialized, /Player #/);
+  assert.doesNotMatch(serialized, /\btown\b/i);
+  assert.doesNotMatch(serialized, /\bphone\b/i);
+  assert.doesNotMatch(serialized, /\bemail\b/i);
+  assert.doesNotMatch(serialized, /\bmessage\b/i);
+  assert.equal(row.location, "Montgomery County, IN");
+  assert.equal(formatCountyState("Montgomery County", "IN"), "Montgomery County, IN");
+});
+
+test("first-reply times format as minutes, hours and minutes, or a dash while waiting", () => {
+  const sent = new Date("2026-12-22T15:00:00.000Z");
+  assert.equal(formatFirstReplyTime(sent, new Date("2026-12-22T15:29:00.000Z")), "29 min");
+  assert.equal(formatFirstReplyTime(sent, new Date("2026-12-22T18:12:00.000Z")), "3h 12m");
+  assert.equal(formatFirstReplyTime(sent, new Date("2026-12-22T17:00:00.000Z")), "2h");
+  assert.equal(formatFirstReplyTime(sent, null), "—");
+  const [waiting] = recentContactRows([recentInput({ firstReplyAt: null })]);
+  assert.equal(waiting?.status, "Waiting");
+  assert.equal(waiting?.replyTime, "—");
+});
+
+test("recent contacts query and admin table stay free of personal data", () => {
+  const source = readFileSync(path.join(process.cwd(), "src/lib/contact-reply.ts"), "utf8");
+  const loaderStart = source.indexOf("export async function loadRecentContacts");
+  const loader = source.slice(loaderStart, source.indexOf("export async function unansweredNudgeBanner"));
+  assert.match(loader, /eq\(players\.adminTest, false\)/);
+  assert.match(loader, /RECENT_CONTACTS_LIMIT/);
+  for (const field of [
+    "contactRequests.message",
+    "players.publicNumber",
+    "users.email",
+    "players.parentId",
+    "contactRequests.coachId",
+  ]) {
+    assert.equal(loader.includes(field), false, field);
+  }
+  const page = readFileSync(path.join(process.cwd(), "src/app/(private)/admin/contacts/page.tsx"), "utf8");
+  assert.match(page, /This page does not show emails, phones, towns, or parent names/);
+  const recent = page.slice(page.indexOf("Recent contacts"));
+  assert.match(recent, /County \/ State/);
+  assert.match(recent, /Time to first reply/);
+  assert.match(recent, /Nudge sent/);
+  assert.doesNotMatch(recent, /Player #/);
+  assert.doesNotMatch(recent, /playerLabel/);
+  assert.doesNotMatch(recent, /\btown\b/i);
+  assert.doesNotMatch(recent, /\bemail\b/i);
+  assert.doesNotMatch(recent, /\bphone\b/i);
 });
 
 test("nudge and sent emails contain no child identifiers or contact details", () => {
