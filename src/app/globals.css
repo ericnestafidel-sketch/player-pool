@@ -584,3 +584,38 @@ footer .tournament-links a{margin:0 0 0 8px}
 .night-board .indy-empty{border:2px solid #ff5a5a;color:var(--text);background:#fff}
 .night-board .indy-empty p,.night-board .indy-empty strong{color:var(--text);text-shadow:none}
 .indy-night .indy-night-cta:focus-visible,.hero p.hero-proof a:focus-visible{outline:3px solid #ff5a5a;outline-offset:2px}
+
+/* Phase A parent signup Screen 1 preview. Compact mobile form, navy/red Player Pool look. */
+.draft-preview{max-width:440px;margin:0 auto;padding:8px 12px 20px}
+.draft-preview h1{color:var(--navy);font-size:1.4rem;line-height:1.15;margin:0 0 4px}
+.draft-preview-lead{margin:0 0 6px;color:var(--text);font-size:.9rem;line-height:1.3}
+.draft-preview-progress{margin:0 0 8px;padding:6px 10px;border-radius:10px;background:#f4f7fb;color:var(--navy);font-weight:700;font-size:.8125rem}
+.draft-preview-form fieldset{border:0;margin:0 0 8px;padding:0;min-width:0}
+.draft-preview-form legend,.draft-preview-form label{display:block;font-size:12px;font-weight:700;color:var(--navy);margin:0 0 4px}
+.draft-legend-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}
+.draft-legend-row legend{margin:0}
+.draft-optional{font-weight:600;color:var(--muted);margin-left:4px}
+.draft-chip-row{display:flex;flex-wrap:wrap;gap:6px}
+.draft-chip-row-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.draft-chip{min-width:44px;min-height:44px;padding:6px 8px;border:2px solid var(--navy);border-radius:10px;background:var(--white);color:var(--navy);font-family:var(--font-display);font-size:.875rem;font-weight:700;cursor:pointer;line-height:1.15}
+.draft-chip-sub{display:block;font-family:var(--font-body);font-size:11px;font-weight:600;color:var(--muted)}
+.draft-chip.is-on{background:var(--navy);color:var(--white);border-color:var(--navy)}
+.draft-chip.is-on .draft-chip-sub{color:#dbe4f0}
+.draft-chip:focus-visible,.draft-skip:focus-visible,.draft-preview-cta:focus-visible,.draft-preview-form select:focus-visible{outline:3px solid #ff5a5a;outline-offset:2px}
+.draft-preview-form select{width:100%;min-height:44px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font:inherit;background:var(--white);color:var(--text)}
+.draft-preview-form select:disabled{background:#eef1f5;color:var(--muted-soft)}
+.draft-skip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:0;padding:0 10px;border:2px solid transparent;border-radius:10px;background:transparent;color:var(--navy);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.draft-skip.is-on{border-color:var(--navy);background:var(--navy);color:var(--white);text-decoration:none}
+.draft-preview-cta{display:block;width:100%;min-height:48px;margin:4px 0 0;font-size:1.05rem}
+.draft-preview-confirm{background:var(--white);border:2px solid var(--navy);border-radius:12px;padding:14px}
+.draft-preview-confirm h2{text-align:left;font-size:1.15rem;margin:0 0 8px;color:var(--navy)}
+.draft-preview-note{margin:8px 0 0;font-size:12px;color:var(--muted)}
+.draft-preview input[type="email"],.draft-preview input[inputmode="numeric"],.draft-preview #signup-email,.draft-preview #signup-code{width:100%;min-height:44px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font:inherit}
+.draft-coach-card{margin:0 0 12px}
+.draft-preview .check{display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:.9rem}
+.draft-signup-links{max-width:440px;margin:8px auto 0;padding:0 12px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (min-width:800px){
+  .draft-preview{padding:24px 16px 40px}
+  .draft-preview h1{font-size:1.85rem}
+}

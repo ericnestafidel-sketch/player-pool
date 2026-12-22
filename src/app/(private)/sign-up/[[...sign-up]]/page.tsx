@@ -1,68 +1,43 @@
-import { SignUp } from "@clerk/nextjs";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { FunnelBeacon } from "@/components/funnel-beacon";
+import { ParentSignupFlow } from "@/components/parent-signup-flow";
 import { PlayerSignupUnavailable } from "@/components/player-signup-gate";
-import { SavePlaceForm } from "@/components/save-place-form";
-import { SignupStepOne } from "@/components/signup-step-one";
+import { countOpenNeeds } from "@/lib/board";
+import { loadParentSignupDraft } from "@/app/(private)/sign-up/actions";
+import { attributionFromSearch } from "@/lib/parent-draft-screen1";
 import { playerSignupStatus } from "@/lib/signup-access";
-import { safeRedirectPath, withRedirect } from "@/lib/redirects";
-import { parentPostAuthPath } from "@/lib/parent-nudge";
+import { countParentPlayers } from "@/lib/player-store";
 import { clerkConfigured, getRequestViewer, homeFor, usesParentArea } from "@/lib/viewer";
 
 export const metadata: Metadata = {
-  title: "Parent sign up",
+  title: "List a player",
   robots: { index: false, follow: false },
 };
 
-type SignUpSearch = { redirect_url?: string | string[]; notice?: string };
-type SignUpParams = { "sign-up"?: string[] };
-
-function Agreement() {
-  return (
-    <p className="signup-terms">
-      By continuing you agree to the <Link href="/terms">Terms of Use</Link> and{" "}
-      <Link href="/privacy">Privacy Policy</Link>. Parents and guardians, 18 or older.
-    </p>
-  );
-}
-
-function CoachAccountLink() {
-  return (
-    <p className="signup-coach">
-      <Link href="/coach/sign-up">Coach? Create a coach account</Link>
-    </p>
-  );
-}
+type SignUpSearch = {
+  redirect_url?: string | string[];
+  draft?: string | string[];
+  [key: string]: string | string[] | undefined;
+};
 
 export default function ParentSignUpPage({
-  params,
   searchParams,
 }: {
-  params: Promise<SignUpParams>;
   searchParams: Promise<SignUpSearch>;
 }) {
   return (
-    <Suspense fallback={<main className="auth-wrap parent-signup">Loading…</main>}>
-      <ParentSignUp params={params} searchParams={searchParams} />
+    <Suspense fallback={<main className="draft-preview">Loading…</main>}>
+      <ParentSignUp searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function ParentSignUp({
-  params,
-  searchParams,
-}: {
-  params: Promise<SignUpParams>;
-  searchParams: Promise<SignUpSearch>;
-}) {
+async function ParentSignUp({ searchParams }: { searchParams: Promise<SignUpSearch> }) {
   await connection();
-  const [route, query] = await Promise.all([params, searchParams]);
-  const destination = safeRedirectPath(query.redirect_url) ?? "/parent/player/new";
-  const atStart = (route["sign-up"] ?? []).length === 0;
+  const query = await searchParams;
   const signupStatus = await playerSignupStatus();
   if (signupStatus !== "open") {
     const viewer = await getRequestViewer();
@@ -70,50 +45,38 @@ async function ParentSignUp({
     if (viewer && (viewer.role === "coach" || viewer.signupIntent === "coach")) redirect(homeFor(viewer));
     return <PlayerSignupUnavailable status={signupStatus} />;
   }
-  const placeNotice =
-    query.notice === "emailed"
-      ? "We emailed you a private link to this sign-up."
-      : query.notice === "saved"
-        ? "We saved your place. The email sends when email delivery is configured."
-        : query.notice === "error"
-          ? "Could not save that email."
-          : null;
-  if (!clerkConfigured()) {
-    return (
-      <main className="form-wrap">
-        <h1>Parent sign up</h1>
-        <SignupStepOne />
-        <Agreement />
-        <p className="lead">
-          Accounts need Clerk keys before anyone can sign up. Player profiles stay hidden until then.
-        </p>
-        <CoachAccountLink />
-      </main>
-    );
-  }
-  const viewer = await getRequestViewer();
+  const viewer = clerkConfigured() ? await getRequestViewer() : null;
   if (viewer) {
-    if (usesParentArea(viewer) || (viewer.role === null && viewer.signupIntent !== "coach")) {
-      const addPlayer = await parentPostAuthPath(viewer, destination);
-      redirect(addPlayer ?? destination);
+    if (viewer.role === "coach" || viewer.signupIntent === "coach") redirect(homeFor(viewer));
+    if (usesParentArea(viewer) || viewer.role === null) {
+      if (viewer.role === "parent" || viewer.role === "admin") {
+        const count = await countParentPlayers(viewer.userId);
+        if (count > 0) redirect("/parent");
+      }
+    } else {
+      redirect(homeFor(viewer));
     }
-    redirect(homeFor(viewer));
   }
+  const draftToken = Array.isArray(query.draft) ? query.draft[0] : query.draft;
+  const [openNeeds, serverDraft] = await Promise.all([
+    countOpenNeeds(),
+    draftToken ? loadParentSignupDraft(draftToken) : Promise.resolve(null),
+  ]);
   return (
-    <main className={atStart ? "auth-wrap parent-signup parent-signup-start" : "auth-wrap parent-signup"}>
-      {atStart ? <FunnelBeacon audience="parent" event="start" /> : null}
-      <h1>Parent sign up</h1>
-      {atStart ? <SignupStepOne /> : null}
-      <Agreement />
-      {atStart ? <SavePlaceForm notice={placeNotice} /> : null}
-      <SignUp
-        routing="path"
-        path="/sign-up"
-        signInUrl={withRedirect("/sign-in", destination)}
-        fallbackRedirectUrl={destination}
-        unsafeMetadata={{ signupIntent: "parent" }}
+    <>
+      <ParentSignupFlow
+        openNeeds={openNeeds}
+        initialAttribution={attributionFromSearch(query)}
+        clerkReady={clerkConfigured()}
+        signedIn={Boolean(viewer)}
+        serverDraft={serverDraft}
       />
-      <CoachAccountLink />
-    </main>
+      <p className="signup-coach draft-signup-links">
+        <Link href="/coach/sign-up">Coach? Create a coach account</Link>
+      </p>
+      <p className="signup-coach draft-signup-links">
+        Already listed a player? <Link href="/sign-in">Sign in</Link>
+      </p>
+    </>
   );
 }

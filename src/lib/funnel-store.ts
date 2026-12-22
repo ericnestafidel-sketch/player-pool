@@ -94,8 +94,13 @@ export async function loadFunnelSummary(): Promise<FunnelSummary | null> {
     if (row.audience !== "parent" && row.audience !== "coach") return [];
     if (
       row.event !== "start" &&
+      row.event !== "draft_start" &&
+      row.event !== "screen1_complete" &&
+      row.event !== "preview_view" &&
+      row.event !== "account_start" &&
       row.event !== "account_created" &&
       row.event !== "listing_visible" &&
+      row.event !== "listing_published" &&
       row.event !== "coach_approved" &&
       row.event !== "first_search" &&
       row.event !== "dropoff"

@@ -56,6 +56,13 @@ export type ParentDraftPayload = {
   stats: { name: string; value: string }[];
   highlights: { url: string; title: string }[];
   availability: Record<string, string>;
+  kind: string;
+  lookingFor: string;
+  primaryPosition: string;
+  alsoPlays: string[];
+  level: string;
+  guardianAgreed: boolean;
+  attribution: Record<string, string>;
 };
 
 export function normalizeDraftEmail(value: unknown): string | null {
@@ -120,7 +127,29 @@ export function parentDraftPayload(value: unknown): ParentDraftPayload {
     stats,
     highlights,
     availability,
+    kind: text(raw.kind, 20),
+    lookingFor: text(raw.lookingFor, 20),
+    primaryPosition: text(raw.primaryPosition, 40),
+    alsoPlays: stringList(raw.alsoPlays, 8),
+    level: text(raw.level, 40),
+    guardianAgreed: raw.guardianAgreed === true,
+    attribution: attributionRecord(raw.attribution),
   };
+}
+
+function attributionRecord(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object") return {};
+  const next: Record<string, string> = {};
+  for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+    if (!["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "ref"].includes(key)) continue;
+    const cleaned = text(item, 80);
+    if (cleaned) next[key] = cleaned;
+  }
+  return next;
+}
+
+export function isDraftFirstPayload(payload: ParentDraftPayload | null | undefined): boolean {
+  return payload?.kind === "draft-first";
 }
 
 export function coachDraftPayload(value: unknown): CoachDraftPayload {

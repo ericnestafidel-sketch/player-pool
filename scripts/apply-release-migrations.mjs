@@ -163,8 +163,19 @@ try {
   }
   await recordJournal("0023_parent_need_alerts");
 
+  // 0024: draft-first parent signup. Birth year becomes optional, and looking-for is stored.
+  // Guarded, so a second run is a no-op.
+  const draftFirstSql = readFileSync("drizzle/0024_parent_draft_first.sql", "utf8");
+  for (const statement of draftFirstSql
+    .split("--> statement-breakpoint")
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    await client.query(statement);
+  }
+  await recordJournal("0024_parent_draft_first");
+
   await client.query("commit");
-  console.log("[migrate] Release migrations through 0023 are applied.");
+  console.log("[migrate] Release migrations through 0024 are applied.");
 } catch (error) {
   await client.query("rollback").catch(() => {});
   console.error("[migrate] Migration failed:", error instanceof Error ? error.message : "unknown error");

@@ -163,7 +163,8 @@ export async function PlayersAdmin({
                     </td>
                     <td>{formatLocation(row.county, row.state)}</td>
                     <td>
-                      {row.ageGroup} · born {row.birthYear}
+                      {row.ageGroup}
+                      {row.birthYear ? ` · born ${row.birthYear}` : ""}
                     </td>
                     <td>
                       {PLAYER_STATUS_LABEL[row.status]}

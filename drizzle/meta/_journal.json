@@ -169,6 +169,13 @@
       "when": 1797800000000,
       "tag": "0023_parent_need_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797900000000,
+      "tag": "0024_parent_draft_first",
+      "breakpoints": true
     }
   ]
 }

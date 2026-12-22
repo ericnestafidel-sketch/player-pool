@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Last updated December 18, 2026**
+**Last updated December 22, 2026**
 
 **Effective November 20, 2026**
 
@@ -36,8 +36,8 @@ Player Pool **is not** a team, league, club, recruiter, agent, or tournament org
 - Give accurate information and keep it current.
 - One account per person. Don't share your login or let anyone else use your account. You're responsible for activity on your account.
 - Tell us right away at {{SUPPORT_EMAIL}} if you think your account has been misused.
-- **How you sign in.** You can create an account and sign in with an email address and password. Player Pool is also prepared for email-link sign-in: Clerk can email you a one-time link, and that method is used only after it is turned on in Clerk's settings. We are not adding a new social login for that test. You can also, if you choose, use **Continue with Google**. If you use Google, your Google account is also subject to Google's own terms. Either way, the same Player Pool rules apply: Parents must be 18 or older, and Coaches must be approved by us before they can use Coach features. Signing in with Google doesn't change who can use Player Pool.
-- **Unfinished sign-ups.** You can save a draft and we will email you one link back to that same draft. If you check the box, we may email you once more if you still have not finished. That email's only purpose is to finish the sign-up, and it includes an unsubscribe link. A parent draft does not include a child's name, email, or phone. Contact with a coach still goes through Player Pool. We show county and state only.
+- **How you sign in.** Parent sign-up creates the account with an email magic link and a verification code. It does not ask you to invent a password, and it does not offer Google. You can add a password later in the account if you want one. Returning parents can still sign in with an email address and password. You can also, if you choose, use **Continue with Google** on sign-in. If you use Google, your Google account is also subject to Google's own terms. Either way, the same Player Pool rules apply: Parents must be 18 or older, and Coaches must be approved by us before they can use Coach features. Signing in with Google doesn't change who can use Player Pool.
+- **Unfinished sign-ups.** Parent sign-up saves the player card in this browser before any account exists. After you enter an email, we keep a server-side draft token so the same card can finish if the magic link opens in another browser. Unfinished drafts are never public and expire after 14 days. If you check the box after giving an email, we may email you once more if you still have not finished. That email's only purpose is to finish the sign-up, and it includes an unsubscribe link. A parent draft does not include a child's name, email, or phone. Contact with a coach still goes through Player Pool. We show county and state only.
 
 ---
 

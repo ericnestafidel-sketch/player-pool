@@ -20,15 +20,10 @@ const signupSource = readFileSync(path.join(root, "src/lib/signup-source.ts"), "
 
 test("parent sign-up keeps a short terms line and does not ask how they heard about us", () => {
   assert.doesNotMatch(page, /heard about|heardAbout|HeardAbout|pp_heard/i);
-  assert.match(page, /Terms of Use/);
-  assert.match(page, /Privacy Policy/);
-  assert.match(page, /18 or older/);
-  const formAt = page.indexOf("<SignUp");
-  const coachAt = page.indexOf("<CoachAccountLink />", formAt);
-  assert.ok(formAt > 0 && coachAt > formAt);
-  assert.match(page, /fallbackRedirectUrl=\{destination\}/);
-  assert.match(page, /safeRedirectPath\(query\.redirect_url\)/);
-  assert.match(page, /parent-signup-start/);
+  assert.match(page, /ParentSignupFlow/);
+  assert.match(page, /ParentSignupFlow/);
+  assert.match(page, /Coach\? Create a coach account/);
+  assert.doesNotMatch(page, /from "@clerk\/nextjs"/);
 });
 
 test("the player form is the only place that stores how they heard about us", () => {

@@ -18,6 +18,7 @@ const SAMPLE_PLAYER: PublicPlayer = {
   state: "IN",
   county: "Hamilton",
   status: "pickup",
+  lookingFor: null,
   travelMiles: null,
   note: null,
   paused: false,

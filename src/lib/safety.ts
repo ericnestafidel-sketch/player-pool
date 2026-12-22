@@ -60,13 +60,14 @@ export type PublicPlayer = {
   id: string;
   label: string;
   sport: string;
-  birthYear: number;
+  birthYear: number | null;
   ageGroup: string;
   positions: string[];
   skillLevels: string[];
   state: string;
   county: string;
   status: keyof typeof PLAYER_STATUS_LABEL;
+  lookingFor: string | null;
   travelMiles: number | null;
   note: string | null;
   paused: boolean;
@@ -79,13 +80,14 @@ export function toPublicPlayer(row: {
   id: string;
   publicNumber: number;
   sport: string;
-  birthYear: number;
+  birthYear: number | null;
   ageGroup: string;
   positions: string[];
   skillLevels: string[];
   state: string;
   county: string;
   status: keyof typeof PLAYER_STATUS_LABEL;
+  lookingFor?: string | null;
   travelMiles: number | null;
   note: string | null;
   paused: boolean;
@@ -103,6 +105,7 @@ export function toPublicPlayer(row: {
     state: row.state,
     county: row.county,
     status: row.status,
+    lookingFor: row.lookingFor ?? null,
     travelMiles: row.travelMiles,
     note: row.note,
     paused: row.paused,

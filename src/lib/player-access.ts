@@ -106,6 +106,7 @@ async function loadPlayer(id: string) {
       state: players.state,
       county: players.county,
       status: players.status,
+      lookingFor: players.lookingFor,
       travelMiles: players.travelMiles,
       note: players.note,
       paused: players.paused,

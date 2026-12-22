@@ -47,6 +47,9 @@ async function SignInGate({
       destination === "/board" &&
       (usesParentArea(viewer) || (viewer.role === "coach" && viewer.coachStatus === "approved"));
     if (canOpenBoard) redirect("/board");
+    const { draftResumeToken } = await import("@/lib/draft-store");
+    const draft = await draftResumeToken(undefined);
+    if (draft) redirect(`/sign-up/verify?draft=${encodeURIComponent(draft)}`);
     const addPlayer = await parentPostAuthPath(viewer, destination);
     if (addPlayer) redirect(addPlayer);
     if (destination && viewer.role === "coach" && coachExtendPath(destination)) redirect(destination);
