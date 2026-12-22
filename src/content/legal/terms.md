@@ -178,6 +178,14 @@ This program does not change the price a Parent pays, and it is not an endorseme
 
 ---
 
+## 8C. Campaign attribution
+
+If you arrive with campaign tags (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, or `utm_term`), we store those tags, the landing page, and the time of the first visit for 60 days. The first tagged visit wins. A later tagged visit does not replace it. If you finish a player listing or a coach application, we copy that attribution onto the listing or the coach account so we can count sign-ups by campaign, ad angle, and city. These tags are not a child's name or contact information. Creator affiliate links in Section 8B are stored separately and still decide creator payouts.
+
+When a Meta Pixel ID is configured, we may load Meta's advertising measurement pixel. Conversion events never include a child's name, email, phone, town, or Player #.
+
+---
+
 ## 9. Refunds {#refunds}
 
 **You get a full refund if both of these are true:**

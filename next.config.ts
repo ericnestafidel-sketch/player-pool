@@ -11,11 +11,11 @@ import type { NextConfig } from "next";
  */
 const contentSecurityPolicyReportOnly = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://clerk.player-pool.net https://*.clerk.accounts.dev https://challenges.cloudflare.com https://js.stripe.com https://www.clarity.ms",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://clerk.player-pool.net https://*.clerk.accounts.dev https://challenges.cloudflare.com https://js.stripe.com https://www.clarity.ms https://connect.facebook.net",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://img.clerk.com https://*.clarity.ms",
+  "img-src 'self' data: blob: https://img.clerk.com https://*.clarity.ms https://www.facebook.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://clerk.player-pool.net https://*.clerk.accounts.dev https://clerk-telemetry.com https://api.stripe.com https://vitals.vercel-insights.com https://*.clarity.ms https://c.bing.com",
+  "connect-src 'self' https://clerk.player-pool.net https://*.clerk.accounts.dev https://clerk-telemetry.com https://api.stripe.com https://vitals.vercel-insights.com https://*.clarity.ms https://c.bing.com https://www.facebook.com https://connect.facebook.net",
   "frame-src 'self' https://challenges.cloudflare.com https://clerk.player-pool.net https://*.clerk.accounts.dev https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",
   "worker-src 'self' blob:",
   "object-src 'none'",

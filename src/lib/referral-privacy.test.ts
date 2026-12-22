@@ -54,6 +54,9 @@ test("privacy policy discloses Vercel Web Analytics and no longer claims no anal
   assert.doesNotMatch(privacy, /don't use advertising cookies, analytics trackers/);
   assert.match(privacy, /\*\*Page views \(Vercel Web Analytics\):\*\*/);
   assert.match(privacy, /doesn't set tracking cookies and doesn't track you across other websites/);
-  assert.match(privacy, /We don't use advertising cookies or social media pixels/);
+  assert.match(privacy, /pp_utm/);
+  assert.match(privacy, /utm_content/);
+  assert.match(privacy, /never include a child's name, email, phone, town, or Player #/);
+  assert.doesNotMatch(privacy, /We don't use advertising cookies or social media pixels/);
   assert.match(privacy, /\| \*\*Vercel\*\* \| Hosts the website and provides Vercel Web Analytics \|/);
 });

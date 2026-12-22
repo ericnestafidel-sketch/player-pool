@@ -8,6 +8,8 @@ import { parents, players } from "@/db/schema";
 import { getDb } from "@/db";
 import { claimParent, ensureParentProfile } from "@/lib/accounts";
 import { persistPlayerAffiliate } from "@/lib/affiliate-store";
+import { persistPlayerUtm, readUtmCookie } from "@/lib/utm-store";
+import { attributionFromUtmTouch, chooseSignupAttribution, utmTouchFromDraftAttribution } from "@/lib/utm";
 import { countNearbyMatchingNeeds } from "@/lib/board";
 import { completeSignupDraft, draftResumeToken, loadSignupDraft, saveSignupDraft } from "@/lib/draft-store";
 import { recordFunnelEvent } from "@/lib/funnel-store";
@@ -22,6 +24,7 @@ import {
 import {
   draftPositions,
   draftSkillLevels,
+  mergeAttribution,
   parseParentDraftScreen1,
   screen1IsComplete,
   type ParentDraftScreen1,
@@ -95,12 +98,22 @@ export async function saveParentSignupEmailDraft(input: {
   if (!email) return { ok: false, error: "Enter a valid email address." };
   const headerList = await headers();
   const ip = headerList.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+  const cookieTouch = await readUtmCookie();
+  const draftTouch = utmTouchFromDraftAttribution(draft.attribution);
+  const touch = chooseSignupAttribution(cookieTouch, draftTouch);
+  const attributed = {
+    ...draft,
+    guardianAgreed: true,
+    rescueOptIn: input.rescueOptIn,
+    email,
+    attribution: { ...draft.attribution, ...attributionFromUtmTouch(touch) },
+  };
   const saved = await saveSignupDraft({
     audience: "parent",
     userId: null,
     email,
     step: "account",
-    payload: draftFirstPayload({ ...draft, guardianAgreed: true, rescueOptIn: input.rescueOptIn, email }),
+    payload: draftFirstPayload(attributed),
     rescueOptIn: input.rescueOptIn,
     ip,
     sendResumeEmail: false,
@@ -167,10 +180,15 @@ export async function publishParentSignup(input: {
     token: resume,
     userId: viewer.userId,
   });
+  const restored = saved?.parent ? screen1FromPayload(saved.parent) : null;
   const draft = screen1IsComplete(posted)
-    ? { ...posted, guardianAgreed: posted.guardianAgreed || saved?.parent?.guardianAgreed === true }
-    : saved?.parent
-      ? { ...screen1FromPayload(saved.parent), guardianAgreed: true }
+    ? {
+        ...posted,
+        guardianAgreed: posted.guardianAgreed || saved?.parent?.guardianAgreed === true,
+        attribution: mergeAttribution(restored?.attribution ?? {}, posted.attribution),
+      }
+    : restored
+      ? { ...restored, guardianAgreed: true }
       : posted;
   if (!draft.guardianAgreed) {
     return { ok: false, error: "Confirm you are 18 or older and this player's parent or guardian." };
@@ -235,6 +253,10 @@ export async function publishParentSignup(input: {
     adminTest: viewer.role === "admin",
     createdAt: new Date(),
     fallbackTouch: affiliateTouchFromDraft(draft),
+  });
+  await persistPlayerUtm({
+    playerId: created.id,
+    fallback: utmTouchFromDraftAttribution(draft.attribution),
   });
   await recordFunnelEvent({
     audience: "parent",

@@ -6,6 +6,7 @@ function Links() {
       <Link href="/admin">Admin</Link>
       <Link href="/admin/affiliates">Affiliates</Link>
       <Link href="/admin/funnel">Funnel</Link>
+      <Link href="/admin/attribution">Attribution</Link>
       <Link href="/admin/referrals">Referrals</Link>
       <Link href="/parent">Parent view</Link>
       <Link href="/coach/search">Coach search preview</Link>

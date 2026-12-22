@@ -5,10 +5,13 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/next";
 import { SiteFooter } from "@/components/footer";
 import { IncompletePlayerNudge } from "@/components/incomplete-player-nudge";
+import { MetaPixel } from "@/components/meta-pixel";
 import { SiteHeader } from "@/components/site-header";
 import { SiteJsonLd } from "@/components/site-jsonld";
+import { UtmCapture } from "@/components/utm-capture";
 import { bingVerificationMetadata } from "@/lib/bing";
 import { siteOrigin } from "@/lib/launch";
+import { metaPixelId } from "@/lib/meta-pixel";
 import { clerkConfigured } from "@/lib/viewer";
 import "./globals.css";
 
@@ -45,6 +48,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const pixelId = metaPixelId();
   const shell = (
     <>
       {!clerkConfigured() ? (
@@ -66,6 +70,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${outfit.variable} ${sourceSans.variable}`}>
       <body>
         <SiteJsonLd />
+        <UtmCapture />
+        {pixelId ? <MetaPixel pixelId={pixelId} /> : null}
         {clerkConfigured() ? <ClerkProvider>{shell}</ClerkProvider> : shell}
         <Analytics />
       </body>

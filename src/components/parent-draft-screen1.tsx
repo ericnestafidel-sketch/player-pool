@@ -24,6 +24,8 @@ import {
   type ParentDraftScreen1,
   type Screen1FieldErrors,
 } from "@/lib/parent-draft-screen1";
+import { readStoredUtmJson } from "@/components/utm-capture";
+import { attributionFromUtmTouch, parseUtmTouch } from "@/lib/utm";
 
 function browserStorage(): Storage | null {
   try {
@@ -40,9 +42,13 @@ function emptySubscribe() {
 function restoredDraft(initialAttribution: DraftAttribution): ParentDraftScreen1 {
   const stored = readParentDraftScreen1(browserStorage());
   const fromUrl = attributionFromSearch(window.location.search);
+  const fromStore = attributionFromUtmTouch(parseUtmTouch(readStoredUtmJson()));
   const next = {
     ...stored,
-    attribution: mergeAttribution(mergeAttribution(stored.attribution, initialAttribution), fromUrl),
+    attribution: mergeAttribution(
+      mergeAttribution(mergeAttribution(stored.attribution, fromStore), initialAttribution),
+      fromUrl,
+    ),
   };
   return writeParentDraftScreen1(browserStorage(), next);
 }

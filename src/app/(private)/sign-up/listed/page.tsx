@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PixelEvent } from "@/components/meta-pixel";
 import { PlayerCard } from "@/components/player-card";
+import { metaPixelId, PIXEL_EVENTS } from "@/lib/meta-pixel";
 import { isPlayerId, readPublicPlayer } from "@/lib/player-access";
 import { getRequestViewer, usesParentArea } from "@/lib/viewer";
 
@@ -33,8 +35,25 @@ async function Listed({ searchParams }: { searchParams: Promise<{ player?: strin
   if (!isPlayerId(playerId)) redirect("/parent");
   const player = await readPublicPlayer(viewer, playerId, "edit");
   if (!player) redirect("/parent");
+  const pixelOn = Boolean(metaPixelId());
+  const pixelParams = { age_group: player.ageGroup, county: player.county, state: player.state };
   return (
     <main className="draft-preview">
+      {pixelOn ? (
+        <>
+          <PixelEvent
+            storageKey="pp_fb_complete_registration"
+            kind="track"
+            event={PIXEL_EVENTS.completeRegistration}
+          />
+          <PixelEvent
+            storageKey="pp_fb_player_profile_complete"
+            kind="trackCustom"
+            event={PIXEL_EVENTS.playerProfileComplete}
+            params={pixelParams}
+          />
+        </>
+      ) : null}
       <h1>{player.label} is listed</h1>
       <p className="draft-preview-lead">This is what approved coaches see.</p>
       <PlayerCard player={player} />

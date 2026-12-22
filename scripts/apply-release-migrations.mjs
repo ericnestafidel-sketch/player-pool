@@ -174,8 +174,19 @@ try {
   }
   await recordJournal("0024_parent_draft_first");
 
+  // 0025: first-touch UTM attribution on player listings and coach records.
+  // Guarded, so a second run is a no-op.
+  const utmSql = readFileSync("drizzle/0025_utm_attribution.sql", "utf8");
+  for (const statement of utmSql
+    .split("--> statement-breakpoint")
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    await client.query(statement);
+  }
+  await recordJournal("0025_utm_attribution");
+
   await client.query("commit");
-  console.log("[migrate] Release migrations through 0024 are applied.");
+  console.log("[migrate] Release migrations through 0025 are applied.");
 } catch (error) {
   await client.query("rollback").catch(() => {});
   console.error("[migrate] Migration failed:", error instanceof Error ? error.message : "unknown error");

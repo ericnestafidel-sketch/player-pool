@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PixelEvent } from "@/components/meta-pixel";
 import { DeletePlayerButton } from "@/components/delete-player-button";
+import { metaPixelId, PIXEL_EVENTS } from "@/lib/meta-pixel";
 import { PlayerForm } from "@/components/player-form";
 import { ListingStatus } from "@/components/listing-status";
 import { ViewerList } from "@/components/viewer-list";
@@ -72,6 +74,25 @@ async function Editor({
         <Link href="/parent">Back to your players</Link>
       </p>
       <h1>{editor.label}</h1>
+      {query.created === "1" && metaPixelId() ? (
+        <>
+          <PixelEvent
+            storageKey="pp_fb_complete_registration"
+            kind="track"
+            event={PIXEL_EVENTS.completeRegistration}
+          />
+          <PixelEvent
+            storageKey="pp_fb_player_profile_complete"
+            kind="trackCustom"
+            event={PIXEL_EVENTS.playerProfileComplete}
+            params={{
+              age_group: editor.draft.ageGroup,
+              county: editor.draft.county,
+              state: editor.draft.state,
+            }}
+          />
+        </>
+      ) : null}
       {query.created === "1" ? (
         <div className="req-box" role="status">
           <strong>Your player&apos;s profile is live.</strong>

@@ -21,6 +21,7 @@ import { getRequestViewer } from "@/lib/viewer";
 import { normalizeHeardAbout } from "@/lib/signup-source";
 import { VERIFY_EMAIL_PATH } from "@/lib/verified-email";
 import { persistPlayerAffiliate } from "@/lib/affiliate-store";
+import { fallbackUtmTouch, persistPlayerUtm } from "@/lib/utm-store";
 import { completeSignupDraft, saveSignupDraft } from "@/lib/draft-store";
 import { recordFunnelEvent } from "@/lib/funnel-store";
 import { parentDraftFromForm, rescueOptInChecked } from "@/lib/signup-draft";
@@ -159,6 +160,11 @@ export async function savePlayer(
       county: parsed.value.county,
       adminTest: viewer.role === "admin",
       createdAt: new Date(),
+    });
+    const utmField = formData.get("pp_utm");
+    await persistPlayerUtm({
+      playerId: result.id,
+      fallback: fallbackUtmTouch({ formValue: typeof utmField === "string" ? utmField : null }),
     });
     await recordFunnelEvent({
       audience: "parent",

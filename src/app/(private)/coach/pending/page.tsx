@@ -5,6 +5,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CoachSetupChecklist } from "@/components/coach-setup-checklist";
+import { PixelEvent } from "@/components/meta-pixel";
+import { metaPixelId, PIXEL_EVENTS } from "@/lib/meta-pixel";
 import { coaches } from "@/db/schema";
 import { getDb } from "@/db";
 import { displayGiven } from "@/lib/coach-profile";
@@ -52,6 +54,13 @@ async function Pending() {
   const inReview = status === "pending";
   return (
     <main className="form-wrap">
+      {metaPixelId() ? (
+        <PixelEvent
+          storageKey="pp_fb_complete_registration"
+          kind="track"
+          event={PIXEL_EVENTS.completeRegistration}
+        />
+      ) : null}
       <h1>{inReview ? "Application in review" : `Coach access is ${status}`}</h1>
       <CoachSetupChecklist step="review" />
       <p className="lead">
