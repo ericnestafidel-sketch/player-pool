@@ -320,6 +320,14 @@ export const contactRequests = pgTable(
     openedBy: text("opened_by").notNull().default("coach"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     status: contactRequestStatus("status").notNull().default("sent"),
+    /** First reply from the recipient (the side that did not open the thread). */
+    firstReplyAt: timestamp("first_reply_at", { withTimezone: true }),
+    /** Set when the one 24-hour reply nudge is sent. Never cleared after a successful send. */
+    nudgeSentAt: timestamp("nudge_sent_at", { withTimezone: true }),
+    /** Recipient marked the thread not a fit. */
+    declinedAt: timestamp("declined_at", { withTimezone: true }),
+    /** Sender confirmation email ("we'll tell you when they reply"). */
+    senderConfirmedAt: timestamp("sender_confirmed_at", { withTimezone: true }),
   },
   (table) => [index("contact_requests_coach_day_idx").on(table.coachId, table.createdAt)],
 );
@@ -734,6 +742,38 @@ export const signupDrafts = pgTable(
     uniqueIndex("signup_drafts_token_unique").on(table.token),
     uniqueIndex("signup_drafts_unsubscribe_unique").on(table.unsubscribeToken),
     index("signup_drafts_user_idx").on(table.userId),
+  ],
+);
+
+/**
+ * One filled-check cycle for a Need after a real contact. Silence never archives the Need.
+ * TEST / admin-test player contacts are not used to start a cycle.
+ */
+export const needFillChecks = pgTable(
+  "need_fill_checks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    needId: uuid("need_id")
+      .notNull()
+      .references(() => boardPosts.id, { onDelete: "cascade" }),
+    coachId: text("coach_id")
+      .notNull()
+      .references(() => coaches.userId, { onDelete: "cascade" }),
+    firstContactAt: timestamp("first_contact_at", { withTimezone: true }).notNull(),
+    askSentAt: timestamp("ask_sent_at", { withTimezone: true }),
+    reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
+    /** pending | filled | filled_one | still_looking | no_reply */
+    answer: text("answer").notNull().default("pending"),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    filledAt: timestamp("filled_at", { withTimezone: true }),
+    spotsBefore: integer("spots_before"),
+    timeToFillMs: integer("time_to_fill_ms"),
+    undoUntil: timestamp("undo_until", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("need_fill_checks_need_idx").on(table.needId, table.createdAt),
+    index("need_fill_checks_coach_idx").on(table.coachId, table.askSentAt),
   ],
 );
 

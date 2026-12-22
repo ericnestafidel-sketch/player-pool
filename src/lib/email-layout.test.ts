@@ -211,6 +211,7 @@ test("every Resend send builds html and text through the shared body", () => {
     [
       "app/(public)/contact/actions.ts",
       "lib/alerts-mail.ts",
+      "lib/marketplace-mail.ts",
       "lib/new-player-alert.ts",
       "lib/notify.ts",
     ].sort(),

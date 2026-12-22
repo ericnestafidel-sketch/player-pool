@@ -14,6 +14,7 @@ import { getDb } from "@/db";
 import { setCoachStatus } from "@/lib/accounts";
 import { toPublicCoach, type PublicCoach } from "@/lib/coach-profile";
 import { DAILY_CONTACT_CAP, messageError } from "@/lib/message-text";
+import { confirmContactSent, markContactReplied } from "@/lib/contact-reply";
 import { sendThrottledNotification } from "@/lib/notify";
 import { NOTIFY_THREAD_WINDOW_MS } from "@/lib/rate-limit";
 import { canReadPlayer, isPlayerId } from "@/lib/player-access";
@@ -164,6 +165,11 @@ export async function startContact(
         scope: `thread:${created.requestId}`,
         scopeWindowMs: NOTIFY_THREAD_WINDOW_MS,
       });
+    await confirmContactSent({
+      requestId: created.requestId,
+      senderId: viewer.userId,
+      senderRole: "coach",
+    });
     return { ok: true, requestId: created.requestId };
   } catch {
     return { ok: false, error: "Could not send the message." };
@@ -227,6 +233,7 @@ export async function startParentContact(
           scope: `thread:${existing.id}`,
           scopeWindowMs: NOTIFY_THREAD_WINDOW_MS,
         });
+      await markContactReplied(existing.id, "parent");
       return { ok: true, requestId: existing.id };
     }
     const [request] = await db
@@ -248,6 +255,11 @@ export async function startParentContact(
         scope: `thread:${request.id}`,
         scopeWindowMs: NOTIFY_THREAD_WINDOW_MS,
       });
+    await confirmContactSent({
+      requestId: request.id,
+      senderId: viewer.userId,
+      senderRole: "parent",
+    });
     return { ok: true, requestId: request.id };
   } catch {
     return { ok: false, error: "Could not send the message." };
@@ -286,6 +298,7 @@ export async function replyToRequest(
         scope: `thread:${requestId}`,
         scopeWindowMs: NOTIFY_THREAD_WINDOW_MS,
       });
+    await markContactReplied(requestId, "parent");
     return { ok: true, requestId };
   }
   if (viewer.role === "coach" && viewer.userId === request.coachId) {
@@ -309,6 +322,7 @@ export async function replyToRequest(
         scope: `thread:${requestId}`,
         scopeWindowMs: NOTIFY_THREAD_WINDOW_MS,
       });
+    await markContactReplied(requestId, "coach");
     return { ok: true, requestId };
   }
   return { ok: false, error: "That message is not available." };

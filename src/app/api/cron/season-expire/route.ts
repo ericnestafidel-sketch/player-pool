@@ -6,6 +6,8 @@ import { purgeDeletedPlayers } from "@/lib/player-store";
 import { sweepReferrals } from "@/lib/referral";
 import { purgeStaleSignupDrafts } from "@/lib/draft-store";
 import { runRetentionCleanup } from "@/lib/retention";
+import { runNeedFillChecks } from "@/lib/need-fill-check";
+import { runReplyNudges } from "@/lib/contact-reply";
 
 /**
  * Daily Vercel cron. Soft-deleted profiles older than 30 days are erased here,
@@ -14,6 +16,8 @@ import { runRetentionCleanup } from "@/lib/retention";
  * its last day: Spring through May 31, Summer through August 31, Fall through October 31.
  * Also runs the 24-month retention cleanup promised in the Privacy Policy (Section 9),
  * and emails a coach once, a few days before each active Need's close date.
+ * Also runs the 48-hour Need filled-check and the 24-hour reply nudge. Hobby
+ * plans allow two daily crons, so these jobs piggyback here instead of a third schedule.
  */
 export async function GET(request: Request) {
   const secret = process.env["CRON_SECRET"];
@@ -32,8 +36,12 @@ export async function GET(request: Request) {
   const referrals = await sweepReferrals();
   const needReminders = await sendNeedExpiryReminders();
   const staleDrafts = await purgeStaleSignupDrafts();
+  const fillChecks = await runNeedFillChecks();
+  const replyNudges = await runReplyNudges();
   console.info("Retention cleanup", JSON.stringify(retention));
   console.info("Need expiry reminders", JSON.stringify(needReminders));
+  console.info("Need fill checks", JSON.stringify(fillChecks));
+  console.info("Reply nudges", JSON.stringify(replyNudges));
   return Response.json({
     expired: Number(row?.total ?? 0),
     purged: true,
@@ -41,5 +49,7 @@ export async function GET(request: Request) {
     referrals,
     needReminders,
     staleDrafts,
+    fillChecks,
+    replyNudges,
   });
 }

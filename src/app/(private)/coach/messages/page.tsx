@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { formatViewedDate } from "@/lib/player-rules";
+import { unansweredNudgeBanner } from "@/lib/contact-reply";
 import { listCoachThreads } from "@/lib/threads";
 import { getRequestViewer } from "@/lib/viewer";
 
@@ -27,10 +28,19 @@ async function Messages() {
   if (viewer.role !== "coach" || viewer.coachStatus !== "approved") {
     redirect(viewer.role === "coach" ? "/coach/pending" : "/access-denied");
   }
-  const threads = await listCoachThreads(viewer.userId);
+  const [threads, banner] = await Promise.all([
+    listCoachThreads(viewer.userId),
+    unansweredNudgeBanner(viewer.userId, "coach"),
+  ]);
   return (
     <main className="form-wrap">
       <h1>Messages</h1>
+      {banner ? (
+        <p className="hint">
+          Still interested? A conversation is waiting on your reply.{" "}
+          <Link href={banner.href}>Open messages</Link>
+        </p>
+      ) : null}
       <p className="lead">
         Parents reply here. You never see their email or phone, and they never see yours.
       </p>

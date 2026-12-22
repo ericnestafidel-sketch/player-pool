@@ -19,6 +19,8 @@ test("production release migrations apply 0025 and record it after 0024", () => 
   const recorded24 = script.indexOf('recordJournal("0024_parent_draft_first")');
   const utm = script.indexOf("drizzle/0025_utm_attribution.sql");
   const recorded25 = script.indexOf('recordJournal("0025_utm_attribution")');
+  const fill = script.indexOf("drizzle/0026_need_fill_and_reply_nudge.sql");
+  const recorded26 = script.indexOf('recordJournal("0026_need_fill_and_reply_nudge")');
   assert.ok(referral > 0);
   assert.ok(emailCase > referral);
   assert.ok(recorded20 > emailCase);
@@ -32,6 +34,17 @@ test("production release migrations apply 0025 and record it after 0024", () => 
   assert.ok(recorded24 > draftFirst);
   assert.ok(utm > recorded24);
   assert.ok(recorded25 > utm);
-  assert.match(script, /Release migrations through 0025 are applied/);
-  assert.doesNotMatch(script, /through 0024 are applied/);
+  assert.ok(fill > recorded25);
+  assert.ok(recorded26 > fill);
+  assert.match(script, /Release migrations through 0026 are applied/);
+  assert.doesNotMatch(script, /through 0025 are applied/);
+});
+
+test("0026 filled-check and reply-nudge SQL is idempotent", () => {
+  const sql = readFileSync(path.join(process.cwd(), "drizzle/0026_need_fill_and_reply_nudge.sql"), "utf8");
+  assert.match(sql, /ADD COLUMN IF NOT EXISTS "first_reply_at"/);
+  assert.match(sql, /ADD COLUMN IF NOT EXISTS "nudge_sent_at"/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS "need_fill_checks"/);
+  assert.match(sql, /CREATE INDEX IF NOT EXISTS "need_fill_checks_need_idx"/);
+  assert.doesNotMatch(sql, /DROP TABLE/);
 });
