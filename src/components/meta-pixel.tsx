@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { metaPixelBootstrap, sanitizePixelParams, type MetaPixelParams } from "@/lib/meta-pixel";
@@ -13,8 +13,8 @@ function fbq(): Fbq | null {
   return typeof candidate === "function" ? candidate : null;
 }
 
-/** Loads only when the root layout passes a pixel id. Fires PageView on route changes. */
-export function MetaPixel({ pixelId }: { pixelId: string }) {
+/** Route changes only. Isolated so `usePathname()` can suspend without blocking prerender. */
+function MetaPixelRouteTracker() {
   const pathname = usePathname() || "/";
   const first = useRef(true);
 
@@ -26,11 +26,21 @@ export function MetaPixel({ pixelId }: { pixelId: string }) {
     fbq()?.("track", "PageView");
   }, [pathname]);
 
+  return null;
+}
+
+/** Loads only when the root layout passes a pixel id. Fires PageView on route changes. */
+export function MetaPixel({ pixelId }: { pixelId: string }) {
   if (!pixelId) return null;
   return (
-    <Script id="meta-pixel" strategy="afterInteractive">
-      {metaPixelBootstrap(pixelId)}
-    </Script>
+    <>
+      <Script id="meta-pixel" strategy="afterInteractive">
+        {metaPixelBootstrap(pixelId)}
+      </Script>
+      <Suspense fallback={null}>
+        <MetaPixelRouteTracker />
+      </Suspense>
+    </>
   );
 }
 
