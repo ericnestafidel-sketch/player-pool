@@ -8,6 +8,7 @@ import {
 } from "@/lib/parent-draft-screen1";
 import { parentDraftPayload, type ParentDraftPayload } from "@/lib/signup-draft";
 import type { PlayerInput } from "@/lib/player-rules";
+import { utmTouchFromDraftAttribution } from "@/lib/utm";
 
 export function draftFirstPayload(draft: ParentDraftScreen1): ParentDraftPayload {
   return parentDraftPayload({
@@ -78,4 +79,8 @@ export function affiliateTouchFromDraft(draft: ParentDraftScreen1, now = new Dat
     campaign: draft.attribution.utm_campaign ?? "",
     landedAt: now.toISOString(),
   };
+}
+
+export function utmTouchFromParentDraft(draft: ParentDraftScreen1, now = new Date()) {
+  return utmTouchFromDraftAttribution(draft.attribution, now);
 }

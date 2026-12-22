@@ -17,7 +17,7 @@ This policy explains what Player Pool collects, why, who can see it, how long we
 - **Profiles are private.** Only signed-in, hand-approved Coaches can see player profiles. Profiles are not public and are blocked from search engines.
 - **The Coach Needs Board is public and search engines may index it.** That page shows the count of open Needs and each open Need's age group, positions, county, and state. It does not show a team name, a coach's name, a town, or contact details. Player profiles stay off that page.
 - **Messages stay inside Player Pool.** Coaches and Parents message each other in the app. Neither side ever sees the other's email address or phone number.
-- **We don't sell or share your data for advertising.** We don't run ads, advertising cookies, or social media pixels. A masked product-analytics tool (Microsoft Clarity) may run on public marketing pages for signed-out visitors only, and only after a legal review. It never runs on player, profile, sign-up, or signed-in pages.
+- **We don't sell personal information.** We store first-touch campaign tags (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, the landing page, and the time of the first visit) so we can see where sign-ups come from. When a Meta Pixel ID is configured, we may load Meta's advertising measurement pixel. Conversion events never include a child's name, email, phone, town, or Player #. A masked product-analytics tool (Microsoft Clarity) may run on public marketing pages for signed-out visitors only, and only after a legal review. It never runs on player, profile, sign-up, or signed-in pages.
 - **You're in control.** Parents can edit, pause, or delete a profile in one click and see which Coaches viewed it.
 - **We never see card numbers.** Payments are handled by Stripe.
 
@@ -61,6 +61,7 @@ We do not rely on the child for this consent. This notice is intended to follow 
 - **Agreements:** the date you accepted these policies and confirmed you're 18+ and the player's parent or legal guardian.
 - **How you found us (optional):** if you arrive from one of our own links that carries a source tag (for example the Perfect Game link, the Indianapolis 12U page, or the guest players page), we remember that short tag and store it on your Parent account, so we can see which of our pages bring sign-ups. If you answer the optional "How did you hear about us?" question, we store that answer too.
 - **Creator links:** if you arrive with `utm_source` and `utm_medium=affiliate`, we store that source, the medium (`affiliate`), the campaign, and the time of the first visit. The first creator link wins for 90 days. A later creator link does not replace it. If you finish a player listing or a coach application, we copy those values onto that listing or coach record. We use them only to count what we owe a creator. See "Affiliate attribution" below.
+- **Campaign links:** if you arrive with `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, or `utm_term`, we store those tags, the landing page path, and the time of the first visit. The first tagged visit wins for 60 days. A later tagged visit does not replace it. If you finish a player listing or a coach application, we copy those values onto that listing or coach record so we can count sign-ups by campaign, ad angle, and city. These tags are not a child's name or contact information.
 - **Sign-up steps:** we count parent draft start, Screen 1 complete, preview view, account start, account created, listing published, coach approved, first search, and the step where someone stopped. The older parent "start" count is the same `/sign-up` load, now Screen 1. Counts are split between parents and coaches. The count does not include a name, email, phone, or Player #. TEST profiles are left out of the admin totals.
 - **Unfinished sign-ups:** Screens 1 and 2 save the player card in this browser only (`localStorage`). That local draft has no email and no child's name, email, or phone. After you enter an email on Screen 3, we store a server-side draft token so the same card can come back if the magic link opens in another browser. A parent draft stores listing fields (age group, county, state, and the other profile fields) and the adult email. It does not store a child's name, email, or phone. Abandoned drafts are never public, never searchable, and never counted as players or free spots. We delete a stale unfinished draft after **14 days**. A coach draft stores the coach's name, team, county, state, and the proof they started. If that proof is a reference, the draft also stores the reference's name and email. If it is a team ID, the draft stores the platform and the team ID or team name. Those details are for verifying the coach. Admins see them. They are not on public pages. If you check the box after giving an email, we log that opt-in and may send one later email whose only purpose is to finish the same sign-up. You can unsubscribe. We send that email at most once. We do not send a rescue email for a Screen 1-only draft, because we have no email yet.
 - **Needs you apply to:** when you apply to a Coach Need, we record which Need and when. The first application on a Need can clear the hold in the Coach Referral Program (Section 6B).
@@ -84,10 +85,12 @@ Profile fields and messages are automatically checked so they can't contain an e
   - **`pp_coach_invite`:** set when someone opens a Coach's invite link (`/join?ref=coach-...`). It holds the invite code and the time of the visit, lasts **30 days**, and is HTTP-only (page scripts can't read it). We use it only to record which Coach invited someone who then requests Coach access within 30 days. The first invite link wins.
   - **`pp_ref`:** set when you arrive from one of our links with a source tag (`?ref=` such as `pg`, `seo-indy12u`, `seo-chicago12u`, `seo-cincinnati12u`, or `seo-guest`). It holds only that short tag, lasts 30 days, is HTTP-only, and is saved on your Parent account when you sign up.
   - **`pp_aff`:** set on the first visit that includes `utm_source` and `utm_medium=affiliate`. It holds the source, medium, campaign, and first-touch time. It lasts **90 days**, is HTTP-only, and is not replaced by a later creator link. If there is no creator link, this cookie is not set, and the sign-up is unattributed.
+  - **`pp_utm`:** set on the first visit that includes any of `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, or `utm_term`. It holds those tags, the landing page path, and the first-touch time. It lasts **60 days** and is not replaced by a later tagged visit. The same first-touch values are also kept in this browser's `localStorage` so they can survive the sign-up flow. If you finish a player listing or a coach application, we copy them onto that record.
   - **`pp_funnel`:** a random id, set when you open parent sign-up, the coach application, or the add-a-player form. It lasts **90 days**, is HTTP-only, and ties anonymous step counts together. It is not a name or a contact detail.
   - **`pp_draft`:** set for one day when you open a resume link, so the same draft can load after you sign in. It holds only the random draft token.
 
-  None of these are used for advertising or to track you across other websites. We don't use advertising cookies or social media pixels. Highlight videos are plain links, not embedded players, so YouTube and Hudl don't load anything on our pages.
+  The first-party cookies above are not used to track you across other websites. Highlight videos are plain links, not embedded players, so YouTube and Hudl don't load anything on our pages.
+- **Meta Pixel:** when `NEXT_PUBLIC_META_PIXEL_ID` is set, we load Meta's advertising measurement pixel on the site and record page views. We also send `CompleteRegistration` when a parent or coach account is created, `PlayerProfileComplete` when a player listing is finished, and `CoachNeedPosted` when a coach posts a Need. Those events may include age group, county, or state. They never include a child's name, email, phone, town, or Player #. If the Pixel ID is not set, we do not load the pixel and we do not send these events.
 - **Bing Webmaster:** if a verification code is configured, public pages include a meta tag named `msvalidate.01`. That tag proves to Bing that we operate the site. It does not set a cookie and does not track visitors. Our sitemap lists public pages only. It does not list player profiles, parent pages, coach accounts, or admin pages.
 - **Microsoft Clarity (off until legal review):** when `CLARITY_PROJECT_ID` is set and legal review is marked approved, we may load Microsoft Clarity on public marketing pages for visitors who are not signed in. All text and every input are masked. It does not load on sign-up, contact forms, player profiles, coach profiles, admin, or any signed-in page. We do not use it to identify a child. Those pages do not show a child's name, email, or phone. This tool is flagged for legal review and stays off until that review is recorded. It is not an ad tracker.
 - **Page views (Vercel Web Analytics):** we use Vercel Web Analytics to count page views and see which sites send visitors to us, in aggregate. It doesn't set tracking cookies and doesn't track you across other websites. We use it only to understand how the site is used.
@@ -104,7 +107,7 @@ When you pay, Stripe tells us whether the payment succeeded, the amount, any dis
 - We never show any Parent's or player's email address or phone number to Coaches or anyone else.
 - We never show a Coach's email address or phone number to Parents.
 - We don't collect Social Security numbers, driver's license numbers, or card numbers.
-- We don't sell personal information, rent it, or use it for targeted advertising.
+- We don't sell personal information or rent it. When the Meta Pixel is configured, we use it only to measure ads, and we never send a child's name or contact information.
 
 ---
 
@@ -203,6 +206,7 @@ We share information only with companies that help us run Player Pool, and only 
 | **YouTube / Hudl** | Host the videos you link | Your videos stay on their sites under their own privacy policies |
 | **Microsoft (Bing Webmaster)** | Site verification only, when a code is configured | The `msvalidate.01` meta tag. No visitor profile, cookie, or player data |
 | **Microsoft (Clarity)** | Masked product analytics on public marketing pages, only after legal review and only when turned on | Page structure of signed-out marketing pages, with all text and inputs masked. Not used on player, profile, sign-up, or signed-in pages |
+| **Meta** | Advertising measurement pixel, only when a Pixel ID is configured | Page views and conversion events. Never a child's name, email, phone, town, or Player # |
 
 These providers are bound by their own privacy and security terms and may use the data only to provide their service. Our data is stored in the United States.
 
@@ -212,7 +216,7 @@ We may also disclose information:
 - to enforce our Terms or defend legal claims; or
 - to a buyer or successor if Player Pool is sold or merged, in which case this policy (or one at least as protective) will continue to apply, and we'll notify Parents first.
 
-We do not sell personal information or share it with anyone for advertising.
+We do not sell personal information. When the Meta Pixel is configured, we share page-view and conversion events with Meta for advertising measurement. Those events do not include a child's name, email, phone, town, or Player #.
 
 ---
 
@@ -238,11 +242,13 @@ We keep information only as long as we need it for the purposes above. We never 
 | Referral event log (append-only) | Kept; entries can't be edited or deleted | Fraud prevention, audit, and disputes |
 | Invite and source cookies (`pp_coach_invite`, `pp_ref`) | Up to **30 days**, or until your browser deletes them | Referral attribution and seeing which of our links bring sign-ups |
 | Affiliate cookie (`pp_aff`) | Up to **90 days** | First-touch creator attribution on a listing or coach account |
+| Campaign cookie (`pp_utm`) and matching `localStorage` | Up to **60 days** | First-touch `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, landing page, and timestamp |
 | Funnel cookie (`pp_funnel`) | Up to **90 days** | Anonymous sign-up step counts. Deleted with the account link when the account is removed |
 | Draft resume cookie (`pp_draft`) | **1 day** | Opening the same saved sign-up after the resume link |
 | Browser draft on Screens 1–2 (`localStorage`) | **14 days**, or until you finish or clear the browser | To restore the player card after a refresh. No email yet |
 | Saved sign-up draft, including an adult email after Screen 3 | **14 days** if unfinished, or until you finish, ask us to delete it, or the account it is attached to is removed | To resume the same draft across browsers and to send the one optional reminder |
 | Affiliate attribution on a listing or coach account (source, medium, campaign, time) | While that listing or coach account stays in our database. Removed with the account | To count a creator payout. Not a child's name or contact |
+| Campaign attribution on a listing or coach account (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, landing page, first-touch time) | While that listing or coach account stays in our database. Removed with the account | To count sign-ups by campaign, ad angle, and city. Not a child's name or contact |
 | Anonymous funnel counts | While we are measuring the sign-up flow. The private link to an adult account is deleted with that account | To see completion rate. TEST rows are excluded from the admin totals |
 | Technical and security logs | Generally less than 30 days (kept by our hosting and sign-in providers) | Security and fixing errors |
 

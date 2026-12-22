@@ -42,6 +42,16 @@ test("a parent draft drops contact details and keeps county and state", () => {
   assert.equal("email" in payload, false);
   assert.equal("phone" in payload, false);
   assert.equal("town" in payload, false);
+  const attributed = parentDraftPayload({
+    attribution: {
+      utm_source: "fb",
+      utm_content: "parent-fill-in",
+      landing_page: "/board",
+      first_touch_at: "2026-12-22T18:00:00.000Z",
+    },
+  });
+  assert.equal(attributed.attribution.landing_page, "/board");
+  assert.equal(attributed.attribution.utm_content, "parent-fill-in");
   assert.equal(normalizeDraftEmail(" Parent@Example.com "), "parent@example.com");
   assert.equal(normalizeDraftEmail("not-an-email"), null);
 });

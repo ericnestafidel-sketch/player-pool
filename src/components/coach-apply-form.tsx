@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { saveCoachDraft, submitCoachApplicationForm, type CoachApplyState } from "@/app/(private)/coach/apply/actions";
 import { PROOF_PLATFORMS, SLIM_REFERENCE_ROLES } from "@/lib/coach-proof";
 import type { CoachDraftPayload } from "@/lib/signup-draft";
+import { UtmHiddenFields } from "@/components/utm-hidden-fields";
 
 const initial: CoachApplyState = { fieldErrors: {} };
 
@@ -14,6 +15,7 @@ export function CoachApplyForm({ draft }: { draft?: CoachDraftPayload | null }) 
   return (
     <form action={action}>
       <input type="hidden" name="application" value="slim" />
+      <UtmHiddenFields />
       {state.error ? <p className="field-error">{state.error}</p> : null}
       <p className="meta">Name, team, and county. Proof: choose any one. Review is by hand, usually within 24–48 hours.</p>
       <label htmlFor="fullName">Full name</label>

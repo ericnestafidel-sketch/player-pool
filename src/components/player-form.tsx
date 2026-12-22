@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { HeardAboutSelect } from "@/components/heard-about-select";
+import { UtmHiddenFields } from "@/components/utm-hidden-fields";
 import { useActionState, useState, type Dispatch, type SetStateAction } from "react";
 import { saveListingDraft, savePlayer, type PlayerFormState } from "@/app/(private)/parent/player/actions";
 import {
@@ -106,6 +107,7 @@ function PlayerFormFields({
 
   return (
     <form action={action} autoComplete="off">
+      <UtmHiddenFields />
       {draft.playerId ? <input type="hidden" name="playerId" value={draft.playerId} /> : null}
       {state.error ? <p className="field-error">{state.error}</p> : null}
       {state.ok ? (

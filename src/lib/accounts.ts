@@ -21,6 +21,7 @@ import { sendPendingCoachAlert } from "@/lib/notify";
 import { adminAccess, mergePublicMetadata, type Viewer } from "@/lib/viewer";
 import { normalizeSignupSource, SIGNUP_SOURCE_COOKIE } from "@/lib/signup-source";
 import { persistCoachAffiliate, settleCoachNeedPayouts } from "@/lib/affiliate-store";
+import { fallbackUtmTouch, persistCoachUtm } from "@/lib/utm-store";
 import { attachDraftsToUser, completeSignupDraft } from "@/lib/draft-store";
 import { isTestProfileName } from "@/lib/funnel";
 import { recordFunnelEvent } from "@/lib/funnel-store";
@@ -526,6 +527,11 @@ export async function submitCoachApplication(
   }
   await deliverCoachApplicationReceived(email, values.fullName);
   await persistCoachAffiliate(viewer.userId);
+  const utmField = formData.get("pp_utm");
+  await persistCoachUtm(
+    viewer.userId,
+    fallbackUtmTouch({ formValue: typeof utmField === "string" ? utmField : null }),
+  );
   await attachDraftsToUser(viewer.userId, email, "coach");
   await completeSignupDraft(viewer.userId, "coach");
   await recordFunnelEvent({

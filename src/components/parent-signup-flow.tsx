@@ -8,6 +8,7 @@ import { ParentSignupScreen2 } from "@/components/parent-signup-screen2";
 import { ParentSignupScreen3 } from "@/components/parent-signup-screen3";
 import { previewParentSignup, publishParentSignup } from "@/app/(private)/sign-up/actions";
 import { markFunnelStep } from "@/lib/funnel-actions";
+import { readStoredUtmJson } from "@/components/utm-capture";
 import {
   attributionFromSearch,
   clearParentDraftScreen1,
@@ -20,6 +21,7 @@ import {
   type DraftAttribution,
   type ParentDraftScreen1,
 } from "@/lib/parent-draft-screen1";
+import { attributionFromUtmTouch, parseUtmTouch } from "@/lib/utm";
 
 function browserStorage(): Storage | null {
   try {
@@ -36,10 +38,14 @@ function emptySubscribe() {
 function restoredDraft(initialAttribution: DraftAttribution, serverDraft: ParentDraftScreen1 | null): ParentDraftScreen1 {
   const stored = readParentDraftScreen1(browserStorage());
   const fromUrl = attributionFromSearch(window.location.search);
+  const fromStore = attributionFromUtmTouch(parseUtmTouch(readStoredUtmJson()));
   const base = screen1IsComplete(stored) || stored.ageGroup ? stored : (serverDraft ?? stored);
   const next = {
     ...base,
-    attribution: mergeAttribution(mergeAttribution(base.attribution, initialAttribution), fromUrl),
+    attribution: mergeAttribution(
+      mergeAttribution(mergeAttribution(base.attribution, fromStore), initialAttribution),
+      fromUrl,
+    ),
     email: base.email || serverDraft?.email || "",
     draftToken: base.draftToken || serverDraft?.draftToken || "",
     guardianAgreed: base.guardianAgreed || serverDraft?.guardianAgreed === true,

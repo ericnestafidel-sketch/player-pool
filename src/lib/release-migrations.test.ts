@@ -5,7 +5,7 @@ import test from "node:test";
 
 const script = readFileSync(path.join(process.cwd(), "scripts/apply-release-migrations.mjs"), "utf8");
 
-test("production release migrations apply 0024 and record it after 0023", () => {
+test("production release migrations apply 0025 and record it after 0024", () => {
   const referral = script.indexOf('recordJournal("0019_coach_referrals")');
   const emailCase = script.indexOf("drizzle/0020_need_reminder_email_case.sql");
   const recorded20 = script.indexOf('recordJournal("0020_need_reminder_email_case")');
@@ -17,6 +17,8 @@ test("production release migrations apply 0024 and record it after 0023", () => 
   const recorded23 = script.indexOf('recordJournal("0023_parent_need_alerts")');
   const draftFirst = script.indexOf("drizzle/0024_parent_draft_first.sql");
   const recorded24 = script.indexOf('recordJournal("0024_parent_draft_first")');
+  const utm = script.indexOf("drizzle/0025_utm_attribution.sql");
+  const recorded25 = script.indexOf('recordJournal("0025_utm_attribution")');
   assert.ok(referral > 0);
   assert.ok(emailCase > referral);
   assert.ok(recorded20 > emailCase);
@@ -28,6 +30,8 @@ test("production release migrations apply 0024 and record it after 0023", () => 
   assert.ok(recorded23 > parentNeed);
   assert.ok(draftFirst > recorded23);
   assert.ok(recorded24 > draftFirst);
-  assert.match(script, /Release migrations through 0024 are applied/);
-  assert.doesNotMatch(script, /through 0023 are applied/);
+  assert.ok(utm > recorded24);
+  assert.ok(recorded25 > utm);
+  assert.match(script, /Release migrations through 0025 are applied/);
+  assert.doesNotMatch(script, /through 0024 are applied/);
 });

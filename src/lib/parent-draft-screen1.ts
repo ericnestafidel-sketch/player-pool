@@ -38,7 +38,10 @@ export const ATTRIBUTION_KEYS = [
 ] as const;
 
 export type AttributionKey = (typeof ATTRIBUTION_KEYS)[number];
-export type DraftAttribution = Partial<Record<AttributionKey, string>>;
+export type DraftAttribution = Partial<Record<AttributionKey, string>> & {
+  landing_page?: string;
+  first_touch_at?: string;
+};
 
 export type ParentDraftScreen1 = {
   version: typeof PARENT_DRAFT_VERSION;
@@ -129,12 +132,26 @@ export function attributionFromSearch(
   return attribution;
 }
 
+function cleanLandingPage(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const path = value.trim().split("?")[0]?.split("#")[0] ?? "";
+  if (!path.startsWith("/") || path.startsWith("//") || path.length > 200) return undefined;
+  return path;
+}
+
+function cleanFirstTouchAt(value: unknown): string | undefined {
+  if (typeof value !== "string" || Number.isNaN(Date.parse(value))) return undefined;
+  return new Date(value).toISOString();
+}
+
 /** First captured value wins so a later visit without query params does not drop the original link. */
 export function mergeAttribution(saved: DraftAttribution, incoming: DraftAttribution): DraftAttribution {
   const next: DraftAttribution = { ...saved };
   for (const key of ATTRIBUTION_KEYS) {
     if (!next[key] && incoming[key]) next[key] = incoming[key];
   }
+  if (!next.landing_page && incoming.landing_page) next.landing_page = incoming.landing_page;
+  if (!next.first_touch_at && incoming.first_touch_at) next.first_touch_at = incoming.first_touch_at;
   return next;
 }
 
@@ -180,7 +197,15 @@ function allowedLevel(value: unknown): string {
 
 function allowedAttribution(value: unknown): DraftAttribution {
   if (!value || typeof value !== "object") return {};
-  return attributionFromSearch(value as Record<string, string | string[] | undefined>);
+  const record = value as Record<string, string | string[] | undefined>;
+  const attribution = attributionFromSearch(record);
+  const landing = cleanLandingPage(Array.isArray(record.landing_page) ? record.landing_page[0] : record.landing_page);
+  const firstTouch = cleanFirstTouchAt(
+    Array.isArray(record.first_touch_at) ? record.first_touch_at[0] : record.first_touch_at,
+  );
+  if (landing) attribution.landing_page = landing;
+  if (firstTouch) attribution.first_touch_at = firstTouch;
+  return attribution;
 }
 
 export function parseParentDraftScreen1(value: unknown, now = new Date()): ParentDraftScreen1 {

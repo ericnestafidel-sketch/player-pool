@@ -141,6 +141,15 @@ function attributionRecord(value: unknown): Record<string, string> {
   if (!value || typeof value !== "object") return {};
   const next: Record<string, string> = {};
   for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+    if (key === "landing_page") {
+      const path = typeof item === "string" ? item.trim().split("?")[0] ?? "" : "";
+      if (path.startsWith("/") && !path.startsWith("//") && path.length <= 200) next[key] = path;
+      continue;
+    }
+    if (key === "first_touch_at") {
+      if (typeof item === "string" && !Number.isNaN(Date.parse(item))) next[key] = new Date(item).toISOString();
+      continue;
+    }
     if (!["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "ref"].includes(key)) continue;
     const cleaned = text(item, 80);
     if (cleaned) next[key] = cleaned;

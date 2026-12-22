@@ -11,6 +11,14 @@ import {
 } from "@/lib/affiliate";
 import { FUNNEL_COOKIE, FUNNEL_COOKIE_MAX_AGE, isFunnelSessionKey } from "@/lib/funnel";
 import {
+  UTM_COOKIE,
+  UTM_COOKIE_MAX_AGE,
+  parseUtmTouch,
+  resolveUtmTouch,
+  serializeUtmTouch,
+  utmTouchFromSearch,
+} from "@/lib/utm";
+import {
   normalizeSignupSource,
   SIGNUP_SOURCE_COOKIE,
   SOURCE_COOKIE_MAX_AGE,
@@ -250,6 +258,31 @@ function rememberSignupSource<T>(response: T, request: NextRequest): T {
   return response;
 }
 
+function utmCookieOptions() {
+  return {
+    httpOnly: false,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: UTM_COOKIE_MAX_AGE,
+  };
+}
+
+/** First campaign touch wins. Independent of the 90-day affiliate cookie. */
+function rememberUtm<T>(response: T, request: NextRequest): T {
+  if (!(response instanceof NextResponse)) return response;
+  const existing = parseUtmTouch(request.cookies.get(UTM_COOKIE)?.value);
+  const incoming = utmTouchFromSearch(
+    request.nextUrl.searchParams,
+    new Date(),
+    request.nextUrl.pathname || "/",
+  );
+  const next = resolveUtmTouch(existing, incoming);
+  if (!next.setCookie || !next.touch) return response;
+  response.cookies.set(UTM_COOKIE, serializeUtmTouch(next.touch), utmCookieOptions());
+  return response;
+}
+
 /** First affiliate link wins. A later affiliate link does not overwrite the cookie. */
 function rememberAffiliate<T>(response: T, request: NextRequest): T {
   if (!(response instanceof NextResponse)) return response;
@@ -274,7 +307,10 @@ function rememberFunnelSession<T>(response: T, request: NextRequest): T {
 }
 
 function rememberVisits<T>(response: T, request: NextRequest): T {
-  return rememberFunnelSession(rememberAffiliate(rememberSignupSource(response, request), request), request);
+  return rememberFunnelSession(
+    rememberUtm(rememberAffiliate(rememberSignupSource(response, request), request), request),
+    request,
+  );
 }
 
 export async function proxy(request: NextRequest, event: NextFetchEvent) {

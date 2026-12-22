@@ -4,7 +4,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PixelEvent } from "@/components/meta-pixel";
 import { BoardForm } from "@/components/board-form";
+import { metaPixelId, PIXEL_EVENTS } from "@/lib/meta-pixel";
 import { BoardStatus } from "@/components/board-status";
 import { NeedSummary, needTitle } from "@/components/need-summary";
 import { closePost, extendPost, messageCoach, reportPost } from "@/app/(private)/board/actions";
@@ -84,6 +86,14 @@ async function Post({
       <h1 className="need-title need-title-detail">{needTitle(post)}</h1>
       <NeedSummary need={post} />
       {mine ? <p className="meta">Team on your post: {post.teamName}</p> : null}
+      {query.posted === "1" && metaPixelId() ? (
+        <PixelEvent
+          storageKey={`pp_fb_coach_need_posted_${post.id}`}
+          kind="trackCustom"
+          event={PIXEL_EVENTS.coachNeedPosted}
+          params={{ age_group: post.ageGroup, county: post.county, state: post.state }}
+        />
+      ) : null}
       {query.posted === "1" ? (
         <div className="req-box" role="status">
           <strong>Your open spot is live on the board.</strong>
