@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { sendNeedExpiryReminders } from "@/lib/need-lifecycle";
 import { purgeDeletedPlayers } from "@/lib/player-store";
 import { sweepReferrals } from "@/lib/referral";
+import { purgeStaleSignupDrafts } from "@/lib/draft-store";
 import { runRetentionCleanup } from "@/lib/retention";
 
 /**
@@ -30,6 +31,7 @@ export async function GET(request: Request) {
   const retention = await runRetentionCleanup();
   const referrals = await sweepReferrals();
   const needReminders = await sendNeedExpiryReminders();
+  const staleDrafts = await purgeStaleSignupDrafts();
   console.info("Retention cleanup", JSON.stringify(retention));
   console.info("Need expiry reminders", JSON.stringify(needReminders));
   return Response.json({
@@ -38,5 +40,6 @@ export async function GET(request: Request) {
     retention,
     referrals,
     needReminders,
+    staleDrafts,
   });
 }

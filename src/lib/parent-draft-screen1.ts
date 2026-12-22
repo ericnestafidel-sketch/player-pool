@@ -1,6 +1,6 @@
 /**
- * Phase A parent signup Screen 1. Anonymous player basics only — no name, email, phone, or photo.
- * The live /sign-up flow is unchanged; this draft lives in localStorage for the preview route.
+ * Parent signup draft. Anonymous player basics only on Screens 1–2 — no name, email, phone, or photo.
+ * The draft lives in localStorage until the parent enters an email on Screen 3.
  */
 
 import { BASEBALL_LEVELS, BASEBALL_POSITIONS, PLAYER_AGE_GROUPS } from "@/lib/coach-options";
@@ -8,6 +8,14 @@ import { BOARD_STATES, canonicalCounty, isBoardState } from "@/lib/counties";
 
 export const PARENT_DRAFT_STORAGE_KEY = "pp_parent_signup_draft";
 export const PARENT_DRAFT_VERSION = 1;
+export const PARENT_DRAFT_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+export const PLAYER_NUMBER_PLACEHOLDER = "Player #___";
+export const SCREEN2_PROGRESS = "Step 2 of 3 · Free · No card";
+export const SCREEN3_PROGRESS = "Step 3 of 3 · Free · No card";
+export const SCREEN3_HEADLINE = "Almost done — where do we send your Player # and team matches?";
+export const SCREEN2_CTA = "Save my player's spot →";
+export const GUARDIAN_CONFIRMATION =
+  "I am 18 or older and this player's parent or legal guardian. I consent to Player Pool collecting, storing, and showing approved coaches the player information listed in the Privacy Policy (including birth year, county and state, stats, notes, and highlight-video links), and I agree to the Terms and Privacy Policy.";
 
 export const LOOKING_FOR_OPTIONS = [
   { value: "roster", label: "Roster spot" },
@@ -44,6 +52,11 @@ export type ParentDraftScreen1 = {
   alsoPlaysSkipped: boolean;
   levelSkipped: boolean;
   attribution: DraftAttribution;
+  step: 1 | 2 | 3;
+  guardianAgreed: boolean;
+  rescueOptIn: boolean;
+  email: string;
+  draftToken: string;
   updatedAt: string;
 };
 
@@ -68,6 +81,11 @@ export function emptyParentDraftScreen1(now = new Date()): ParentDraftScreen1 {
     alsoPlaysSkipped: false,
     levelSkipped: false,
     attribution: {},
+    step: 1,
+    guardianAgreed: false,
+    rescueOptIn: false,
+    email: "",
+    draftToken: "",
     updatedAt: now.toISOString(),
   };
 }
@@ -181,19 +199,50 @@ export function parseParentDraftScreen1(value: unknown, now = new Date()): Paren
     alsoPlaysSkipped: raw.alsoPlaysSkipped === true && allowedAlsoPlays(primaryPosition, raw.alsoPlays).length === 0,
     levelSkipped: raw.levelSkipped === true && allowedLevel(raw.level) === "",
     attribution: allowedAttribution(raw.attribution),
+    step: raw.step === 2 || raw.step === 3 ? raw.step : 1,
+    guardianAgreed: raw.guardianAgreed === true,
+    rescueOptIn: raw.rescueOptIn === true,
+    email: allowedDraftEmail(raw.email),
+    draftToken: allowedDraftToken(raw.draftToken),
     updatedAt: typeof raw.updatedAt === "string" && raw.updatedAt ? raw.updatedAt : now.toISOString(),
   };
 }
 
+function allowedDraftEmail(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const email = value.trim().toLowerCase();
+  if (!email || email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "";
+  return email;
+}
+
+function allowedDraftToken(value: unknown): string {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{20,}$/.test(value) ? value : "";
+}
+
+export function parentDraftExpired(draft: Pick<ParentDraftScreen1, "updatedAt">, now = new Date()): boolean {
+  const updated = Date.parse(draft.updatedAt);
+  if (!Number.isFinite(updated)) return true;
+  return now.getTime() - updated > PARENT_DRAFT_MAX_AGE_MS;
+}
+
 export function readParentDraftScreen1(
-  storage: Pick<Storage, "getItem"> | null | undefined,
+  storage: Pick<Storage, "getItem" | "removeItem"> | null | undefined,
   now = new Date(),
 ): ParentDraftScreen1 {
   if (!storage) return emptyParentDraftScreen1(now);
   try {
     const raw = storage.getItem(PARENT_DRAFT_STORAGE_KEY);
     if (!raw) return emptyParentDraftScreen1(now);
-    return parseParentDraftScreen1(JSON.parse(raw) as unknown, now);
+    const parsed = parseParentDraftScreen1(JSON.parse(raw) as unknown, now);
+    if (parentDraftExpired(parsed, now)) {
+      try {
+        storage.removeItem?.(PARENT_DRAFT_STORAGE_KEY);
+      } catch {
+        // Ignore a blocked store.
+      }
+      return emptyParentDraftScreen1(now);
+    }
+    return parsed;
   } catch {
     return emptyParentDraftScreen1(now);
   }
@@ -230,6 +279,49 @@ export function screen1IsComplete(draft: ParentDraftScreen1): boolean {
 
 export function lookingForLabel(value: LookingFor | ""): string {
   return LOOKING_FOR_OPTIONS.find((option) => option.value === value)?.label ?? "";
+}
+
+export function statusFromLookingFor(value: LookingFor | ""): "full" | "pickup" | "not" {
+  if (value === "fill-in") return "pickup";
+  if (value === "roster" || value === "both") return "full";
+  return "not";
+}
+
+export function lookingForFromStatus(status: string): LookingFor | null {
+  if (status === "pickup") return "fill-in";
+  if (status === "full") return "roster";
+  return null;
+}
+
+export function draftPositions(draft: Pick<ParentDraftScreen1, "primaryPosition" | "alsoPlays">): string[] {
+  return [draft.primaryPosition, ...draft.alsoPlays].filter(Boolean);
+}
+
+export function draftSkillLevels(draft: Pick<ParentDraftScreen1, "level">): string[] {
+  if (!draft.level || draft.level === LEVEL_NOT_SURE) return [];
+  return [draft.level];
+}
+
+export function nearbyNeedsLine(count: number, ageGroup: string): string | null {
+  const n = Number.isFinite(count) && count > 0 ? Math.trunc(count) : 0;
+  if (n <= 0 || !ageGroup) return null;
+  if (n === 1) return `1 team near you needs a ${ageGroup} player right now.`;
+  return `${n} teams near you need a ${ageGroup} player right now.`;
+}
+
+export function freeSpotsLine(spotsLeft: number): string {
+  const n = Number.isFinite(spotsLeft) && spotsLeft > 0 ? Math.trunc(spotsLeft) : 0;
+  return `First 100 players list free for Spring 2027 — ${n} free spots left.`;
+}
+
+export function clearParentDraftScreen1(
+  storage: Pick<Storage, "removeItem"> | null | undefined,
+): void {
+  try {
+    storage?.removeItem(PARENT_DRAFT_STORAGE_KEY);
+  } catch {
+    // Private mode should not block publish.
+  }
 }
 
 export { BOARD_STATES, PLAYER_AGE_GROUPS, BASEBALL_POSITIONS };

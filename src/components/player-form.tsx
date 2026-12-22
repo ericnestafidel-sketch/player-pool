@@ -137,7 +137,7 @@ function PlayerFormFields({
           name="birthYear"
           inputMode="numeric"
           autoComplete="off"
-          required
+          required={Boolean(draft.birthYear) || !draft.playerId}
           maxLength={4}
           placeholder="e.g. 2016"
           value={birthYear}

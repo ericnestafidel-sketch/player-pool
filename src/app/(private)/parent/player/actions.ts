@@ -86,18 +86,20 @@ export async function savePlayer(
   const id = await parentId();
   // Editing: the age already saved on this parent's listing stays allowed, even if it is 18U.
   let savedAgeGroup: string | null = null;
+  let allowMissingBirthYear = false;
   if (existingId && isPlayerId(existingId)) {
     const db = getDb();
     if (db) {
       const [row] = await db
-        .select({ ageGroup: players.ageGroup })
+        .select({ ageGroup: players.ageGroup, birthYear: players.birthYear })
         .from(players)
         .where(and(eq(players.id, existingId), eq(players.parentId, id), isNull(players.deletedAt)))
         .limit(1);
       savedAgeGroup = row?.ageGroup ?? null;
+      allowMissingBirthYear = row?.birthYear == null;
     }
   }
-  const parsed = parsePlayerForm(formData, sports, new Date(), { savedAgeGroup });
+  const parsed = parsePlayerForm(formData, sports, new Date(), { savedAgeGroup, allowMissingBirthYear });
   if (!parsed.ok) {
     return submittedState(formData, sports, existingId, parsed.fieldErrors, parsed.error);
   }

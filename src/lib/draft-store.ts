@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, lt } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { signupDrafts, users } from "@/db/schema";
 import { getDb } from "@/db";
@@ -58,6 +58,7 @@ export async function saveSignupDraft(input: {
   payload: ParentDraftPayload | CoachDraftPayload;
   rescueOptIn: boolean;
   ip: string | null;
+  sendResumeEmail?: boolean;
 }): Promise<{ ok: true; token: string; emailed: boolean } | { ok: false; error: string }> {
   const db = getDb();
   if (!db) return { ok: false, error: "Database is not configured yet." };
@@ -128,7 +129,7 @@ export async function saveSignupDraft(input: {
     }
     const address = email ?? current?.email ?? (input.userId ? await emailForUser(input.userId) : null);
     let emailed = false;
-    if (address && !current?.resumeSentAt) {
+    if (input.sendResumeEmail !== false && address && !current?.resumeSentAt) {
       const outcome = await sendAlertsEmail(address, resumeEmailCopy({ resumeUrl: resumeUrl(token) }));
       if (outcome === "sent") {
         await db.update(signupDrafts).set({ resumeSentAt: now }).where(eq(signupDrafts.token, token));
@@ -179,6 +180,7 @@ export async function loadSignupDraft(input: {
           )[0]
         : undefined;
     if (!row || row.completedAt || row.audience !== input.audience) return null;
+    if (Date.now() - row.updatedAt.getTime() > 14 * 24 * 60 * 60 * 1000) return null;
     if (row.userId && input.userId && row.userId !== input.userId) return null;
     if (row.userId && !input.userId) return null;
     if (!row.userId && input.userId && row.email) {
@@ -246,6 +248,25 @@ export async function unsubscribeRescue(token: string): Promise<boolean> {
   } catch (error) {
     console.error("Could not unsubscribe a rescue email", error instanceof Error ? error.name : "");
     return false;
+  }
+}
+
+export const DRAFT_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+
+/** Delete unfinished drafts older than 14 days. Completed drafts stay until the account is removed. */
+export async function purgeStaleSignupDrafts(now = new Date()): Promise<number> {
+  const db = getDb();
+  if (!db) return 0;
+  try {
+    const cutoff = new Date(now.getTime() - DRAFT_MAX_AGE_MS);
+    const rows = await db
+      .delete(signupDrafts)
+      .where(and(isNull(signupDrafts.completedAt), lt(signupDrafts.updatedAt, cutoff)))
+      .returning({ id: signupDrafts.id });
+    return rows.length;
+  } catch (error) {
+    console.error("Could not purge stale sign-up drafts", error instanceof Error ? error.name : "");
+    return 0;
   }
 }
 

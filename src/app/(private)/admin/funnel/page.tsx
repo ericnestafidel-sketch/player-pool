@@ -6,6 +6,7 @@ import { AdminNav } from "@/components/admin-nav";
 import { ensureAdminRecord } from "@/lib/accounts";
 import { CLERK_EMAIL_LINK_DASHBOARD_SETTING } from "@/lib/clerk-email-link";
 import { formatCompletionRate, FUNNEL_JUDGING_FLOOR, JANUARY_ADS_GATE } from "@/lib/funnel";
+import type { FunnelStepConversion } from "@/lib/funnel";
 import { loadFunnelSummary } from "@/lib/funnel-store";
 import type { FunnelAudienceTotals } from "@/lib/funnel";
 import { clerkSaysAdmin, getRequestViewer } from "@/lib/viewer";
@@ -42,6 +43,21 @@ function Totals({ title, totals, activation }: { title: string; totals: FunnelAu
         <li>Coaches approved: {totals.coachApproved}</li>
         <li>First searches: {totals.firstSearch}</li>
       </ul>
+      {totals.steps.length > 0 ? (
+        <>
+          <h3>Draft-first steps</h3>
+          <ul>
+            {totals.steps.map((row: FunnelStepConversion) => (
+              <li key={row.step}>
+                {row.step}: {row.sessions}
+                {row.conversionFromPrevious === null
+                  ? ""
+                  : ` · ${formatCompletionRate(row.conversionFromPrevious)} from previous`}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       <h3>Drop-off</h3>
       {totals.dropoff.length === 0 ? <p className="meta">No unfinished starts.</p> : null}
       <ul>
@@ -83,7 +99,10 @@ async function Funnel({
       <h1>Signup funnel</h1>
       <p className="lead">
         Counts are anonymous and split by parent and coach. TEST profiles are excluded. Activation is a
-        visible listing for a parent, and the first search after approval for a coach.
+        visible listing for a parent, and the first search after approval for a coach. Parent
+        &quot;Starts&quot; still counts a `/sign-up` load. From December 22, 2026 that load is Screen 1
+        (`draft_start`), so the old start definition stays comparable. Later draft-first steps are listed
+        separately with conversion from the previous step.
       </p>
       <section className="section-card">
         <h2>Judging notes</h2>

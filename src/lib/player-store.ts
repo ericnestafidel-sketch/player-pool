@@ -33,6 +33,7 @@ import {
   type StatEntry,
   type WeekendMark,
 } from "@/lib/player-rules";
+import { lookingForFromStatus } from "@/lib/parent-draft-screen1";
 import { formatPlayerLabel, toPublicPlayer, type PublicPlayer } from "@/lib/safety";
 
 const PURGE_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
@@ -96,6 +97,7 @@ const playerColumns = {
   state: players.state,
   county: players.county,
   status: players.status,
+  lookingFor: players.lookingFor,
   travelMiles: players.travelMiles,
   note: players.note,
   paused: players.paused,
@@ -209,6 +211,7 @@ async function insertOwnedPlayer(tx: Tx, parentId: string, input: PlayerInput): 
       state: input.state,
       county: input.county,
       status: input.status,
+      lookingFor: input.lookingFor ?? null,
       travelMiles: input.travelMiles,
       note: input.note,
       updatedAt: new Date(),
@@ -230,6 +233,14 @@ async function updateOwnedPlayer(
   playerId: string,
   input: PlayerInput,
 ): Promise<string | null> {
+  const [existing] = await tx
+    .select({ status: players.status, lookingFor: players.lookingFor })
+    .from(players)
+    .where(and(eq(players.id, playerId), eq(players.parentId, parentId), isNull(players.deletedAt)))
+    .limit(1);
+  const lookingFor =
+    input.lookingFor ??
+    (existing?.status === input.status ? existing.lookingFor : lookingForFromStatus(input.status));
   const [updated] = await tx
     .update(players)
     .set({
@@ -241,6 +252,7 @@ async function updateOwnedPlayer(
       state: input.state,
       county: input.county,
       status: input.status,
+      lookingFor,
       travelMiles: input.travelMiles,
       note: input.note,
       updatedAt: new Date(),
@@ -393,7 +405,7 @@ export async function loadPlayerEditor(
       ...emptyDraft(row.sport),
       playerId: row.id,
       sport: row.sport,
-      birthYear: String(row.birthYear),
+      birthYear: row.birthYear == null ? "" : String(row.birthYear),
       ageGroup: row.ageGroup,
       positions: row.positions,
       skillLevels: row.skillLevels,
@@ -461,7 +473,13 @@ export async function searchPlayers(
   }
   if (filters.state) conditions.push(eq(players.state, filters.state));
   if (filters.county) conditions.push(sql`lower(${players.county}) = ${filters.county.toLowerCase()}`);
-  if (filters.status) conditions.push(eq(players.status, filters.status));
+  if (filters.status === "pickup") {
+    conditions.push(sql`(${players.status} = 'pickup' OR ${players.lookingFor} = 'both')`);
+  } else if (filters.status === "full") {
+    conditions.push(sql`(${players.status} = 'full' OR ${players.lookingFor} = 'both')`);
+  } else if (filters.status) {
+    conditions.push(eq(players.status, filters.status));
+  }
   if (filters.weekend) {
     conditions.push(
       exists(

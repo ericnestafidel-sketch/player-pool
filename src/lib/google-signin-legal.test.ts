@@ -9,18 +9,19 @@ const terms = readFileSync(path.join(process.cwd(), "src/content/legal/terms.md"
 
 test("privacy policy discloses optional Continue with Google", () => {
   assert.match(privacy, /Continue with Google/);
+  assert.match(privacy, /Parent sign-up does not offer Google/);
   assert.match(privacy, /`openid`, `email`, and `profile`/);
   assert.match(privacy, /does not ask for, and does not get, access to your Gmail, Google Drive, Google Calendar/);
   assert.match(privacy, /\| \*\*Google\*\* \| Optional sign-in \(only if you choose Continue with Google\)/);
-  assert.match(privacy, /\*\*Last updated December 18, 2026\*\*/);
+  assert.match(privacy, /\*\*Last updated December 22, 2026\*\*/);
 });
 
 test("terms disclose optional Continue with Google and keep eligibility rules", () => {
   assert.match(terms, /Continue with Google/);
   assert.match(terms, /Google's own terms/);
   assert.match(terms, /Parents must be 18 or older, and Coaches must be approved by us/);
-  assert.match(terms, /\*\*Last updated December 18, 2026\*\*/);
-  assert.equal(LEGAL_VERSION, "2026-12-18");
+  assert.match(terms, /\*\*Last updated December 22, 2026\*\*/);
+  assert.equal(LEGAL_VERSION, "2026-12-22");
 });
 
 test("Google sign-in wording never names a person or gives a street address", () => {

@@ -9,12 +9,34 @@ export const FUNNEL_COOKIE_MAX_AGE = 60 * 60 * 24 * 90;
 
 export const FUNNEL_EVENTS = [
   "start",
+  "draft_start",
+  "screen1_complete",
+  "preview_view",
+  "account_start",
   "account_created",
   "listing_visible",
+  "listing_published",
   "coach_approved",
   "first_search",
   "dropoff",
 ] as const;
+
+export const PARENT_DRAFT_FUNNEL_STEPS = [
+  "draft_start",
+  "screen1_complete",
+  "preview_view",
+  "account_start",
+  "account_created",
+  "listing_published",
+] as const;
+
+export type ParentDraftFunnelStep = (typeof PARENT_DRAFT_FUNNEL_STEPS)[number];
+
+export type FunnelStepConversion = {
+  step: ParentDraftFunnelStep;
+  sessions: number;
+  conversionFromPrevious: number | null;
+};
 
 export type FunnelAudience = "parent" | "coach";
 export type FunnelEventName = (typeof FUNNEL_EVENTS)[number];
@@ -36,6 +58,7 @@ export type FunnelAudienceTotals = {
   /** listing visible / starts for parents, first search / starts for coaches. Null when there are no starts. */
   completionRate: number | null;
   dropoff: { step: string; sessions: number }[];
+  steps: FunnelStepConversion[];
 };
 
 export type FunnelSummary = {
@@ -84,6 +107,7 @@ function emptyTotals(): FunnelAudienceTotals {
     firstSearch: 0,
     completionRate: null,
     dropoff: [],
+    steps: [],
   };
 }
 
@@ -103,7 +127,7 @@ export function summarizeFunnel(rows: readonly FunnelEventRow[]): FunnelSummary 
     const events = kept.filter((row) => row.audience === audience);
     const sessions = (name: FunnelEventName) =>
       new Set(events.filter((row) => row.event === name).map((row) => row.sessionKey));
-    const starts = sessions("start");
+    const starts = new Set([...sessions("start"), ...sessions("draft_start")]);
     const listing = sessions("listing_visible");
     const search = sessions("first_search");
     const activated = audience === "parent" ? listing : search;
@@ -126,6 +150,20 @@ export function summarizeFunnel(rows: readonly FunnelEventRow[]): FunnelSummary 
     totals.dropoff = [...dropoff.entries()]
       .map(([step, sessions]) => ({ step, sessions }))
       .sort((a, b) => b.sessions - a.sessions || a.step.localeCompare(b.step));
+    if (audience === "parent") {
+      let previous = 0;
+      totals.steps = PARENT_DRAFT_FUNNEL_STEPS.map((step) => {
+        const count =
+          step === "draft_start"
+            ? starts.size
+            : step === "listing_published"
+              ? new Set([...sessions("listing_published"), ...sessions("listing_visible")]).size
+              : sessions(step).size;
+        const conversionFromPrevious = previous === 0 ? null : count / previous;
+        previous = count;
+        return { step, sessions: count, conversionFromPrevious };
+      });
+    }
   }
   return summary;
 }

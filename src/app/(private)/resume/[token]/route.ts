@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { signupDrafts } from "@/db/schema";
 import { getDb } from "@/db";
-import { DRAFT_RESUME_COOKIE } from "@/lib/signup-draft";
+import { DRAFT_RESUME_COOKIE, isDraftFirstPayload, parentDraftPayload } from "@/lib/signup-draft";
 import { getRequestViewer } from "@/lib/viewer";
 
 function page(title: string, message: string, status: number): Response {
@@ -24,7 +24,11 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
   const db = getDb();
   const [row] = db
     ? await db
-        .select({ audience: signupDrafts.audience, completedAt: signupDrafts.completedAt })
+        .select({
+          audience: signupDrafts.audience,
+          completedAt: signupDrafts.completedAt,
+          payload: signupDrafts.payload,
+        })
         .from(signupDrafts)
         .where(eq(signupDrafts.token, token))
         .limit(1)
@@ -37,7 +41,9 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
     ? `/sign-in?redirect_url=${encodeURIComponent(`/resume/${token}`)}`
     : row.audience === "coach"
       ? `/coach/apply?draft=${encodeURIComponent(token)}`
-      : `/parent/player/new?draft=${encodeURIComponent(token)}`;
+      : isDraftFirstPayload(parentDraftPayload(row.payload))
+        ? `/sign-up?draft=${encodeURIComponent(token)}`
+        : `/parent/player/new?draft=${encodeURIComponent(token)}`;
   const response = NextResponse.redirect(new URL(destination, request.url), 303);
   response.cookies.set(DRAFT_RESUME_COOKIE, token, {
     httpOnly: true,

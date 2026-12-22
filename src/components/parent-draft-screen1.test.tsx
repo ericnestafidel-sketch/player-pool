@@ -8,6 +8,8 @@ import { ParentDraftScreen1Form } from "@/components/parent-draft-screen1";
 const root = process.cwd();
 const liveSignup = readFileSync(path.join(root, "src/app/(private)/sign-up/[[...sign-up]]/page.tsx"), "utf8");
 const previewPage = readFileSync(path.join(root, "src/app/(private)/sign-up/draft-preview/page.tsx"), "utf8");
+const screen2 = readFileSync(path.join(root, "src/components/parent-signup-screen2.tsx"), "utf8");
+const screen3 = readFileSync(path.join(root, "src/components/parent-signup-screen3.tsx"), "utf8");
 
 test("Screen 1 preview renders the form first with no identity fields or sample card", () => {
   const html = renderToStaticMarkup(<ParentDraftScreen1Form openNeeds={19} />);
@@ -43,11 +45,17 @@ test("Screen 1 preview renders the form first with no identity fields or sample 
   assert.ok(headlineAt >= 0 && formAt > headlineAt);
 });
 
-test("the preview route stays off the live Clerk sign-up page", () => {
-  assert.match(previewPage, /countOpenNeeds/);
-  assert.match(previewPage, /ParentDraftScreen1Form/);
-  assert.match(previewPage, /index: false/);
-  assert.match(liveSignup, /<SignUp/);
-  assert.match(liveSignup, /SignupStepOne/);
-  assert.doesNotMatch(liveSignup, /ParentDraftScreen1Form|draft-preview/);
+test("live /sign-up uses the 3-step draft-first flow and the preview route redirects", () => {
+  assert.match(previewPage, /redirect\("\/sign-up"\)/);
+  assert.match(liveSignup, /ParentSignupFlow/);
+  assert.match(liveSignup, /countOpenNeeds/);
+  assert.doesNotMatch(liveSignup, /from "@clerk\/nextjs"/);
+  assert.doesNotMatch(liveSignup, /SignupStepOne/);
+  assert.match(screen2, /PLAYER_NUMBER_PLACEHOLDER/);
+  assert.match(screen2, /SCREEN2_CTA/);
+  assert.match(screen2, /freeSpotsLine/);
+  assert.match(screen3, /SCREEN3_HEADLINE/);
+  assert.match(screen3, /sendEmailLink/);
+  assert.match(screen3, /sendEmailCode/);
+  assert.doesNotMatch(screen3, /oauth_google|Continue with Google/);
 });

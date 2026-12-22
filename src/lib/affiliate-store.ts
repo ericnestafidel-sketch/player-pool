@@ -53,13 +53,14 @@ export async function persistPlayerAffiliate(input: {
   parentId: string;
   state: string;
   ageGroup: string;
-  birthYear: number;
+  birthYear: number | null;
   county: string;
   adminTest: boolean;
   createdAt: Date;
+  fallbackTouch?: { source: string; medium: "affiliate"; campaign: string; landedAt: string } | null;
 }): Promise<void> {
   try {
-    const touch = await readAffiliateCookie();
+    const touch = (await readAffiliateCookie()) ?? input.fallbackTouch ?? null;
     if (!touch) return;
     const db = getDb();
     if (!db) return;

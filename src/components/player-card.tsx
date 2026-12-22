@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatLocation } from "@/lib/location";
 import { formatSkillLevels, formatWeekend, type WeekendMark } from "@/lib/player-rules";
 import { formatPosition } from "@/lib/positions";
+import { lookingForLabel } from "@/lib/parent-draft-screen1";
 import { PLAYER_STATUS_LABEL, type PublicPlayer } from "@/lib/safety";
 
 export function PlayerCard({
@@ -31,7 +32,11 @@ export function PlayerCard({
       </h3>
       {player.adminTest ? <span className="status-badge badge-test">Admin test</span> : null}
       {highlightFresh ? <span className="badge-hl">90-day highlight</span> : null}
-      <span className={`status-badge ${badge}`}>{PLAYER_STATUS_LABEL[player.status]}</span>
+      <span className={`status-badge ${badge}`}>
+        {player.lookingFor === "roster" || player.lookingFor === "fill-in" || player.lookingFor === "both"
+          ? lookingForLabel(player.lookingFor)
+          : PLAYER_STATUS_LABEL[player.status]}
+      </span>
       <p className="meta">
         {player.ageGroup} · {formatSkillLevels(player.skillLevels)} · {player.sport}
       </p>

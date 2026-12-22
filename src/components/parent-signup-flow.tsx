@@ -1,0 +1,198 @@
+"use client";
+
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { FunnelBeacon } from "@/components/funnel-beacon";
+import { ParentDraftScreen1Form } from "@/components/parent-draft-screen1";
+import { ParentSignupScreen2 } from "@/components/parent-signup-screen2";
+import { ParentSignupScreen3 } from "@/components/parent-signup-screen3";
+import { previewParentSignup, publishParentSignup } from "@/app/(private)/sign-up/actions";
+import { markFunnelStep } from "@/lib/funnel-actions";
+import {
+  attributionFromSearch,
+  clearParentDraftScreen1,
+  emptyParentDraftScreen1,
+  mergeAttribution,
+  readParentDraftScreen1,
+  screen1IsComplete,
+  writeParentDraftScreen1,
+  type DraftAttribution,
+  type ParentDraftScreen1,
+} from "@/lib/parent-draft-screen1";
+
+function browserStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function emptySubscribe() {
+  return () => {};
+}
+
+function restoredDraft(initialAttribution: DraftAttribution, serverDraft: ParentDraftScreen1 | null): ParentDraftScreen1 {
+  const stored = readParentDraftScreen1(browserStorage());
+  const fromUrl = attributionFromSearch(window.location.search);
+  const base = screen1IsComplete(stored) || stored.ageGroup ? stored : (serverDraft ?? stored);
+  const next = {
+    ...base,
+    attribution: mergeAttribution(mergeAttribution(base.attribution, initialAttribution), fromUrl),
+    email: base.email || serverDraft?.email || "",
+    draftToken: base.draftToken || serverDraft?.draftToken || "",
+    guardianAgreed: base.guardianAgreed || serverDraft?.guardianAgreed === true,
+    step: screen1IsComplete(base) ? base.step : 1,
+  };
+  return writeParentDraftScreen1(browserStorage(), next);
+}
+
+export function ParentSignupFlow({
+  openNeeds,
+  initialAttribution = {},
+  clerkReady,
+  signedIn,
+  serverDraft = null,
+}: {
+  openNeeds: number;
+  initialAttribution?: DraftAttribution;
+  clerkReady: boolean;
+  signedIn: boolean;
+  serverDraft?: ParentDraftScreen1 | null;
+}) {
+  const hydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  if (!hydrated) {
+    return (
+      <ParentDraftScreen1Form
+        openNeeds={openNeeds}
+        live
+        initialAttribution={initialAttribution}
+        draft={{ ...emptyParentDraftScreen1(), attribution: initialAttribution }}
+        onDraftChange={() => {}}
+      />
+    );
+  }
+  return (
+    <HydratedFlow
+      openNeeds={openNeeds}
+      initialAttribution={initialAttribution}
+      clerkReady={clerkReady}
+      signedIn={signedIn}
+      serverDraft={serverDraft}
+    />
+  );
+}
+
+function HydratedFlow({
+  openNeeds,
+  initialAttribution,
+  clerkReady,
+  signedIn,
+  serverDraft,
+}: {
+  openNeeds: number;
+  initialAttribution: DraftAttribution;
+  clerkReady: boolean;
+  signedIn: boolean;
+  serverDraft: ParentDraftScreen1 | null;
+}) {
+  const router = useRouter();
+  const [draft, setDraft] = useState(() => restoredDraft(initialAttribution, serverDraft));
+  const [nearbyNeeds, setNearbyNeeds] = useState(0);
+  const [freeSpots, setFreeSpots] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    writeParentDraftScreen1(browserStorage(), draft);
+  }, [draft]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [draft.step]);
+
+  useEffect(() => {
+    if (draft.step !== 2 || !screen1IsComplete(draft)) return;
+    void markFunnelStep("parent", "preview_view", "preview");
+    void previewParentSignup({
+      ageGroup: draft.ageGroup,
+      state: draft.state,
+      county: draft.county,
+      primaryPosition: draft.primaryPosition,
+      alsoPlays: draft.alsoPlays,
+      level: draft.level,
+    }).then((preview) => {
+      setNearbyNeeds(preview.nearbyNeeds);
+      setFreeSpots(preview.freeSpots);
+    });
+  }, [draft]);
+
+  function update(next: ParentDraftScreen1 | ((current: ParentDraftScreen1) => ParentDraftScreen1)) {
+    setDraft((current) => (typeof next === "function" ? next(current) : next));
+  }
+
+  async function publish(token?: string) {
+    setBusy(true);
+    setError(null);
+    const result = await publishParentSignup({ draft, token: token || draft.draftToken });
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    clearParentDraftScreen1(browserStorage());
+    router.push(`/sign-up/listed?player=${encodeURIComponent(result.playerId)}`);
+  }
+
+  return (
+    <>
+      {draft.step === 1 ? (
+        <>
+          <FunnelBeacon audience="parent" event="start" />
+          <FunnelBeacon audience="parent" event="draft_start" />
+          <ParentDraftScreen1Form
+            openNeeds={openNeeds}
+            live
+            draft={draft}
+            onDraftChange={update}
+            onContinue={(next) => {
+              void markFunnelStep("parent", "screen1_complete", "screen1");
+              update({ ...next, step: 2 });
+            }}
+          />
+        </>
+      ) : null}
+      {draft.step === 2 ? (
+        <ParentSignupScreen2
+          draft={draft}
+          nearbyNeeds={nearbyNeeds}
+          freeSpots={freeSpots}
+          error={error}
+          busy={busy}
+          onEdit={() => update({ ...draft, step: 1 })}
+          onGuardian={(agreed) => update({ ...draft, guardianAgreed: agreed })}
+          onContinue={() => {
+            if (!draft.guardianAgreed) {
+              setError("Confirm you are 18 or older and this player's parent or guardian.");
+              return;
+            }
+            if (signedIn) {
+              void publish();
+              return;
+            }
+            update({ ...draft, step: 3 });
+          }}
+        />
+      ) : null}
+      {draft.step === 3 ? (
+        <ParentSignupScreen3
+          draft={draft}
+          clerkReady={clerkReady}
+          onDraftChange={(patch) => update({ ...draft, ...patch })}
+          onVerified={(token) => publish(token)}
+          onBack={() => update({ ...draft, step: 2 })}
+        />
+      ) : null}
+    </>
+  );
+}

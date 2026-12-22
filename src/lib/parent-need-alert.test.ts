@@ -422,7 +422,7 @@ test("parent Need alerts are wired to create, approval, admin post, and reassign
   assert.match(alert, /export async function notifyParentOfMatchingOpenNeeds/);
   assert.match(alert, /selectNeedsForNewPlayerParentAlert/);
   assert.match(unsub, /unsubscribeParentNeedAlertsByToken/);
-  assert.equal(LEGAL_VERSION, "2026-12-18");
+  assert.equal(LEGAL_VERSION, "2026-12-22");
   const standard = alert.slice(
     alert.indexOf("export function decideParentNeedAlerts"),
     alert.indexOf("export function catchupNeedMatchesPlayer"),
@@ -495,8 +495,8 @@ test("privacy and terms describe parent Need-match emails and the opt-out", () =
     assert.doesNotMatch(doc, /home base/);
     assert.doesNotMatch(doc.replace(/Coach Eric LLC/g, ""), /\bEric\b|O'Hair/);
   }
-  assert.match(privacy, /\*\*Last updated December 18, 2026\*\*/);
-  assert.match(terms, /\*\*Last updated December 18, 2026\*\*/);
+  assert.match(privacy, /\*\*Last updated December 22, 2026\*\*/);
+  assert.match(terms, /\*\*Last updated December 22, 2026\*\*/);
   assert.match(privacy, /turn off Need-match emails/);
   assert.match(privacy, /an optional skill level/);
   assert.match(terms, /an optional USSSA level/);

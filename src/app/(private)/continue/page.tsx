@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
 import { safeRedirectPath } from "@/lib/redirects";
+import { draftResumeToken } from "@/lib/draft-store";
 import { parentPostAuthPath } from "@/lib/parent-nudge";
 import { homeFor, getRequestViewer, usesParentArea } from "@/lib/viewer";
 
@@ -31,6 +32,8 @@ async function Continue({
   if (!viewer) redirect("/sign-in");
   const params = await searchParams;
   const destination = safeRedirectPath(params.redirect_url);
+  const draft = await draftResumeToken(undefined);
+  if (draft) redirect(`/sign-up/verify?draft=${encodeURIComponent(draft)}`);
   const addPlayer = await parentPostAuthPath(viewer, destination);
   if (addPlayer) redirect(addPlayer);
   if (destination && (usesParentArea(viewer) || viewer.role === null)) redirect(destination);

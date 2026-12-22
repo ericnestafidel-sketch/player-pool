@@ -26,6 +26,7 @@ import { BOARD_STATE_NAMES, canonicalCounty, isBoardState, type BoardState } fro
 import { selectIndianapolis12uNeeds } from "@/lib/indy-12u";
 import { notifyParentsOfOpenNeed } from "@/lib/parent-need-alert";
 import { deliverNeedPostedConfirmation } from "@/lib/need-lifecycle";
+import { openNeedMatchesPlayer } from "@/lib/new-player-alert";
 import { isPlayerId } from "@/lib/player-access";
 import type { Viewer } from "@/lib/viewer";
 
@@ -192,6 +193,70 @@ export async function countOpenNeeds(now = new Date()): Promise<number> {
     .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
     .where(and(openConditions(now), inArray(boardPosts.state, states)));
   return Number(row?.total ?? 0);
+}
+
+/**
+ * Count of distinct teams with an open Need that matches this draft player.
+ * Uses the same age, position, skill, and ~45-mile county rule as coach alerts.
+ * Returns a count only — no coach or team identity.
+ */
+export async function countNearbyMatchingNeeds(
+  player: {
+    ageGroup: string;
+    positions: readonly string[];
+    skillLevels: readonly string[];
+    state: string;
+    county: string;
+  },
+  now = new Date(),
+): Promise<number> {
+  const db = getDb();
+  if (!db) return 0;
+  await purgeExpiredNeeds(now);
+  const states = launchStates();
+  if (states.length === 0) return 0;
+  const rows = await db
+    .select({
+      coachId: boardPosts.coachId,
+      ageGroup: boardPosts.ageGroup,
+      positions: boardPosts.positions,
+      skillLevels: boardPosts.skillLevels,
+      county: boardPosts.county,
+      state: boardPosts.state,
+      closedAt: boardPosts.closedAt,
+      hiddenAt: boardPosts.hiddenAt,
+      removedAt: boardPosts.removedAt,
+      closesOn: boardPosts.closesOn,
+      endsOn: boardPosts.endsOn,
+      coachState: coaches.state,
+      coachCounty: coaches.county,
+    })
+    .from(boardPosts)
+    .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
+    .where(and(openConditions(now), inArray(boardPosts.state, states)));
+  const teams = new Set<string>();
+  for (const row of rows) {
+    const matched = openNeedMatchesPlayer(
+      player,
+      {
+        coachId: row.coachId,
+        ageGroup: row.ageGroup,
+        positions: row.positions,
+        skillLevels: row.skillLevels,
+        state: row.state,
+        county: row.county,
+        closedAt: row.closedAt,
+        hiddenAt: row.hiddenAt,
+        removedAt: row.removedAt,
+        closesOn: row.closesOn,
+        endsOn: row.endsOn,
+      },
+      { state: row.coachState, county: row.coachCounty },
+      now,
+    );
+    if (matched) teams.add(row.coachId);
+  }
+  return teams.size;
 }
 
 /** The state filter on the public board. "" is All states. */

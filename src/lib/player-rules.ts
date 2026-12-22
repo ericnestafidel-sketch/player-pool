@@ -40,7 +40,8 @@ export type PlayerDraft = {
 
 export type PlayerInput = {
   sport: string;
-  birthYear: number;
+  birthYear: number | null;
+  lookingFor?: "roster" | "fill-in" | "both" | null;
   ageGroup: string;
   positions: string[];
   skillLevels: string[];
@@ -456,7 +457,7 @@ export function parsePlayerForm(
   sports: SportConfig[],
   now: Date,
   /** Set when editing: the age saved on the listing, which stays allowed even if it is 18U. */
-  options: { savedAgeGroup?: string | null } = {},
+  options: { savedAgeGroup?: string | null; allowMissingBirthYear?: boolean } = {},
 ): { ok: true; value: PlayerInput } | { ok: false; error: string; fieldErrors: Record<string, string> } {
   const fieldErrors: Record<string, string> = {};
   const sportSlug = formText(formData.get("sport")) || "baseball";
@@ -464,10 +465,11 @@ export function parsePlayerForm(
   if (!sport) fieldErrors.sport = "Choose a sport from the list.";
 
   const birthYearText = formText(formData.get("birthYear"));
-  let birthYear = 0;
+  let birthYear: number | null = 0;
   const extractedYear = extractBirthYear(birthYearText);
   if (extractedYear == null) {
-    fieldErrors.birthYear = "Enter a birth year only, like 2016.";
+    if (options.allowMissingBirthYear && !birthYearText) birthYear = null;
+    else fieldErrors.birthYear = "Enter a birth year only, like 2016.";
   } else {
     birthYear = extractedYear;
     const year = calendarYear(now);

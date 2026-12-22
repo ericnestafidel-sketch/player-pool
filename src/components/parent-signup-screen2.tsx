@@ -1,0 +1,91 @@
+"use client";
+
+import Link from "next/link";
+import { formatPosition } from "@/lib/positions";
+import {
+  PLAYER_NUMBER_PLACEHOLDER,
+  SCREEN2_CTA,
+  SCREEN2_PROGRESS,
+  draftPositions,
+  freeSpotsLine,
+  lookingForLabel,
+  nearbyNeedsLine,
+  type ParentDraftScreen1,
+} from "@/lib/parent-draft-screen1";
+
+export function ParentSignupScreen2({
+  draft,
+  nearbyNeeds,
+  freeSpots,
+  error,
+  busy,
+  onEdit,
+  onGuardian,
+  onContinue,
+}: {
+  draft: ParentDraftScreen1;
+  nearbyNeeds: number;
+  freeSpots: number;
+  error?: string | null;
+  busy?: boolean;
+  onEdit: () => void;
+  onGuardian: (agreed: boolean) => void;
+  onContinue: () => void;
+}) {
+  const nearby = nearbyNeedsLine(nearbyNeeds, draft.ageGroup);
+  const positions = draftPositions(draft);
+  return (
+    <main className="draft-preview">
+      <h1>Here&apos;s the card coaches will see</h1>
+      <p className="draft-preview-progress">{SCREEN2_PROGRESS}</p>
+      <article className="card draft-coach-card">
+        <h3>{PLAYER_NUMBER_PLACEHOLDER}</h3>
+        <span className="status-badge status-full">{lookingForLabel(draft.lookingFor)}</span>
+        <p className="meta">
+          {draft.ageGroup}
+          {draft.level && draft.level !== "Not sure" ? ` · ${draft.level}` : ""}
+        </p>
+        <p className="meta">
+          {draft.county} County, {draft.state}
+        </p>
+        <div className="tags">
+          {positions.map((position) => (
+            <span className="tag" key={position}>
+              {formatPosition(position)}
+            </span>
+          ))}
+        </div>
+        <p className="meta">No name, town, email, or phone is shown.</p>
+      </article>
+      <p>
+        <button type="button" className="draft-skip" onClick={onEdit}>
+          Edit Screen 1
+        </button>
+      </p>
+      {nearby ? <p className="draft-preview-lead">{nearby}</p> : null}
+      <p className="draft-preview-lead">{freeSpotsLine(freeSpots)}</p>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={draft.guardianAgreed}
+          onChange={(event) => onGuardian(event.target.checked)}
+        />
+        <span>
+          I am 18 or older and this player&apos;s parent or legal guardian. I consent to Player Pool
+          collecting, storing, and showing approved coaches the player information listed in the Privacy
+          Policy (including birth year, county and state, stats, notes, and highlight-video links), and I
+          agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.
+        </span>
+      </label>
+      {error ? <p className="field-error">{error}</p> : null}
+      <button
+        type="button"
+        className="btn gold draft-preview-cta"
+        disabled={!draft.guardianAgreed || busy}
+        onClick={onContinue}
+      >
+        {SCREEN2_CTA}
+      </button>
+    </main>
+  );
+}

@@ -181,7 +181,8 @@ export const players = pgTable(
       .notNull()
       .default("baseball")
       .references(() => sports.slug),
-    birthYear: integer("birth_year").notNull(),
+    /** Optional. Draft-first signup does not collect birth year. Existing listings keep theirs. */
+    birthYear: integer("birth_year"),
     ageGroup: text("age_group").notNull(),
     positions: text("positions").array().notNull(),
     /** One or two USSSA (or sport) skill levels. Existing rows are copied from skill_level. */
@@ -189,6 +190,8 @@ export const players = pgTable(
     state: text("state").notNull(),
     county: text("county").notNull(),
     status: playerStatus("status").notNull(),
+    /** Draft-first looking-for: roster, fill-in, or both. Null on older listings. */
+    lookingFor: text("looking_for"),
     travelMiles: integer("travel_miles"),
     season: text("season"),
     note: text("note"),

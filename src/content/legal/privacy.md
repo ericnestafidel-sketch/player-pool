@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated December 18, 2026**
+**Last updated December 22, 2026**
 
 **Effective November 20, 2026**
 
@@ -46,11 +46,11 @@ We do not rely on the child for this consent. This notice is intended to follow 
 ## 3. What we collect
 
 ### From Parents (you give us this)
-- **Account information:** your email address and name, used to create and secure your account (through our sign-in provider, Clerk). If you give us a phone number, it's used only for account security and support. You can sign up or sign in with an email address and password. The app is also prepared for **email-link sign-in** (Clerk emails you a one-time link). That method is used only after it is turned on in Clerk. We are not adding a new social login for that. You can also, if you choose, use **Continue with Google** (through Clerk).
+- **Account information:** your email address and name, used to create and secure your account (through our sign-in provider, Clerk). If you give us a phone number, it's used only for account security and support. Parent sign-up asks for the player card first. After you confirm the card, you enter an email and Clerk sends a one-time magic link and a verification code. Parent sign-up does not ask you to invent a password. You can add a password later in the account if you want one. Returning parents can still sign in with an email and password. You can also, if you choose, use **Continue with Google** on sign-in. Parent sign-up does not offer Google, because that path does not work reliably inside Facebook's in-app browser.
 - **Signing in with Google (optional):** if you choose Continue with Google, Google shares your basic account information with Clerk so it can sign you in: your email address and basic profile information such as your name and profile picture. This uses Google's standard `openid`, `email`, and `profile` permissions. Player Pool does not ask for, and does not get, access to your Gmail, Google Drive, Google Calendar, or other Google data. Google handles your Google account under its own privacy policy.
 - **Player profile information you choose to enter:**
-  - sport, birth year, and age group
-  - positions, USSSA (or similar) skill level, and whether the player is looking for a full-time team, pickup or sub weekends, or neither
+  - sport, age group, and birth year if you add it later (sign-up does not ask for birth year)
+  - positions, USSSA (or similar) skill level, and whether the player is looking for a roster spot, fill-in weekends, both, or neither
   - **county and state only** (we don't ask for a town or street address)
   - how many miles you'll travel for a weekend (optional)
   - stats you choose to add
@@ -61,8 +61,8 @@ We do not rely on the child for this consent. This notice is intended to follow 
 - **Agreements:** the date you accepted these policies and confirmed you're 18+ and the player's parent or legal guardian.
 - **How you found us (optional):** if you arrive from one of our own links that carries a source tag (for example the Perfect Game link, the Indianapolis 12U page, or the guest players page), we remember that short tag and store it on your Parent account, so we can see which of our pages bring sign-ups. If you answer the optional "How did you hear about us?" question, we store that answer too.
 - **Creator links:** if you arrive with `utm_source` and `utm_medium=affiliate`, we store that source, the medium (`affiliate`), the campaign, and the time of the first visit. The first creator link wins for 90 days. A later creator link does not replace it. If you finish a player listing or a coach application, we copy those values onto that listing or coach record. We use them only to count what we owe a creator. See "Affiliate attribution" below.
-- **Sign-up steps:** we count start, account created, listing visible or coach approved, first search, and the step where someone stopped. Counts are split between parents and coaches. The count does not include a name, email, phone, or Player #. TEST profiles are left out of the admin totals.
-- **Unfinished sign-ups:** if you save a draft, or ask us to email a link before an account exists, we store that draft and can email one private resume link. A parent draft stores listing fields (age group, county, state, and the other profile fields). It does not store a child's name, email, or phone. A coach draft stores the coach's name, team, county, state, and the proof they started. If that proof is a reference, the draft also stores the reference's name and email. If it is a team ID, the draft stores the platform and the team ID or team name. Those details are for verifying the coach. Admins see them. They are not on public pages. If you check the box, we log that opt-in and may send one later email whose only purpose is to finish the same sign-up. You can unsubscribe. We send that email at most once.
+- **Sign-up steps:** we count parent draft start, Screen 1 complete, preview view, account start, account created, listing published, coach approved, first search, and the step where someone stopped. The older parent "start" count is the same `/sign-up` load, now Screen 1. Counts are split between parents and coaches. The count does not include a name, email, phone, or Player #. TEST profiles are left out of the admin totals.
+- **Unfinished sign-ups:** Screens 1 and 2 save the player card in this browser only (`localStorage`). That local draft has no email and no child's name, email, or phone. After you enter an email on Screen 3, we store a server-side draft token so the same card can come back if the magic link opens in another browser. A parent draft stores listing fields (age group, county, state, and the other profile fields) and the adult email. It does not store a child's name, email, or phone. Abandoned drafts are never public, never searchable, and never counted as players or free spots. We delete a stale unfinished draft after **14 days**. A coach draft stores the coach's name, team, county, state, and the proof they started. If that proof is a reference, the draft also stores the reference's name and email. If it is a team ID, the draft stores the platform and the team ID or team name. Those details are for verifying the coach. Admins see them. They are not on public pages. If you check the box after giving an email, we log that opt-in and may send one later email whose only purpose is to finish the same sign-up. You can unsubscribe. We send that email at most once. We do not send a rescue email for a Screen 1-only draft, because we have no email yet.
 - **Needs you apply to:** when you apply to a Coach Need, we record which Need and when. The first application on a Need can clear the hold in the Coach Referral Program (Section 6B).
 - **Need-match emails:** we store whether you want an email when a new Need matches a player you listed (on by default) and a random unsubscribe token for the link in that email. The token is not your name, your email, or anything about the player.
 
@@ -240,7 +240,8 @@ We keep information only as long as we need it for the purposes above. We never 
 | Affiliate cookie (`pp_aff`) | Up to **90 days** | First-touch creator attribution on a listing or coach account |
 | Funnel cookie (`pp_funnel`) | Up to **90 days** | Anonymous sign-up step counts. Deleted with the account link when the account is removed |
 | Draft resume cookie (`pp_draft`) | **1 day** | Opening the same saved sign-up after the resume link |
-| Saved sign-up draft, including an adult email if you asked for a resume link | Until you finish, ask us to delete it, or the account it is attached to is removed | To resume the same draft and to send the one optional reminder |
+| Browser draft on Screens 1–2 (`localStorage`) | **14 days**, or until you finish or clear the browser | To restore the player card after a refresh. No email yet |
+| Saved sign-up draft, including an adult email after Screen 3 | **14 days** if unfinished, or until you finish, ask us to delete it, or the account it is attached to is removed | To resume the same draft across browsers and to send the one optional reminder |
 | Affiliate attribution on a listing or coach account (source, medium, campaign, time) | While that listing or coach account stays in our database. Removed with the account | To count a creator payout. Not a child's name or contact |
 | Anonymous funnel counts | While we are measuring the sign-up flow. The private link to an adult account is deleted with that account | To see completion rate. TEST rows are excluded from the admin totals |
 | Technical and security logs | Generally less than 30 days (kept by our hosting and sign-in providers) | Security and fixing errors |

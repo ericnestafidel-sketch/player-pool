@@ -50,29 +50,61 @@ function restoredDraft(initialAttribution: DraftAttribution): ParentDraftScreen1
 export function ParentDraftScreen1Form({
   openNeeds,
   initialAttribution = {},
+  live = false,
+  draft: controlledDraft,
+  onDraftChange,
+  onContinue,
 }: {
   openNeeds: number;
   initialAttribution?: DraftAttribution;
+  live?: boolean;
+  draft?: ParentDraftScreen1;
+  onDraftChange?: (next: ParentDraftScreen1 | ((current: ParentDraftScreen1) => ParentDraftScreen1)) => void;
+  onContinue?: (draft: ParentDraftScreen1) => void;
 }) {
   const hydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
   if (!hydrated) {
     return (
       <Screen1View
         openNeeds={openNeeds}
-        draft={{ ...emptyParentDraftScreen1(), attribution: initialAttribution }}
+        live={live}
+        draft={controlledDraft ?? { ...emptyParentDraftScreen1(), attribution: initialAttribution }}
         onDraftChange={() => {}}
+        onContinue={onContinue}
       />
     );
   }
-  return <HydratedScreen1 openNeeds={openNeeds} initialAttribution={initialAttribution} />;
+  if (controlledDraft && onDraftChange) {
+    return (
+      <Screen1View
+        openNeeds={openNeeds}
+        live={live}
+        draft={controlledDraft}
+        onDraftChange={onDraftChange}
+        onContinue={onContinue}
+      />
+    );
+  }
+  return (
+    <HydratedScreen1
+      openNeeds={openNeeds}
+      initialAttribution={initialAttribution}
+      live={live}
+      onContinue={onContinue}
+    />
+  );
 }
 
 function HydratedScreen1({
   openNeeds,
   initialAttribution,
+  live,
+  onContinue,
 }: {
   openNeeds: number;
   initialAttribution: DraftAttribution;
+  live: boolean;
+  onContinue?: (draft: ParentDraftScreen1) => void;
 }) {
   const [draft, setDraft] = useState(() => restoredDraft(initialAttribution));
 
@@ -80,17 +112,29 @@ function HydratedScreen1({
     writeParentDraftScreen1(browserStorage(), draft);
   }, [draft]);
 
-  return <Screen1View openNeeds={openNeeds} draft={draft} onDraftChange={setDraft} />;
+  return (
+    <Screen1View
+      openNeeds={openNeeds}
+      live={live}
+      draft={draft}
+      onDraftChange={setDraft}
+      onContinue={onContinue}
+    />
+  );
 }
 
 function Screen1View({
   openNeeds,
+  live,
   draft,
   onDraftChange,
+  onContinue,
 }: {
   openNeeds: number;
+  live: boolean;
   draft: ParentDraftScreen1;
   onDraftChange: (next: ParentDraftScreen1 | ((current: ParentDraftScreen1) => ParentDraftScreen1)) => void;
+  onContinue?: (draft: ParentDraftScreen1) => void;
 }) {
   const [errors, setErrors] = useState<Screen1FieldErrors>({});
   const [confirmed, setConfirmed] = useState(false);
@@ -148,7 +192,11 @@ function Screen1View({
       setConfirmed(false);
       return;
     }
-    writeParentDraftScreen1(browserStorage(), draft);
+    const saved = writeParentDraftScreen1(browserStorage(), { ...draft, step: live ? 2 : draft.step });
+    if (live) {
+      onContinue?.(saved);
+      return;
+    }
     setConfirmed(true);
   }
 
@@ -329,7 +377,7 @@ function Screen1View({
           </button>
         </form>
       )}
-      <p className="draft-preview-note">Preview only. Live parent sign-up is unchanged.</p>
+      {live ? null : <p className="draft-preview-note">Preview only. Live parent sign-up is unchanged.</p>}
     </main>
   );
 }

@@ -26,6 +26,9 @@ function memoryStorage(initial: Record<string, string> = {}) {
     setItem(key: string, value: string) {
       data[key] = value;
     },
+    removeItem(key: string) {
+      delete data[key];
+    },
     data,
   };
 }
@@ -82,7 +85,7 @@ test("draft parse drops identity-shaped values, other states, and a primary posi
   assert.deepEqual(parsed.alsoPlays, ["Pitcher"]);
   assert.equal(parsed.lookingFor, "");
   assert.equal(parsed.level, "");
-  assert.equal("email" in parsed, false);
+  assert.equal(parsed.email, "parent@example.com");
   assert.equal("childName" in parsed, false);
 });
 
@@ -108,6 +111,24 @@ test("localStorage restore keeps Screen 1 answers and first-touch attribution", 
   assert.equal(restored.level, "Not sure");
   assert.deepEqual(restored.attribution, saved.attribution);
   assert.equal(storage.data[PARENT_DRAFT_STORAGE_KEY]?.includes("facebook"), true);
+});
+
+test("a localStorage draft older than 14 days is discarded", () => {
+  const storage = memoryStorage();
+  writeParentDraftScreen1(
+    storage,
+    {
+      ...emptyParentDraftScreen1(new Date("2026-12-01T00:00:00.000Z")),
+      ageGroup: "12U",
+      state: "IN",
+      county: "Hamilton",
+      primaryPosition: "Shortstop",
+      lookingFor: "roster",
+    },
+    new Date("2026-12-01T00:00:00.000Z"),
+  );
+  const restored = readParentDraftScreen1(storage, new Date("2026-12-16T00:00:00.000Z"));
+  assert.equal(restored.ageGroup, "");
 });
 
 test("UTM and referral params are captured and a later empty visit does not wipe them", () => {
