@@ -1,8 +1,13 @@
 "use client";
 
 import { useSignUp } from "@clerk/nextjs";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { ParentSignupVerificationStep } from "@/components/parent-signup-verification-step";
 import { SCREEN3_HEADLINE, SCREEN3_PROGRESS, type ParentDraftScreen1 } from "@/lib/parent-draft-screen1";
+import {
+  normalizeSignupVerificationCode,
+  signupVerificationCodeReady,
+} from "@/lib/parent-signup-code";
 import { saveParentSignupEmailDraft } from "@/app/(private)/sign-up/actions";
 
 export function ParentSignupScreen3({
@@ -40,6 +45,13 @@ export function ParentSignupScreen3({
   );
 }
 
+function clerkErrorMessage(error: { message?: string; code?: string } | null | undefined, fallback: string): string {
+  if (error?.code === "protect_check_execution_failed" || error?.code === "protect_check_script_load_failed") {
+    return "The bot check did not finish. Try again.";
+  }
+  return error?.message || fallback;
+}
+
 function ClerkScreen3({
   draft,
   onDraftChange,
@@ -51,69 +63,102 @@ function ClerkScreen3({
   onVerified: (token: string) => Promise<void>;
   onBack: () => void;
 }) {
-  const { signUp, fetchStatus } = useSignUp();
+  const { signUp } = useSignUp();
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [token, setToken] = useState(draft.draftToken);
-  const busy = fetchStatus === "fetching";
+  const [sending, setSending] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const published = useRef(false);
+
+  async function finishPublish(nextToken: string) {
+    if (published.current) return;
+    published.current = true;
+    await onVerified(nextToken);
+  }
 
   async function sendLinks() {
+    if (sending) return;
+    setSending(true);
     setError(null);
-    const saved = await saveParentSignupEmailDraft({
-      draft,
-      email: draft.email,
-      rescueOptIn: draft.rescueOptIn,
-    });
-    if (!saved.ok) {
-      setError(saved.error);
-      return;
-    }
-    setToken(saved.token);
-    onDraftChange({ draftToken: saved.token, email: draft.email, step: 3 });
-    if (!signUp) {
-      setError("Sign-up is not ready yet. Try again in a moment.");
-      return;
-    }
-    const created = await signUp.create({
-      emailAddress: draft.email,
-      unsafeMetadata: { signupIntent: "parent" },
-    });
-    if (created.error) {
-      setError(created.error.message || "Could not start email sign-up.");
-      return;
-    }
-    const verificationUrl = `${window.location.origin}/sign-up/verify?draft=${encodeURIComponent(saved.token)}`;
-    const link = await signUp.verifications.sendEmailLink({ verificationUrl });
-    const codeSend = await signUp.verifications.sendEmailCode();
-    if (link.error && codeSend.error) {
-      setError(link.error.message || codeSend.error.message || "Could not send the email.");
-      return;
-    }
-    setSent(true);
-    void signUp.verifications.waitForEmailLinkVerification().then(async (result) => {
-      if (result.error) return;
-      if (signUp.status === "complete") {
-        await signUp.finalize();
-        await onVerified(saved.token);
+    try {
+      const saved = await saveParentSignupEmailDraft({
+        draft,
+        email: draft.email,
+        rescueOptIn: draft.rescueOptIn,
+      });
+      if (!saved.ok) {
+        setError(saved.error);
+        return;
       }
-    });
+      setToken(saved.token);
+      onDraftChange({ draftToken: saved.token, email: draft.email, step: 3 });
+      if (!signUp) {
+        setError("Sign-up is not ready yet. Try again in a moment.");
+        return;
+      }
+      if (signUp.id) await signUp.reset();
+      const created = await signUp.create({
+        emailAddress: draft.email,
+        unsafeMetadata: { signupIntent: "parent" },
+      });
+      if (created.error) {
+        setError(clerkErrorMessage(created.error, "Could not start email sign-up."));
+        return;
+      }
+      if (signUp.missingFields?.includes("protect_check")) {
+        setError("Complete the bot check, then try again.");
+        return;
+      }
+      const verificationUrl = `${window.location.origin}/sign-up/verify?draft=${encodeURIComponent(saved.token)}`;
+      const link = await signUp.verifications.sendEmailLink({ verificationUrl });
+      const codeSend = await signUp.verifications.sendEmailCode();
+      if (link.error && codeSend.error) {
+        setError(clerkErrorMessage(link.error, "") || clerkErrorMessage(codeSend.error, "Could not send the email."));
+        return;
+      }
+      setSent(true);
+      void signUp.verifications.waitForEmailLinkVerification().then(async (result) => {
+        if (result.error) return;
+        if (signUp.status === "complete") {
+          await signUp.finalize();
+          await finishPublish(saved.token);
+        }
+      });
+    } catch {
+      setError("Could not send the email. Try again.");
+    } finally {
+      setSending(false);
+    }
   }
 
   async function verifyCode() {
+    const nextCode = normalizeSignupVerificationCode(code);
+    if (!signupVerificationCodeReady(nextCode) || verifying) return;
+    setVerifying(true);
     setError(null);
-    if (!signUp) return;
-    const verified = await signUp.verifications.verifyEmailCode({ code });
-    if (verified.error) {
-      setError(verified.error.message || "That code did not work.");
-      return;
+    try {
+      if (!signUp) {
+        setError("Sign-up is not ready yet. Try again in a moment.");
+        return;
+      }
+      const verified = await signUp.verifications.verifyEmailCode({ code: nextCode });
+      if (verified.error) {
+        setError(clerkErrorMessage(verified.error, "That code did not work."));
+        return;
+      }
+      if (signUp.status === "complete") {
+        await signUp.finalize();
+        await finishPublish(token);
+        return;
+      }
+      setError("Enter the code from the email, or open the magic link.");
+    } catch {
+      setError("That code did not work. Try again.");
+    } finally {
+      setVerifying(false);
     }
-    if (signUp.status === "complete") {
-      await signUp.finalize();
-      await onVerified(token);
-      return;
-    }
-    setError("Enter the code from the email, or open the magic link.");
   }
 
   return (
@@ -143,30 +188,28 @@ function ClerkScreen3({
           only purpose is to finish this sign-up. I can unsubscribe, and it is the only email like it.
         </span>
       </label>
+      <div id="clerk-captcha" />
       {sent ? (
-        <>
-          <p className="draft-preview-lead">
-            Check your email for the magic link and the verification code. If Facebook opens the link in
-            another browser, the saved draft still publishes.
-          </p>
-          <label htmlFor="signup-code">Verification code</label>
-          <input
-            id="signup-code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-          />
-          <button type="button" className="btn gold draft-preview-cta" disabled={busy} onClick={() => void verifyCode()}>
-            Verify and publish
-          </button>
-        </>
+        <ParentSignupVerificationStep
+          code={code}
+          verifying={verifying}
+          error={error}
+          onCodeChange={setCode}
+          onVerify={() => void verifyCode()}
+        />
       ) : (
-        <button type="button" className="btn gold draft-preview-cta" disabled={busy} onClick={() => void sendLinks()}>
-          Email me a link and code
-        </button>
+        <>
+          <button
+            type="button"
+            className="btn gold draft-preview-cta"
+            disabled={sending}
+            onClick={() => void sendLinks()}
+          >
+            Email me a link and code
+          </button>
+          {error ? <p className="field-error">{error}</p> : null}
+        </>
       )}
-      {error ? <p className="field-error">{error}</p> : null}
       <p>
         <button type="button" className="draft-skip" onClick={onBack}>
           Back to the card

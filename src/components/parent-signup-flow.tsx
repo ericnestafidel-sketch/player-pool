@@ -15,6 +15,7 @@ import {
   mergeAttribution,
   readParentDraftScreen1,
   screen1IsComplete,
+  verifiedFreeSpots,
   writeParentDraftScreen1,
   type DraftAttribution,
   type ParentDraftScreen1,
@@ -49,12 +50,14 @@ function restoredDraft(initialAttribution: DraftAttribution, serverDraft: Parent
 
 export function ParentSignupFlow({
   openNeeds,
+  initialFreeSpots = null,
   initialAttribution = {},
   clerkReady,
   signedIn,
   serverDraft = null,
 }: {
   openNeeds: number;
+  initialFreeSpots?: number | null;
   initialAttribution?: DraftAttribution;
   clerkReady: boolean;
   signedIn: boolean;
@@ -75,6 +78,7 @@ export function ParentSignupFlow({
   return (
     <HydratedFlow
       openNeeds={openNeeds}
+      initialFreeSpots={initialFreeSpots}
       initialAttribution={initialAttribution}
       clerkReady={clerkReady}
       signedIn={signedIn}
@@ -85,12 +89,14 @@ export function ParentSignupFlow({
 
 function HydratedFlow({
   openNeeds,
+  initialFreeSpots,
   initialAttribution,
   clerkReady,
   signedIn,
   serverDraft,
 }: {
   openNeeds: number;
+  initialFreeSpots: number | null;
   initialAttribution: DraftAttribution;
   clerkReady: boolean;
   signedIn: boolean;
@@ -99,7 +105,7 @@ function HydratedFlow({
   const router = useRouter();
   const [draft, setDraft] = useState(() => restoredDraft(initialAttribution, serverDraft));
   const [nearbyNeeds, setNearbyNeeds] = useState<number | null>(null);
-  const [freeSpots, setFreeSpots] = useState<number | null>(null);
+  const [freeSpots, setFreeSpots] = useState<number | null>(() => verifiedFreeSpots(initialFreeSpots));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -145,12 +151,12 @@ function HydratedFlow({
       .then((preview) => {
         if (cancelled) return;
         setNearbyNeeds(preview.nearbyNeeds);
-        setFreeSpots(preview.freeSpots);
+        const nextSpots = verifiedFreeSpots(preview.freeSpots);
+        if (nextSpots != null) setFreeSpots(nextSpots);
       })
       .catch(() => {
         if (cancelled) return;
         setNearbyNeeds(null);
-        setFreeSpots(null);
       });
     return () => {
       cancelled = true;

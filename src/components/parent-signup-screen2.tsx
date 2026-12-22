@@ -10,6 +10,7 @@ import {
   freeSpotsLine,
   lookingForLabel,
   nearbyNeedsLine,
+  verifiedFreeSpots,
   type ParentDraftScreen1,
 } from "@/lib/parent-draft-screen1";
 
@@ -33,6 +34,7 @@ export function ParentSignupScreen2({
   onContinue: () => void;
 }) {
   const nearby = nearbyNeeds == null ? null : nearbyNeedsLine(nearbyNeeds, draft.ageGroup);
+  const spotsLeft = verifiedFreeSpots(freeSpots);
   const positions = draftPositions(draft);
   return (
     <main className="draft-preview">
@@ -63,7 +65,7 @@ export function ParentSignupScreen2({
         </button>
       </p>
       {nearby ? <p className="draft-preview-lead">{nearby}</p> : null}
-      {freeSpots == null ? null : <p className="draft-preview-lead">{freeSpotsLine(freeSpots)}</p>}
+      {spotsLeft == null ? null : <p className="draft-preview-lead">{freeSpotsLine(spotsLeft)}</p>}
       <label className="check">
         <input
           type="checkbox"
