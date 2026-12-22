@@ -8,6 +8,7 @@ function Links() {
       <Link href="/admin/funnel">Funnel</Link>
       <Link href="/admin/attribution">Attribution</Link>
       <Link href="/admin/referrals">Referrals</Link>
+      <Link href="/admin/contacts">Contacts</Link>
       <Link href="/parent">Parent view</Link>
       <Link href="/coach/search">Coach search preview</Link>
     </>

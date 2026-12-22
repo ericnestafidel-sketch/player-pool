@@ -185,8 +185,19 @@ try {
   }
   await recordJournal("0025_utm_attribution");
 
+  // 0026: Need filled-check log and contact reply / nudge timestamps.
+  // Guarded, so a second run is a no-op.
+  const fillSql = readFileSync("drizzle/0026_need_fill_and_reply_nudge.sql", "utf8");
+  for (const statement of fillSql
+    .split("--> statement-breakpoint")
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    await client.query(statement);
+  }
+  await recordJournal("0026_need_fill_and_reply_nudge");
+
   await client.query("commit");
-  console.log("[migrate] Release migrations through 0025 are applied.");
+  console.log("[migrate] Release migrations through 0026 are applied.");
 } catch (error) {
   await client.query("rollback").catch(() => {});
   console.error("[migrate] Migration failed:", error instanceof Error ? error.message : "unknown error");

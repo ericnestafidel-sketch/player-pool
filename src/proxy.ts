@@ -55,6 +55,8 @@ const isPrivate = createRouteMatcher([
   "/unsubscribe(.*)",
   "/verify-email(.*)",
   "/resume(.*)",
+  "/need-check(.*)",
+  "/contact-nudge(.*)",
 ]);
 const isPublic = createRouteMatcher([
   "/",

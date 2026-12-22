@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CoachCard } from "@/components/coach-card";
 import { formatViewedDate } from "@/lib/player-rules";
+import { unansweredNudgeBanner } from "@/lib/contact-reply";
 import { listParentThreads } from "@/lib/threads";
 import { getRequestViewer, usesParentArea } from "@/lib/viewer";
 
@@ -26,10 +27,19 @@ async function Inbox() {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
   if (!usesParentArea(viewer)) redirect("/parent");
-  const threads = await listParentThreads(viewer.userId);
+  const [threads, banner] = await Promise.all([
+    listParentThreads(viewer.userId),
+    unansweredNudgeBanner(viewer.userId, "parent"),
+  ]);
   return (
     <main className="parent-panel">
       <h1>Messages</h1>
+      {banner ? (
+        <p className="hint">
+          Still interested? A conversation is waiting on your reply.{" "}
+          <Link href={banner.href}>Open messages</Link>
+        </p>
+      ) : null}
       <p className="lead">
         Coaches contact you through Player Pool. You see their team card, never their email or phone.
         Replies stay on this site.
