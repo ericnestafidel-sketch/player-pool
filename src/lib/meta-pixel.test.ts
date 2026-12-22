@@ -46,3 +46,17 @@ test("root layout loads the pixel only when a pixel id is present", () => {
   assert.match(bootstrap, /PageView/);
   assert.doesNotMatch(bootstrap, /parent@example.com|Player #/);
 });
+
+test("route tracking wraps usePathname in Suspense so prerender is not blocked", () => {
+  const pixel = readFileSync(path.join(process.cwd(), "src/components/meta-pixel.tsx"), "utf8");
+  assert.match(pixel, /function MetaPixelRouteTracker/);
+  assert.match(pixel, /usePathname\(\)/);
+  assert.match(
+    pixel,
+    /<Suspense fallback=\{null\}>\s*<MetaPixelRouteTracker \/>\s*<\/Suspense>/,
+  );
+  const tracker = pixel.slice(pixel.indexOf("function MetaPixelRouteTracker"));
+  const exported = pixel.slice(pixel.indexOf("export function MetaPixel"));
+  assert.match(tracker, /usePathname\(\)/);
+  assert.doesNotMatch(exported.slice(0, exported.indexOf("export function trackMetaEvent")), /usePathname\(\)/);
+});
