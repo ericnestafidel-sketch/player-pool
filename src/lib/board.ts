@@ -1,5 +1,5 @@
-import { and, count, desc, eq, gte, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
-import { boardPosts, boardReports, coaches, needAlerts } from "@/db/schema";
+import { and, count, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { boardPosts, boardReports, coaches, needAlerts, users } from "@/db/schema";
 import { settleCoachNeedPayouts } from "@/lib/affiliate-store";
 import { noteReferralNeedEnded, noteReferralNeedPosted } from "@/lib/referral";
 import { getDb } from "@/db";
@@ -15,6 +15,7 @@ import {
   closeInstant,
   indianaToday,
   INACTIVE_NEED_DAYS,
+  neededByError,
   needStillOpen,
   normalizeNeedSkillLevels,
   shiftIsoDate,
@@ -44,6 +45,8 @@ export type BoardPostView = {
   endsOn: string;
   playersNeeded: number;
   closesOn: string;
+  neededBy: string | null;
+  fillIn: boolean;
   summary: string;
   /** open, or filled (coach closed it) or closed (past its close or end date). Not open = greyed out. */
   needState: NeedState;
@@ -69,6 +72,8 @@ type PostRow = {
   endsOn: string;
   playersNeeded: number;
   closesOn: string;
+  neededBy: string | null;
+  fillIn: boolean;
   notes: string | null;
   expiresAt: Date;
   createdAt: Date;
@@ -96,6 +101,8 @@ const columns = {
   endsOn: boardPosts.endsOn,
   playersNeeded: boardPosts.playersNeeded,
   closesOn: boardPosts.closesOn,
+  neededBy: boardPosts.neededBy,
+  fillIn: boardPosts.fillIn,
   notes: boardPosts.notes,
   expiresAt: boardPosts.expiresAt,
   createdAt: boardPosts.createdAt,
@@ -130,6 +137,16 @@ export function canPostBoard(viewer: Viewer): boolean {
   return viewer.role === "coach" && viewer.coachStatus === "approved" && viewer.emailVerified;
 }
 
+/** TEST labels and admin accounts stay off public counts, the ticker, and homepage cards. */
+function publicNeedCoachConditions() {
+  return and(
+    ne(users.role, "admin"),
+    sql`${coaches.fullName} !~* '^test\\y'`,
+    sql`${coaches.teamName} !~* '^test\\y'`,
+    sql`${boardPosts.teamName} !~* '^test\\y'`,
+  );
+}
+
 function openConditions(now: Date) {
   const today = indianaToday(now);
   return and(
@@ -139,6 +156,7 @@ function openConditions(now: Date) {
     gte(boardPosts.closesOn, today),
     gte(boardPosts.endsOn, today),
     eq(coaches.status, "approved"),
+    publicNeedCoachConditions(),
   );
 }
 
@@ -191,6 +209,7 @@ export async function countOpenNeeds(now = new Date()): Promise<number> {
     .select({ total: count() })
     .from(boardPosts)
     .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
+    .innerJoin(users, eq(users.id, coaches.userId))
     .where(and(openConditions(now), inArray(boardPosts.state, states)));
   return Number(row?.total ?? 0);
 }
@@ -233,6 +252,7 @@ export async function countNearbyMatchingNeeds(
     })
     .from(boardPosts)
     .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
+    .innerJoin(users, eq(users.id, coaches.userId))
     .where(and(openConditions(now), inArray(boardPosts.state, states)));
   const teams = new Set<string>();
   for (const row of rows) {
@@ -352,9 +372,63 @@ export async function listPublicNeeds(filter: PublicStateFilter, now = new Date(
     })
     .from(boardPosts)
     .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
+    .innerJoin(users, eq(users.id, coaches.userId))
     .where(and(openConditions(now), inArray(boardPosts.state, states)))
     .orderBy(desc(boardPosts.createdAt));
   return rows.map(toPublicNeed);
+}
+
+/** Slim public fields for the homepage ticker and Needed soon cards. No team, coach, town, or contact. */
+export type OpenNeedHighlight = {
+  id: string;
+  ageGroup: string;
+  county: string | null;
+  state: string;
+  playersNeeded: number;
+  positions: string[];
+  startsOn: string;
+  neededBy: string | null;
+  fillIn: boolean;
+  createdAt: Date;
+};
+
+/** Latest open Needs for the ticker and homepage cards. Same open/public filters as /board. */
+export async function listOpenNeedHighlights(now = new Date()): Promise<OpenNeedHighlight[]> {
+  const db = getDb();
+  if (!db) return [];
+  await purgeExpiredNeeds(now);
+  const states = launchStates();
+  if (states.length === 0) return [];
+  const rows = await db
+    .select({
+      id: boardPosts.id,
+      ageGroup: boardPosts.ageGroup,
+      county: boardPosts.county,
+      state: boardPosts.state,
+      playersNeeded: boardPosts.playersNeeded,
+      positions: boardPosts.positions,
+      startsOn: boardPosts.startsOn,
+      neededBy: boardPosts.neededBy,
+      fillIn: boardPosts.fillIn,
+      createdAt: boardPosts.createdAt,
+    })
+    .from(boardPosts)
+    .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
+    .innerJoin(users, eq(users.id, coaches.userId))
+    .where(and(openConditions(now), inArray(boardPosts.state, states)))
+    .orderBy(desc(boardPosts.createdAt));
+  return rows.map((row) => ({
+    id: row.id,
+    ageGroup: row.ageGroup,
+    county: canonicalCounty(row.state, row.county),
+    state: row.state,
+    playersNeeded: row.playersNeeded,
+    positions: [...row.positions],
+    startsOn: row.startsOn,
+    neededBy: row.neededBy,
+    fillIn: Boolean(row.fillIn),
+    createdAt: row.createdAt,
+  }));
 }
 
 /**
@@ -383,6 +457,7 @@ export async function listBoardPosts(viewer: Viewer, now = new Date()): Promise<
     .select(columns)
     .from(boardPosts)
     .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
+    .innerJoin(users, eq(users.id, coaches.userId))
     .where(or(openConditions(now), recentInactiveConditions(now)))
     .orderBy(desc(boardPosts.createdAt));
   return sortBoardPosts(rows.map((row) => toView(row, viewer.userId, now)));
@@ -400,6 +475,7 @@ export async function loadBoardPost(viewer: Viewer, id: string, now = new Date()
     })
     .from(boardPosts)
     .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
+    .innerJoin(users, eq(users.id, coaches.userId))
     .where(eq(boardPosts.id, id))
     .limit(1);
   if (!row || row.removedAt) return null;
@@ -425,6 +501,8 @@ function toView(row: PostRow, viewerId: string, now: Date): BoardPostView {
     endsOn: row.endsOn,
     playersNeeded: row.playersNeeded,
     closesOn: row.closesOn,
+    neededBy: row.neededBy,
+    fillIn: Boolean(row.fillIn),
     summary: boardNeedLine(row),
     needState: boardNeedState(row, now),
     notes: row.notes,
@@ -457,6 +535,8 @@ export type BoardInput = {
   closesOn: string;
   playersNeeded: string;
   notes: string;
+  neededBy: string;
+  fillIn: boolean;
 };
 
 export async function saveBoardPost(
@@ -491,6 +571,8 @@ export async function saveBoardPost(
   if (!isLaunchState(input.state)) errors.state = launchStateMessage();
   const schedule = boardSchedule(input);
   Object.assign(errors, schedule.errors);
+  const neededByProblem = neededByError(input.neededBy);
+  if (neededByProblem) errors.neededBy = neededByProblem;
   if (Object.keys(errors).length) return { ok: false, fieldErrors: errors };
   if (!db) return { ok: false, error: "Database is not configured yet.", fieldErrors: {} };
   const values = {
@@ -505,6 +587,8 @@ export async function saveBoardPost(
     endsOn: input.endsOn.trim(),
     playersNeeded: schedule.playersNeeded,
     closesOn: schedule.closesOn,
+    neededBy: input.neededBy.trim() || null,
+    fillIn: Boolean(input.fillIn),
     neededThrough: input.endsOn.trim(),
     notes: input.notes.trim() || null,
     expiresAt: closeInstant(schedule.closesOn),

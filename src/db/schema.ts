@@ -438,6 +438,10 @@ export const boardPosts = pgTable(
     playersNeeded: integer("players_needed").notNull(),
     /** Hidden after this date. Defaults to the day before the start, and cannot be after the end. */
     closesOn: date("closes_on").notNull(),
+    /** Optional date the coach needs players by. Null when the coach left it blank. */
+    neededBy: date("needed_by"),
+    /** Optional fill-in / guest weekend flag. False when the coach left it unchecked. */
+    fillIn: boolean("fill_in").notNull().default(false),
     /**
      * Close date the expiry reminder was sent for. A new close date (after an extend) can be reminded once.
      */

@@ -20,6 +20,8 @@ export type KeptNeed = {
   closesOn: string;
   playersNeeded: string;
   notes: string;
+  neededBy: string;
+  fillIn: boolean;
 };
 
 export type BoardFormState = {
@@ -48,6 +50,8 @@ export function BoardForm({
     playersNeeded: number;
     closesOn: string;
     notes: string | null;
+    neededBy: string | null;
+    fillIn: boolean;
   };
 }) {
   const [state, formAction, pending] = useActionState<BoardFormState, FormData>(
@@ -93,6 +97,8 @@ function BoardFields({
     playersNeeded: number;
     closesOn: string;
     notes: string | null;
+    neededBy: string | null;
+    fillIn: boolean;
   };
   values?: KeptNeed;
 }) {
@@ -273,6 +279,28 @@ function BoardFields({
         Leave the close date blank to use the day before the event starts. It cannot be after the end date.
         The need drops off the board after the close date or the end date.
       </p>
+      <label htmlFor="neededBy">Needed by (optional)</label>
+      <input
+        id="neededBy"
+        name="neededBy"
+        type="date"
+        defaultValue={values?.neededBy ?? post?.neededBy ?? ""}
+        aria-invalid={state.fieldErrors.neededBy ? true : undefined}
+        aria-describedby={state.fieldErrors.neededBy ? "neededBy-error" : "neededBy-hint"}
+      />
+      {fieldError("neededBy")}
+      <p className="meta" id="neededBy-hint">
+        Optional. The date you need players by, if it is sooner than the event.
+      </p>
+      <label className="check">
+        <input
+          type="checkbox"
+          name="fillIn"
+          value="on"
+          defaultChecked={values?.fillIn ?? post?.fillIn ?? false}
+        />
+        <span>Fill-in / guest weekend</span>
+      </label>
       <label htmlFor="notes">Notes</label>
       <textarea id="notes" name="notes" rows={4} maxLength={500} defaultValue={values?.notes ?? post?.notes ?? ""} />
       {fieldError("notes")}

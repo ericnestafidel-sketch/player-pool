@@ -9,6 +9,7 @@ import {
   boardNeedTitle,
   boardSchedule,
   closeInstant,
+  neededByError,
   normalizeNeedSkillLevels,
   type NeedState,
 } from "@/lib/board-rules";
@@ -157,6 +158,8 @@ export type AdminNeedView = {
   playersNeeded: number;
   eventName: string | null;
   notes: string | null;
+  neededBy: string | null;
+  fillIn: boolean;
   needState: NeedState;
   /** True when the Need is on the board right now (open, not hidden or removed, coach approved). */
   live: boolean;
@@ -179,6 +182,8 @@ const needColumns = {
   playersNeeded: boardPosts.playersNeeded,
   eventName: boardPosts.eventName,
   notes: boardPosts.notes,
+  neededBy: boardPosts.neededBy,
+  fillIn: boardPosts.fillIn,
   closedAt: boardPosts.closedAt,
   hiddenAt: boardPosts.hiddenAt,
   removedAt: boardPosts.removedAt,
@@ -201,6 +206,8 @@ type NeedRow = {
   playersNeeded: number;
   eventName: string | null;
   notes: string | null;
+  neededBy: string | null;
+  fillIn: boolean;
   closedAt: Date | null;
   hiddenAt: Date | null;
   removedAt: Date | null;
@@ -227,6 +234,8 @@ function toAdminNeed(row: NeedRow, now: Date): AdminNeedView {
     playersNeeded: row.playersNeeded,
     eventName: row.eventName,
     notes: row.notes,
+    neededBy: row.neededBy,
+    fillIn: Boolean(row.fillIn),
     needState,
     live: needState === "open" && !row.hiddenAt && !row.removedAt && row.coachStatus === "approved",
     postedByAdmin: row.postedByAdminAt !== null,
@@ -457,6 +466,8 @@ export type NeedPatch = {
   skillLevels?: string[];
   county?: string;
   state?: string;
+  neededBy?: string | null;
+  fillIn?: boolean;
 };
 
 /** The stored post the coach edit form would load, including fields this PATCH cannot change. */
@@ -473,6 +484,8 @@ export type NeedEditSource = {
   closesOn: string;
   playersNeeded: number;
   notes: string | null;
+  neededBy: string | null;
+  fillIn: boolean;
 };
 
 /** Columns written for a valid patch. Derived columns travel with the field that owns them. */
@@ -489,6 +502,8 @@ export type NeedEditWrite = {
   expiresAt?: Date;
   playersNeeded?: number;
   notes?: string | null;
+  neededBy?: string | null;
+  fillIn?: boolean;
 };
 
 const NEED_PATCH_KEYS = [
@@ -502,6 +517,8 @@ const NEED_PATCH_KEYS = [
   "skillLevels",
   "county",
   "state",
+  "neededBy",
+  "fillIn",
 ] as const satisfies readonly (keyof NeedPatch)[];
 
 export function needPatchIsEmpty(patch: NeedPatch): boolean {
@@ -533,6 +550,8 @@ export function planNeedEdit(
     closesOn: patch.closesOn ?? source.closesOn,
     playersNeeded: patch.playersNeeded ?? String(source.playersNeeded),
     notes: patch.notes ?? source.notes ?? "",
+    neededBy: patch.neededBy === undefined ? (source.neededBy ?? "") : (patch.neededBy ?? ""),
+    fillIn: patch.fillIn ?? source.fillIn,
   };
   const errors = boardFieldError({
     ...input,
@@ -543,6 +562,8 @@ export function planNeedEdit(
   if (!isLaunchState(input.state)) errors.state = launchStateMessage();
   const schedule = boardSchedule(input);
   Object.assign(errors, schedule.errors);
+  const neededByProblem = neededByError(input.neededBy);
+  if (neededByProblem) errors.neededBy = neededByProblem;
   if (Object.keys(errors).length) return { ok: false, fieldErrors: errors };
   const set: NeedEditWrite = {};
   if (patch.ageGroup !== undefined) set.ageGroup = input.ageGroup;
@@ -561,6 +582,8 @@ export function planNeedEdit(
   }
   if (patch.playersNeeded !== undefined) set.playersNeeded = schedule.playersNeeded;
   if (patch.notes !== undefined) set.notes = input.notes.trim() || null;
+  if (patch.neededBy !== undefined) set.neededBy = input.neededBy.trim() || null;
+  if (patch.fillIn !== undefined) set.fillIn = Boolean(input.fillIn);
   return { ok: true, set };
 }
 
@@ -595,6 +618,8 @@ export async function updateNeedForAdmin(id: string, patch: NeedPatch, now = new
       closesOn: boardPosts.closesOn,
       playersNeeded: boardPosts.playersNeeded,
       notes: boardPosts.notes,
+      neededBy: boardPosts.neededBy,
+      fillIn: boardPosts.fillIn,
       removedAt: boardPosts.removedAt,
     })
     .from(boardPosts)

@@ -38,10 +38,14 @@ test("production release migrations apply 0025 and record it after 0024", () => 
   assert.ok(recorded26 > fill);
   const searchAlerts = script.indexOf("drizzle/0027_coach_search_alerts_email_health.sql");
   const recorded27 = script.indexOf('recordJournal("0027_coach_search_alerts_email_health")');
+  const neededBy = script.indexOf("drizzle/0028_need_needed_by_fill_in.sql");
+  const recorded28 = script.indexOf('recordJournal("0028_need_needed_by_fill_in")');
   assert.ok(searchAlerts > recorded26);
   assert.ok(recorded27 > searchAlerts);
-  assert.match(script, /Release migrations through 0027 are applied/);
-  assert.doesNotMatch(script, /through 0026 are applied/);
+  assert.ok(neededBy > recorded27);
+  assert.ok(recorded28 > neededBy);
+  assert.match(script, /Release migrations through 0028 are applied/);
+  assert.doesNotMatch(script, /through 0027 are applied/);
 });
 
 test("0026 filled-check and reply-nudge SQL is idempotent", () => {
@@ -60,6 +64,13 @@ test("0027 saved-search alert and email-health SQL is idempotent", () => {
   assert.match(sql, /CREATE TABLE IF NOT EXISTS "email_suppressions"/);
   assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS "email_delivery_events_event_id_unique"/);
   assert.match(sql, /EXCEPTION/);
+  assert.doesNotMatch(sql, /DROP TABLE/);
+});
+
+test("0028 Needed by and fill-in SQL is idempotent", () => {
+  const sql = readFileSync(path.join(process.cwd(), "drizzle/0028_need_needed_by_fill_in.sql"), "utf8");
+  assert.match(sql, /ADD COLUMN IF NOT EXISTS "needed_by" date/);
+  assert.match(sql, /ADD COLUMN IF NOT EXISTS "fill_in" boolean DEFAULT false NOT NULL/);
   assert.doesNotMatch(sql, /DROP TABLE/);
 });
 

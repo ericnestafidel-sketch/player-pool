@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { closeBoardPost, reportBoardPost, saveBoardPost, type BoardInput } from "@/lib/board";
+import { parseFillIn } from "@/lib/board-rules";
 import { extendBoardPost } from "@/lib/need-lifecycle";
 import type { BoardFormState } from "@/components/board-form";
 import { noteReferralApplication } from "@/lib/referral";
@@ -28,6 +29,8 @@ function inputFrom(formData: FormData): BoardInput {
     closesOn: text(formData.get("closesOn")),
     playersNeeded: text(formData.get("playersNeeded")),
     notes: text(formData.get("notes")),
+    neededBy: text(formData.get("neededBy")),
+    fillIn: parseFillIn(formData.get("fillIn")),
   };
 }
 
@@ -39,6 +42,7 @@ export async function createBoardPost(_previous: BoardFormState, formData: FormD
   const result = await saveBoardPost(viewer, values);
   if (!result.ok) return { fieldErrors: result.fieldErrors, error: result.error, values, revision: Date.now() };
   revalidatePath("/board");
+  revalidatePath("/");
   redirect(`/board/${result.id}?posted=1`);
 }
 
@@ -51,6 +55,7 @@ export async function updateBoardPost(_previous: BoardFormState, formData: FormD
   const result = await saveBoardPost(viewer, values, id);
   if (!result.ok) return { fieldErrors: result.fieldErrors, error: result.error, values, revision: Date.now() };
   revalidatePath("/board");
+  revalidatePath("/");
   revalidatePath(`/board/${id}`);
   redirect(`/board/${id}`);
 }
@@ -62,6 +67,7 @@ export async function extendPost(formData: FormData) {
   const id = text(formData.get("postId"));
   const result = await extendBoardPost(viewer, id);
   revalidatePath("/board");
+  revalidatePath("/");
   revalidatePath(`/board/${id}`);
   if (!result.ok) redirect(`/board/${id}?extend=denied`);
   redirect(`/board/${id}?extended=${result.changed ? "1" : "0"}`);
@@ -74,6 +80,7 @@ export async function closePost(formData: FormData) {
   const id = text(formData.get("postId"));
   await closeBoardPost(viewer, id);
   revalidatePath("/board");
+  revalidatePath("/");
   revalidatePath(`/board/${id}`);
   redirect("/board");
 }

@@ -80,7 +80,7 @@ What you choose to share outside Player Pool (for example, if you decide to give
 
 ## 6A. Coach Needs Board
 
-An approved Coach may post a Need, and Player Pool staff may post a Need on an approved Coach's behalf. A Need describes players wanted for a weekend, tryout, or tournament: age group, positions, an optional USSSA level, county and state, start and end dates, how many players are needed, and a close date. A tournament or tryout name is optional. A Need posted by staff is stored on that approved Coach's account.
+An approved Coach may post a Need, and Player Pool staff may post a Need on an approved Coach's behalf. A Need describes players wanted for a weekend, tryout, or tournament: age group, positions, an optional USSSA level, county and state, start and end dates, how many players are needed, and a close date. Coach Needs may include an optional Needed by date and a fill-in / guest weekend indicator; public listings still show county and state only, with no personal contact details. A tournament or tryout name is optional. A Need posted by staff is stored on that approved Coach's account.
 
 Location on a Need is county and state only. A Need may not contain a player's name, a coach's or parent's name, a school, a town or city, an email address, a phone number, a link, or a promise of payment or a scholarship. Needs are for players aged 8U through 17U. Whether a player is eligible for a particular team or league is the Parent's responsibility; Player Pool does not verify it.
 
