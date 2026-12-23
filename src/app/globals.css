@@ -83,7 +83,7 @@ a.founders:hover{text-decoration:underline}
 .hero{background:linear-gradient(180deg,rgba(10,30,55,.78),rgba(10,30,55,.45) 60%,rgba(10,30,55,.7)),url('/field.jpg') center 60%/cover no-repeat;color:var(--white);padding:72px 24px 80px;text-align:center}
 .hero .hero-logo{display:block;width:176px;height:176px;margin:0 auto 22px;border-radius:50%;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))}
 .hero h1{font-size:2.75rem;margin:0 0 12px;text-shadow:0 2px 12px rgba(0,0,0,.5)}
-.hero .hero-copy .hero-slogan{font-family:var(--font-display);font-weight:700;font-size:1.2rem;margin:0 auto 12px}
+.hero .hero-copy .hero-slogan{font-family:var(--font-display);font-weight:700;font-size:1.2rem;margin:0 auto 12px;text-wrap:balance}
 .hero p{font-size:1.15rem;max-width:660px;margin:0 auto 28px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 .hero .btn{margin:0}
 .hero-layout{max-width:980px;margin:0 auto}
@@ -159,7 +159,7 @@ a.founders:hover{text-decoration:underline}
 .pricing-foot a{color:var(--navy);font-weight:700}
 .pricing-plans .price-card > *{min-width:0}
 footer{background:var(--navy-deep);color:#cbd5e1;padding:28px 24px;text-align:center;font-size:13px}
-footer .footer-slogan{margin:0 0 10px;font-family:var(--font-display);font-weight:700;font-size:15px;color:var(--white)}
+footer .footer-slogan{margin:0 0 10px;font-family:var(--font-display);font-weight:700;font-size:15px;color:var(--white);text-wrap:balance}
 footer .footer-links{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px}
 footer .footer-links > a,footer .footer-links .tournament-links{min-width:0;margin:0}
 footer a{color:var(--gold);text-decoration:none;margin:0 8px;overflow-wrap:anywhere}
