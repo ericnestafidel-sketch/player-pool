@@ -202,6 +202,8 @@ function stored(overrides: Partial<NeedEditSource> = {}): NeedEditSource {
     closesOn: "2027-06-11",
     playersNeeded: 1,
     notes: "Need a pitcher for the weekend.",
+    neededBy: null,
+    fillIn: false,
     ...overrides,
   };
 }

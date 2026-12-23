@@ -1,4 +1,5 @@
 import { adminApiAuthorized, unauthorized } from "@/lib/admin-api-auth";
+import { parseFillIn } from "@/lib/board-rules";
 import {
   auditNeedNotes,
   listNeedsForCoach,
@@ -42,7 +43,8 @@ async function readJsonObject(request: Request): Promise<{ ok: true; body: Recor
 /**
  * POST /api/admin/needs  (Authorization: Bearer $ADMIN_API_TOKEN)
  * Body: { coachEmail | coachId, ageGroup, positions[], skillLevels[]?, state, county,
- *         startsOn, endsOn, closesOn?, playersNeeded, eventName?, notes?, teamName? }
+ *         startsOn, endsOn, closesOn?, playersNeeded, eventName?, notes?, teamName?,
+ *         neededBy?, fillIn? }
  * skillLevels is optional. Omit it or send [] for a Need that is not limited to a USSSA level.
  * When it is sent, every label must be on the list and there can be at most two.
  * Creates a Need under the approved coach's account. 201 { ok, id, title, url }.
@@ -65,6 +67,8 @@ export async function POST(request: Request) {
     closesOn: str(body.closesOn),
     playersNeeded: str(body.playersNeeded),
     notes: str(body.notes),
+    neededBy: str(body.neededBy),
+    fillIn: parseFillIn(body.fillIn),
   };
   const result = await postNeedOnBehalf(
     { coachEmail: str(body.coachEmail), coachId: str(body.coachId) },
@@ -111,7 +115,7 @@ export async function GET(request: Request) {
 
 /**
  * PATCH /api/admin/needs  (Authorization: Bearer $ADMIN_API_TOKEN)
- * Body: { id, startsOn?, endsOn?, closesOn?, playersNeeded?, notes?, ageGroup?, positions?, skillLevels?, county?, state? }
+ * Body: { id, startsOn?, endsOn?, closesOn?, playersNeeded?, notes?, ageGroup?, positions?, skillLevels?, county?, state?, neededBy?, fillIn? }
  * skillLevels, when present, replaces the stored list. [] clears it and is valid.
  * Updates only the fields that are present. Same checks as a coach editing the post, including the
  * public note filter. Does not email parents. 200 { ok, need } in the same shape as GET ?id=.
@@ -134,6 +138,8 @@ export async function PATCH(request: Request) {
   if (present(body, "skillLevels")) patch.skillLevels = list(body.skillLevels);
   if (present(body, "county")) patch.county = str(body.county);
   if (present(body, "state")) patch.state = str(body.state);
+  if (present(body, "neededBy")) patch.neededBy = body.neededBy === null ? null : str(body.neededBy);
+  if (present(body, "fillIn")) patch.fillIn = parseFillIn(body.fillIn);
   const result = await updateNeedForAdmin(id, patch);
   if (!result.ok) {
     return Response.json(

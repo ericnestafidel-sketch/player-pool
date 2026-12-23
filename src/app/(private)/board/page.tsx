@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { NeedsTicker } from "@/components/needs-ticker";
 import { BoardStateFilter } from "@/components/board-state-filter";
 import { BoardStatus } from "@/components/board-status";
 import { HowApplyingWorks } from "@/components/how-applying-works";
@@ -54,17 +55,22 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default function BoardPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Suspense
-      fallback={
-        <main className="night-board">
-          <div className="c-wrap">
-            <p>Loading…</p>
-          </div>
-        </main>
-      }
-    >
-      <Board searchParams={searchParams} />
-    </Suspense>
+    <>
+      <Suspense fallback={null}>
+        <NeedsTicker />
+      </Suspense>
+      <Suspense
+        fallback={
+          <main className="night-board">
+            <div className="c-wrap">
+              <p>Loading…</p>
+            </div>
+          </main>
+        }
+      >
+        <Board searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 

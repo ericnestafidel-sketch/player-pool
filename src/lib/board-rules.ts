@@ -63,11 +63,27 @@ function formatIso(year: number, month: number, day: number): string {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-function isIsoDate(value: string): boolean {
+export function isIsoDate(value: string): boolean {
   if (!ISO_DATE.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
   const check = new Date(Date.UTC(year, month - 1, day));
   return check.getUTCFullYear() === year && check.getUTCMonth() === month - 1 && check.getUTCDate() === day;
+}
+
+/** Optional Needed by date. Blank is allowed. A filled value must be YYYY-MM-DD. */
+export function neededByError(value: string): string | null {
+  const text = value.trim();
+  if (!text) return null;
+  if (!isIsoDate(text)) return "Choose a needed-by date, or leave it blank.";
+  return null;
+}
+
+/** Checkbox values from the coach form or admin API. Anything else is false. */
+export function parseFillIn(value: unknown): boolean {
+  if (value === true || value === 1) return true;
+  if (typeof value !== "string") return false;
+  const text = value.trim().toLowerCase();
+  return text === "on" || text === "true" || text === "1" || text === "yes";
 }
 
 /** First instant after the close date, Indiana time. The need is hidden from then on. */

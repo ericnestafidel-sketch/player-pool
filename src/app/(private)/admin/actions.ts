@@ -220,6 +220,8 @@ export async function postNeedOnBehalfAction(formData: FormData) {
       closesOn: field(formData, "closesOn"),
       playersNeeded: field(formData, "playersNeeded"),
       notes: field(formData, "notes"),
+      neededBy: field(formData, "neededBy"),
+      fillIn: field(formData, "fillIn") === "on",
     },
   );
   revalidatePath("/admin");

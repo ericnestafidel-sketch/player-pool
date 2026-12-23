@@ -207,8 +207,19 @@ try {
   }
   await recordJournal("0027_coach_search_alerts_email_health");
 
+  // 0028: optional Needed by date and fill-in / guest weekend flag on coach Needs.
+  // Guarded, so a second run is a no-op.
+  const neededBySql = readFileSync("drizzle/0028_need_needed_by_fill_in.sql", "utf8");
+  for (const statement of neededBySql
+    .split("--> statement-breakpoint")
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    await client.query(statement);
+  }
+  await recordJournal("0028_need_needed_by_fill_in");
+
   await client.query("commit");
-  console.log("[migrate] Release migrations through 0027 are applied.");
+  console.log("[migrate] Release migrations through 0028 are applied.");
 } catch (error) {
   await client.query("rollback").catch(() => {});
   console.error("[migrate] Migration failed:", error instanceof Error ? error.message : "unknown error");

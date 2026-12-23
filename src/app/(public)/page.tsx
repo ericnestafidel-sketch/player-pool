@@ -1,7 +1,10 @@
 import { connection } from "next/server";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { HomeHero } from "@/components/home-hero";
+import { NeededSoon } from "@/components/needed-soon";
+import { NeedsTicker } from "@/components/needs-ticker";
 import { FaqJsonLd } from "@/components/site-jsonld";
 import { countOpenNeeds } from "@/lib/board";
 import { openNeedsCopy } from "@/lib/board-rules";
@@ -40,6 +43,9 @@ export default async function HomePage({
   return (
     <>
       <FaqJsonLd items={faq} />
+      <Suspense fallback={null}>
+        <NeedsTicker />
+      </Suspense>
       {accountDeleted ? (
         <p className="status-badge badge-ok" role="status">
           Your account and player profiles have been deleted. Thank you for using Player Pool.
@@ -51,6 +57,9 @@ export default async function HomePage({
           : `Launch offer: the first ${LAUNCH_FREE_SEASON_SPOTS} players in ${launchStates().join("/")} get their first season, Spring 2027, free through May 31, 2027, no payment needed — ${spotsLeft} of ${LAUNCH_FREE_SEASON_SPOTS} spots left.`}
       </Link>
       <HomeHero openNeeds={openNeeds} states={launchStates()} signupStatus={signupStatus} />
+      <Suspense fallback={null}>
+        <NeededSoon />
+      </Suspense>
       <section className="wrap" id="how">
         <h2>How it works</h2>
         <div className="cols">
