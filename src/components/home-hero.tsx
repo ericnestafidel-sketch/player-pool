@@ -33,6 +33,7 @@ export function HomeHero({
       <div className="hero-layout">
         <div className="hero-copy">
           <h1>Get your player seen by travel coaches</h1>
+          <p className="hero-slogan">Need a player? Need a team? Player Pool&apos;s got you.</p>
           <p>
             Parents list their player in a private pool that approved travel coaches search by age, position,
             USSSA level, state, and county. Player Pool is launching in Indiana, Illinois, and Ohio first.

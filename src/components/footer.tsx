@@ -7,6 +7,7 @@ export function SiteFooter() {
   const email = supportEmail();
   return (
     <footer>
+      <p className="footer-slogan">Need a player? Need a team? Player Pool&apos;s got you.</p>
       <p>Built by a youth travel coach · {BUSINESS_LEGAL_NAME}</p>
       <p className="footer-links">
         <Link href="/coaches">Coaches</Link>

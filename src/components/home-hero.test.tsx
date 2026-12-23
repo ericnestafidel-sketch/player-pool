@@ -17,6 +17,7 @@ test("the hero proof strip uses the real count and links to the board", () => {
     'href="/board"',
     "List my player",
     "I&#x27;m a coach — request access",
+    "Need a player? Need a team? Player Pool&#x27;s got you.",
     "No names, no addresses, no phone numbers shown.",
     PERFECT_GAME_SHARE_COPY,
     "pg-logo.webp",
@@ -33,6 +34,9 @@ test("the hero proof strip uses the real count and links to the board", () => {
   assert.ok(html.includes("Player Pool travel baseball logo"));
   assert.equal((html.match(/alt="Perfect Game"/g) ?? []).length, 1);
   assert.equal(html.split(`href="${PERFECT_GAME_FEATURED_EVENTS_HREF}"`).length - 1, 1);
+  const headlineAt = html.indexOf("Get your player seen by travel coaches");
+  const sloganAt = html.indexOf("Need a player? Need a team? Player Pool&#x27;s got you.");
+  assert.ok(headlineAt >= 0 && sloganAt > headlineAt);
 });
 
 test("zero open needs stays an honest empty state with no invented count", () => {
