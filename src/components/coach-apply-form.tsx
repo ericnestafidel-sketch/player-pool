@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { saveCoachDraft, submitCoachApplicationForm, type CoachApplyState } from "@/app/(private)/coach/apply/actions";
 import { PROOF_PLATFORMS, SLIM_REFERENCE_ROLES } from "@/lib/coach-proof";
+import { COACH_APPROVAL_WORDING, COACH_PROOF_REQUIREMENT } from "@/lib/coach-approval-copy";
 import type { CoachDraftPayload } from "@/lib/signup-draft";
 import { UtmHiddenFields } from "@/components/utm-hidden-fields";
 
@@ -17,7 +18,10 @@ export function CoachApplyForm({ draft }: { draft?: CoachDraftPayload | null }) 
       <input type="hidden" name="application" value="slim" />
       <UtmHiddenFields />
       {state.error ? <p className="field-error">{state.error}</p> : null}
-      <p className="meta">Name, team, and county. Proof: choose any one. Review is by hand, usually within 24–48 hours.</p>
+      <p className="meta">
+        Name, team, and county. {COACH_PROOF_REQUIREMENT} {COACH_APPROVAL_WORDING} Review is by hand,
+        usually within 24–48 hours.
+      </p>
       <label htmlFor="fullName">Full name</label>
       <input id="fullName" name="fullName" required autoComplete="name" defaultValue={values?.fullName ?? ""} />
       <FieldError message={state.fieldErrors.fullName} />
@@ -37,8 +41,8 @@ export function CoachApplyForm({ draft }: { draft?: CoachDraftPayload | null }) 
       <p className="meta">County and state only. We don&apos;t ask for a town.</p>
       <FieldError message={state.fieldErrors.county} />
       <fieldset>
-        <legend>Proof: choose any one</legend>
-        <label htmlFor="proofUrl">Link</label>
+        <legend>Proof: at least one verifiable item</legend>
+        <label htmlFor="proofUrl">Team or club page that names you</label>
         <input
           id="proofUrl"
           name="proofUrl"
@@ -47,9 +51,9 @@ export function CoachApplyForm({ draft }: { draft?: CoachDraftPayload | null }) 
           placeholder="https://"
           defaultValue={values?.proofUrl ?? ""}
         />
-        <p className="meta">An https team site, league listing, social page, or roster link.</p>
+        <p className="meta">An https team or club page that names you. A team name alone is not enough.</p>
         <FieldError message={state.fieldErrors.proof} />
-        <label htmlFor="proofPlatform">Team ID or team name on</label>
+        <label htmlFor="proofPlatform">USSSA, Perfect Game, or GameChanger listing</label>
         <select id="proofPlatform" name="proofPlatform" defaultValue={values?.proofPlatform ?? ""}>
           <option value="">Choose a platform…</option>
           {PROOF_PLATFORMS.map((platform) => (
@@ -58,9 +62,14 @@ export function CoachApplyForm({ draft }: { draft?: CoachDraftPayload | null }) 
             </option>
           ))}
         </select>
-        <label htmlFor="proofTeamId">Team ID or team name</label>
+        <label htmlFor="proofTeamId">Team listing ID or listing link</label>
         <input id="proofTeamId" name="proofTeamId" defaultValue={values?.proofTeamId ?? ""} />
+        <p className="meta">Enter the listing ID or https listing link, not the team name alone.</p>
         <FieldError message={state.fieldErrors.proofPlatform} />
+        <label className="check">
+          <input name="clubEmail" type="checkbox" defaultChecked={values?.clubEmail ?? false} />
+          <span>My account email is a club-domain email, not a public mailbox such as Gmail.</span>
+        </label>
         <label htmlFor="refName">Reference name</label>
         <input id="refName" name="refName" autoComplete="off" defaultValue={values?.refName ?? ""} />
         <label htmlFor="refRole">Reference role</label>
@@ -81,14 +90,10 @@ export function CoachApplyForm({ draft }: { draft?: CoachDraftPayload | null }) 
           defaultValue={values?.refEmail ?? ""}
         />
         <p className="meta">
-          A league director, tournament director, or club admin. Admins see this name and email. It is
-          not public.
+          A league director or club admin. We email that person and log the reply. Admins see this
+          name and email. It is not public. No file uploads.
         </p>
         <FieldError message={state.fieldErrors.refEmail} />
-        <label className="check">
-          <input name="verifyByEmail" type="checkbox" defaultChecked={values?.verifyByEmail ?? false} />
-          <span>Verify me by email. An admin will email my account address with a question or two before approving.</span>
-        </label>
       </fieldset>
       <label className="check">
         <input id="eligibility" name="eligibility" type="checkbox" required />

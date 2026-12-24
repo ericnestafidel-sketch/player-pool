@@ -16,6 +16,7 @@ import type { ParentDraftPayload } from "@/lib/signup-draft";
 import { listSports, preferredSport } from "@/lib/sport";
 import { claimParent, ensureParentProfile } from "@/lib/accounts";
 import { getRequestViewer, usesParentArea } from "@/lib/viewer";
+import { LISTED_BY_NUMBER } from "@/lib/safety-copy";
 
 export const metadata: Metadata = {
   title: "Add a player",
@@ -115,7 +116,9 @@ async function NewPlayer({
         ? "We saved this draft. The resume email sends when email delivery is configured."
         : query.notice === "error"
           ? "Could not save this draft."
-          : null;
+          : query.notice === "guardian"
+            ? "Confirm you are 18 or older and this player's parent or legal guardian before saving any player details, including a draft."
+            : null;
   return (
     <main className="parent-panel">
       <FunnelBeacon audience="parent" event="dropoff" step="listing" />
@@ -127,7 +130,8 @@ async function NewPlayer({
       {notice ? <p className="meta">{notice}</p> : null}
       <p className="lead">
         Coaches see a number, state, and county. This form does not ask for a name, town, address,
-        email, or phone.
+        email, or phone. {LISTED_BY_NUMBER} Confirm you are an adult parent or legal guardian before
+        saving any player details, including a draft.
       </p>
       <PlayerForm
         sports={sports}

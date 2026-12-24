@@ -15,6 +15,7 @@ import {
 import { playerAgeOptions } from "@/lib/coach-options";
 import { formatPositionOption } from "@/lib/positions";
 import { PLAYER_STATUS_LABEL } from "@/lib/safety";
+import { LISTED_BY_NUMBER, VIDEO_IDENTIFY_WARNING } from "@/lib/safety-copy";
 import { US_STATES } from "@/lib/states";
 
 const initialState: PlayerFormState = { fieldErrors: {} };
@@ -74,7 +75,6 @@ function PlayerFormFields({
   weekends,
   draft,
   label,
-  needsAgreement = false,
   askHeardAbout = false,
   savedAgeGroup = null,
   state,
@@ -348,9 +348,8 @@ function PlayerFormFields({
       <section className="section-card">
         <h3>Highlights</h3>
         <div className="hint">
-          Paste an unlisted YouTube or Hudl link. We recommend unlisted links; a public link can be
-          opened by anyone who has the URL. A highlight video can show your child&apos;s face and is
-          visible to approved coaches. Leave the player&apos;s name, jersey number, and school out of
+          {VIDEO_IDENTIFY_WARNING} Paste an unlisted YouTube or Hudl link. A public link can be
+          opened by anyone who has the URL. Leave the player&apos;s name, jersey number, and school out of
           the title and out of the video. By adding a link, you confirm you have the right to share
           the recording, including the player&apos;s likeness. A link added in the last 90 days shows
           coaches a 90-day highlight badge.
@@ -455,21 +454,26 @@ function PlayerFormFields({
         <FieldError id="weekends-error" message={state.fieldErrors.weekends} />
       </section>
 
-      {needsAgreement ? (
-        <>
-          <label className="check">
-            <input name="guardian" type="checkbox" required defaultChecked={state.guardianAgreed} />
-            <span>
-              I am 18 or older and this player&apos;s parent or legal guardian. I consent to Player
-              Pool collecting, storing, and showing approved coaches the player information listed in
-              the Privacy Policy (including birth year, county and state, stats, notes, and
-              highlight-video links), and I agree to the{" "}
-              <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.
-            </span>
-          </label>
-          <FieldError id="guardian-error" message={state.fieldErrors.guardian} />
-        </>
-      ) : null}
+      <p className="meta">{LISTED_BY_NUMBER}</p>
+      <label className="check">
+        <input name="guardian" type="checkbox" required defaultChecked={state.guardianAgreed} />
+        <span>
+          I am 18 or older and this player&apos;s parent or legal guardian. I consent to Player
+          Pool collecting, storing, and showing approved coaches the player information listed in
+          the Privacy Policy (including birth year, county and state, stats, notes, and
+          highlight-video links), and I agree to the{" "}
+          <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.
+        </span>
+      </label>
+      <FieldError id="guardian-error" message={state.fieldErrors.guardian} />
+      <label className="check">
+        <input name="reviewAgreed" type="checkbox" required />
+        <span>
+          I reviewed these details and any highlight video. I agree before this profile shows to
+          approved coaches.
+        </span>
+      </label>
+      <FieldError id="review-error" message={state.fieldErrors.review} />
       {askHeardAbout ? <HeardAboutSelect /> : null}
       {draft.playerId ? null : (
         <label className="check">

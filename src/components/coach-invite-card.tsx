@@ -1,6 +1,5 @@
 import { CopyTextButton } from "@/components/copy-text-button";
 import { GiftLinkButton } from "@/components/gift-link-button";
-import { assignCreditEmailAction } from "@/app/(private)/coach/invite/actions";
 import type { InviteCardCredit } from "@/lib/referral";
 import {
   CREDIT_EARNED_TEXT,
@@ -59,22 +58,13 @@ export function CoachInviteCard({
           <h3>{GIVE_CREDIT_TITLE}</h3>
           <p>{GIVE_CREDIT_BODY}</p>
           <p className="meta">{GIVE_CREDIT_NOTE}</p>
-          <form action={assignCreditEmailAction} className="form-actions">
-            <input type="hidden" name="creditId" value={credit.id} />
-            <label htmlFor={`parent-email-${credit.id}`}>Parent email</label>
-            <input id={`parent-email-${credit.id}`} name="email" type="email" required autoComplete="off" />
-            <button className="btn gold" type="submit">
-              Send
-            </button>
-          </form>
           <GiftLinkButton creditId={credit.id} />
         </div>
       ))}
       {given.map((credit) => (
         <p className="meta" key={credit.id}>
           Given
-          {credit.assignedEmail ? ` to ${credit.assignedEmail}` : ""}
-          {credit.giftPath ? ` · ${credit.giftPath}` : ""}. Once given, it cannot be taken back. No cash value.
+          {credit.giftPath ? ` · ${credit.giftPath}` : ""}. Once given, it cannot be taken back. No cash value. It does not expire while the program runs.
         </p>
       ))}
     </section>

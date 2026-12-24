@@ -104,8 +104,17 @@ export async function savePlayer(
   if (!parsed.ok) {
     return submittedState(formData, sports, existingId, parsed.fieldErrors, parsed.error);
   }
+  if (formData.get("guardian") !== "on") {
+    const message =
+      "Confirm you are 18 or older and this player's parent or guardian, and agree to the Terms and Privacy Policy.";
+    return submittedState(formData, sports, existingId, { guardian: message }, message);
+  }
+  if (formData.get("reviewAgreed") !== "on") {
+    const message = "Review the details and any highlight video, then agree before the profile shows.";
+    return submittedState(formData, sports, existingId, { review: message }, message);
+  }
   if (!existingId) {
-    const agreement = await recordFirstPlayerAgreement(id, formData.get("guardian") === "on");
+    const agreement = await recordFirstPlayerAgreement(id, true);
     if (agreement) {
       return submittedState(formData, sports, existingId, { guardian: agreement }, agreement);
     }
@@ -200,6 +209,9 @@ async function recordFirstPlayerAgreement(parentId: string, agreed: boolean): Pr
 export async function saveListingDraft(formData: FormData): Promise<void> {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
+  if (formData.get("guardian") !== "on") {
+    redirect("/parent/player/new?notice=guardian");
+  }
   const payload = parentDraftFromForm(formData);
   const headerList = await headers();
   const ip = headerList.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;

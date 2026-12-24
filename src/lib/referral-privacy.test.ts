@@ -9,9 +9,9 @@ import { LEGAL_VERSION } from "@/lib/legal";
 const privacy = readFileSync(path.join(process.cwd(), "src/content/legal/privacy.md"), "utf8");
 const DAY = 24 * 60 * 60 * 1000;
 
-test("privacy policy is dated December 22, 2026 and matches the stored legal version", () => {
-  assert.match(privacy, /\*\*Last updated December 22, 2026\*\*/);
-  assert.equal(LEGAL_VERSION, "2026-12-22");
+test("privacy policy is dated December 24, 2026 and matches the stored legal version", () => {
+  assert.match(privacy, /\*\*Last updated December 24, 2026\*\*/);
+  assert.equal(LEGAL_VERSION, "2026-12-24");
 });
 
 test("privacy policy describes the invite cookie with its real name and 30-day life", () => {
@@ -28,21 +28,21 @@ test("privacy policy covers the signup source cookie", () => {
   for (const tag of ["pg", "seo-indy12u", "seo-guest"]) assert.ok(privacy.includes(tag), tag);
 });
 
-test("privacy policy covers referral records, the event log, and the gifted parent email", () => {
+test("privacy policy covers referral records, the event log, and gift-link credits", () => {
   for (const phrase of [
     /### 6B\. Coach Referral Program/,
     /can't be changed/,
     /append-only log/,
     /blocks editing or deleting/,
-    /only to send one email/,
-    /don't add it to any marketing list/,
-    /won't email you about it again/,
+    /one-time gift link/,
+    /keep no family email/,
     /Account deletion/,
     /removed if the Coach account they belong to is removed/,
     /first Parent application/,
   ]) {
     assert.match(privacy, phrase);
   }
+  assert.doesNotMatch(privacy, /If you give a credit to a family by email/);
 });
 
 test("privacy policy never names a person or gives a street address", () => {

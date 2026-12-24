@@ -12,7 +12,7 @@ test("admin proof lines name the type and never link a reference email", () => {
     verifyByEmail: true,
     references: [{ name: "Pat Director", role: "League director", contact: "pat@league.example" }],
   });
-  assert.equal(lines[0]?.label, "Link");
+  assert.equal(lines[0]?.label, "Team or club page");
   assert.equal(lines[0]?.href, "https://example.com/team");
   assert.equal(lines[1]?.label, "USSSA");
   assert.equal(lines[1]?.value, "Indy Bandits");
@@ -20,8 +20,8 @@ test("admin proof lines name the type and never link a reference email", () => {
   assert.match(lines[2]?.label ?? "", /admins only/);
   assert.match(lines[2]?.value ?? "", /pat@league.example/);
   assert.equal(lines[2]?.href, null);
-  assert.equal(lines[3]?.label, "Verify by email");
-  assert.match(lines[3]?.value ?? "", /account address/);
+  assert.equal(lines[3]?.label, "Email request");
+  assert.match(lines[3]?.value ?? "", /not enough/);
 });
 
 test("privacy and terms say admins alone see a reference email and a team ID", () => {
@@ -29,10 +29,11 @@ test("privacy and terms say admins alone see a reference email and a team ID", (
   const privacy = readFileSync(path.join(root, "src/content/legal/privacy.md"), "utf8");
   const terms = readFileSync(path.join(root, "src/content/legal/terms.md"), "utf8");
   for (const doc of [privacy, terms]) {
-    assert.match(doc, /reference's name and email|reference's name and email, and a team ID|name and email of a league director/i);
+    assert.match(doc, /reference's name and email/);
     assert.match(doc, /team ID/);
     assert.match(doc, /Admins see them/);
     assert.match(doc, /verif/i);
     assert.match(doc, /not public|not on public pages|They are not public/);
+    assert.match(doc, /team name alone/i);
   }
 });

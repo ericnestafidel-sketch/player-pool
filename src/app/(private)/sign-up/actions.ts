@@ -90,9 +90,9 @@ export async function saveParentSignupEmailDraft(input: {
   email: string;
   rescueOptIn: boolean;
 }): Promise<{ ok: true; token: string } | { ok: false; error: string }> {
-  const draft = parseParentDraftScreen1({ ...input.draft, guardianAgreed: true, email: input.email });
-  if (!screen1IsComplete(draft) || !input.draft.guardianAgreed) {
-    return { ok: false, error: "Finish the player card before entering an email." };
+  const draft = parseParentDraftScreen1({ ...input.draft, email: input.email });
+  if (!screen1IsComplete(draft) || !draft.guardianAgreed) {
+    return { ok: false, error: "Confirm you are 18 or older and this player's parent or guardian before saving player details." };
   }
   const email = normalizeDraftEmail(input.email);
   if (!email) return { ok: false, error: "Enter a valid email address." };
@@ -185,15 +185,19 @@ export async function publishParentSignup(input: {
     ? {
         ...posted,
         guardianAgreed: posted.guardianAgreed || saved?.parent?.guardianAgreed === true,
+        reviewAgreed: posted.reviewAgreed || saved?.parent?.reviewAgreed === true,
         attribution: mergeAttribution(restored?.attribution ?? {}, posted.attribution),
       }
     : restored
-      ? { ...restored, guardianAgreed: true }
+      ? restored
       : posted;
   if (!draft.guardianAgreed) {
     return { ok: false, error: "Confirm you are 18 or older and this player's parent or guardian." };
   }
-  const playerInput = playerInputFromDraft({ ...draft, guardianAgreed: true });
+  if (!draft.reviewAgreed) {
+    return { ok: false, error: "Review the details and any highlight video, then agree before the profile shows." };
+  }
+  const playerInput = playerInputFromDraft({ ...draft, guardianAgreed: true, reviewAgreed: true });
   if (!playerInput) return { ok: false, error: "Finish the player card before saving this listing." };
 
   const db = getDb();

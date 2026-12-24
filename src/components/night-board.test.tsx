@@ -37,7 +37,7 @@ test("the night board uses the direction C headline, count, and trust row", () =
     "No names, no towns",
     "county and state only",
     "Hand-approved coaches",
-    "Anonymous Player #s",
+    "Listed by number",
     "Messages stay in-app",
     "cards",
   ]) {

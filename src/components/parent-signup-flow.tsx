@@ -49,8 +49,11 @@ function restoredDraft(initialAttribution: DraftAttribution, serverDraft: Parent
     email: base.email || serverDraft?.email || "",
     draftToken: base.draftToken || serverDraft?.draftToken || "",
     guardianAgreed: base.guardianAgreed || serverDraft?.guardianAgreed === true,
+    reviewAgreed: base.reviewAgreed || serverDraft?.reviewAgreed === true,
     step: screen1IsComplete(base) ? base.step : 1,
   };
+  if (next.step === 3 && !next.reviewAgreed) next.step = 2;
+  if (!next.guardianAgreed) return next;
   return writeParentDraftScreen1(browserStorage(), next);
 }
 
@@ -116,6 +119,7 @@ function HydratedFlow({
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (!draft.guardianAgreed) return;
     writeParentDraftScreen1(browserStorage(), draft);
   }, [draft]);
 
@@ -208,7 +212,7 @@ function HydratedFlow({
             onDraftChange={update}
             onContinue={(next) => {
               void markFunnelStep("parent", "screen1_complete", "screen1");
-              update({ ...next, step: 2 });
+              update({ ...next, step: 2, reviewAgreed: false });
             }}
           />
         </>
@@ -221,10 +225,15 @@ function HydratedFlow({
           error={error}
           busy={busy}
           onEdit={() => update({ ...draft, step: 1 })}
-          onGuardian={(agreed) => update({ ...draft, guardianAgreed: agreed })}
+          onGuardian={(agreed) => update({ ...draft, guardianAgreed: agreed, reviewAgreed: agreed ? draft.reviewAgreed : false })}
+          onReview={(agreed) => update({ ...draft, reviewAgreed: agreed })}
           onContinue={() => {
             if (!draft.guardianAgreed) {
               setError("Confirm you are 18 or older and this player's parent or guardian.");
+              return;
+            }
+            if (!draft.reviewAgreed) {
+              setError("Review the details and any highlight video, then agree before the profile shows.");
               return;
             }
             if (signedIn) {

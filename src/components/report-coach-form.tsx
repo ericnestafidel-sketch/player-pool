@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { reportThisCoach, type MessageState } from "@/app/(private)/parent/inbox/actions";
+import { SAFETY_REPORT_COPY } from "@/lib/safety-copy";
 
 const initial: MessageState = {};
 
@@ -19,6 +20,8 @@ export function ReportCoachForm({ coachId, returnTo }: { coachId: string; return
         placeholder="What happened?"
         aria-label="Report reason"
       />
+      <p className="meta">A report immediately suspends this coach while we review it.</p>
+      <p className="meta">{SAFETY_REPORT_COPY}</p>
       <button className="btn btn-danger btn-sm" type="submit" disabled={pending}>
         {pending ? "Reporting…" : "Report"}
       </button>

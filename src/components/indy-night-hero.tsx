@@ -18,8 +18,8 @@ export function IndyNightHero({ openCount, children }: { openCount: number; chil
           Every 12U coach in the Indianapolis area knows the scramble: two kids are out, the doubleheader
           starts at noon, and you&apos;re texting everyone you know to find one more player. And plenty of 12U
           players want to play a few tournaments without signing up for a full travel season. Player Pool
-          connects the two. Coaches post open spots free. Parents list their player as an anonymous Player
-          # — no name, no town, no phone number shared.
+          connects the two. Coaches post open spots free. Parents list their player by number
+          — no name, no town, no phone number shared.
         </p>
         <p className="a-count" role="status">
           {indyOpenCountLabel(openCount)}

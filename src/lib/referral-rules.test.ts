@@ -321,10 +321,16 @@ test("a coach banks at most 10 credits and the next one waits until a slot opens
   assert.equal(waiting, "a");
 });
 
-test("giving a credit is irreversible, redemption waits for paid plans, and expiry follows the 12-month rules", () => {
+test("giving a credit is irreversible, gift-link only, and credits do not expire while the program runs", () => {
   const email = decideAssign({ status: "banked", via: "email", email: "Parent@Family.Example", now });
-  assert.equal(email.ok, true);
-  if (email.ok) assert.equal(email.email, "parent@family.example");
+  assert.equal(email.ok, false);
+  if (!email.ok) assert.equal(email.reason, "email");
+  const gift = decideAssign({ status: "banked", via: "gift_link", email: null, now });
+  assert.equal(gift.ok, true);
+  if (gift.ok) {
+    assert.equal(gift.email, null);
+    assert.equal(gift.expiresAt, null);
+  }
   const again = decideAssign({ status: "assigned", via: "gift_link", email: null, now });
   assert.equal(again.ok, false);
   const pending = decideAssign({ status: "pending_cap", via: "gift_link", email: null, now });
@@ -360,12 +366,20 @@ test("giving a credit is irreversible, redemption waits for paid plans, and expi
     matched: true,
   });
   assert.equal(season.ok, true);
+  const pastExpiry = decideRedeem({
+    status: "assigned",
+    expiresAt: new Date("2020-01-01T00:00:00.000Z"),
+    now,
+    plan: "season",
+    paidPlansLive: true,
+    matched: true,
+  });
+  assert.equal(pastExpiry.ok, true);
   assert.equal(unassignedExpiresAt(null), null);
   const opened = new Date("2027-01-01T00:00:00.000Z");
-  const unassignedEnd = unassignedExpiresAt(opened);
-  assert.equal(unassignedEnd?.toISOString(), "2028-01-01T00:00:00.000Z");
-  assert.equal(creditIsDue({ status: "banked", expiresAt: unassignedEnd, now: opened }), false);
-  assert.equal(creditIsDue({ status: "banked", expiresAt: unassignedEnd, now: unassignedEnd! }), true);
+  assert.equal(unassignedExpiresAt(opened), null);
+  assert.equal(assignedExpiresAt(opened), null);
+  assert.equal(creditIsDue({ status: "banked", expiresAt: null, now: opened }), false);
   assert.equal(creditIsDue({ status: "assigned", expiresAt: null, now }), false);
   assert.equal(paidPlansLaunchedAt("not-a-date"), null);
 });

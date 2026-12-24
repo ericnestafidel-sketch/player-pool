@@ -32,13 +32,13 @@ test("seasons cross the year and yearly is the next 12 months", () => {
   const launch = currentSeason(new Date("2026-11-22T17:00:00.000Z"));
   assert.equal(launch.seasonCode, "spring-2027");
   assert.equal(launch.expiresAt.toISOString(), "2027-06-01T04:00:00.000Z");
-  assert.equal(yearlyExpiresAt(new Date("2026-11-22T17:00:00.000Z")).toISOString(), "2027-11-01T04:00:00.000Z");
+  assert.equal(yearlyExpiresAt(new Date("2026-11-22T17:00:00.000Z")).toISOString(), "2027-11-22T17:00:00.000Z");
   const [current, next] = seasonOffers(new Date("2026-11-22T17:00:00.000Z"));
   assert.equal(current.rangeLabel, "Spring 2027 (Nov 1, 2026 to May 31, 2027)");
   assert.equal(labelForStoredSeason("spring-2027"), "Spring 2027 (Nov 1, 2026 to May 31, 2027)");
   assert.equal(
     labelForStoredSeason("yearly:summer-2027"),
-    "Summer 2027 (Jun 1, 2027 to Aug 31, 2027); Fall 2027 (Sep 1, 2027 to Oct 31, 2027); Spring 2028 (Nov 1, 2027 to May 31, 2028)",
+    "12 months from activation",
   );
   assert.equal(labelForStoredSeason("nope"), null);
   assert.equal(next.rangeLabel, "Summer 2027 (Jun 1, 2027 to Aug 31, 2027)");
@@ -53,7 +53,7 @@ test("a zero total or a discount is the free-season promo", () => {
   assert.equal(promoFreeSeasonForPlayer(true, 2500, 2500), false);
 });
 
-test("refunds are only inside 15 days with no views and a real charge", () => {
+test("refunds are full by the earlier of 15 days after payment or listing end", () => {
   const paidAt = new Date("2026-11-01T15:00:00.000Z");
   const base = {
     paidAt,
@@ -65,7 +65,8 @@ test("refunds are only inside 15 days with no views and a real charge", () => {
   };
   assert.equal(refundEligible(base), true);
   assert.equal(refundEligible({ ...base, now: new Date("2026-11-17T15:00:00.000Z") }), false);
-  assert.equal(refundEligible({ ...base, viewsSincePayment: 1 }), false);
+  assert.equal(refundEligible({ ...base, viewsSincePayment: 1 }), true);
+  assert.equal(refundEligible({ ...base, paused: true, deleted: true }), true);
   assert.equal(refundEligible({ ...base, amountCents: 0, paymentIntent: null }), false);
   assert.equal(refundEligible({ ...base, expiresAt: new Date("2026-11-09T00:00:00.000Z") }), false);
 });

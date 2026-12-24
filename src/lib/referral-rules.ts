@@ -7,7 +7,6 @@ export const COACH_INVITE_COOKIE = "pp_coach_invite";
 export const REFERRAL_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 export const REFERRAL_HOLD_MS = 7 * 24 * 60 * 60 * 1000;
 export const CREDIT_CAP = 10;
-export const CREDIT_EXPIRY_MONTHS = 12;
 export const GIFT_CODE_LENGTH = 12;
 
 export const ALREADY_ON_PLAYER_POOL = "You're already on Player Pool — sign in.";
@@ -24,7 +23,7 @@ export const SUBSTITUTE_CREDIT_TEXT =
   "You earned a free parent-season credit for posting your first open spot. Give it to a family on your team from your dashboard. It becomes redeemable when paid listings launch. No cash value.";
 export const GIVE_CREDIT_TITLE = "Give this credit to a family";
 export const GIVE_CREDIT_BODY =
-  "One free season listing for one player, redeemable when paid listings launch. Enter the parent's email, or copy a gift link to text them. Once you give it, it's theirs — you can't take it back.";
+  "One free season listing for one player, redeemable when paid listings launch. Copy a one-time gift link to send them yourself. Once you give it, it's theirs — you can't take it back. The credit does not expire while the program runs.";
 
 /** FTC material-connection disclosure. Always part of the pre-written share text. */
 export const SHARE_DISCLOSURE =
@@ -32,7 +31,7 @@ export const SHARE_DISCLOSURE =
 export const SHARE_DISCLOSURE_NOTE =
   "The message includes a line saying you earn a credit. Keep that line if you change the message.";
 export const GIVE_CREDIT_NOTE =
-  "Only enter the email of a parent on your team who would welcome it, and check it first. Once it's sent, the credit can't be moved. Not sure of the address? Copy a gift link instead.";
+  "Send the one-time gift link yourself. Player Pool does not keep a family email for the credit.";
 
 export function giftCreditEmailText(): string {
   return [
@@ -129,13 +128,15 @@ export function addMonths(date: Date, months: number): Date {
   return next;
 }
 
+/** Credits do not expire while the program runs, including if paid listings open more than a year later. */
 export function unassignedExpiresAt(launch: Date | null): Date | null {
-  if (!launch) return null;
-  return addMonths(launch, CREDIT_EXPIRY_MONTHS);
+  void launch;
+  return null;
 }
 
-export function assignedExpiresAt(assignedAt: Date): Date {
-  return addMonths(assignedAt, CREDIT_EXPIRY_MONTHS);
+export function assignedExpiresAt(assignedAt: Date): Date | null {
+  void assignedAt;
+  return null;
 }
 
 const CODE_RE = new RegExp(`^[${INVITE_ALPHABET}]{10}$`);
@@ -376,17 +377,14 @@ export function decideAssign(input: {
   email: string | null;
   now: Date;
 }):
-  | { ok: true; email: string | null; expiresAt: Date }
+  | { ok: true; email: string | null; expiresAt: Date | null }
   | { ok: false; reason: "not_banked" | "email" | "terminal" } {
   if (input.status === "assigned" || input.status === "redeemed" || input.status === "expired" || input.status === "revoked") {
     return { ok: false, reason: "terminal" };
   }
   if (input.status !== "banked") return { ok: false, reason: "not_banked" };
-  if (input.via === "email") {
-    if (!input.email || !normalizeEmail(input.email)) return { ok: false, reason: "email" };
-    return { ok: true, email: normalizeEmail(input.email), expiresAt: assignedExpiresAt(input.now) };
-  }
-  return { ok: true, email: null, expiresAt: assignedExpiresAt(input.now) };
+  if (input.via === "email") return { ok: false, reason: "email" };
+  return { ok: true, email: null, expiresAt: null };
 }
 
 export function decideRedeem(input: {
@@ -400,15 +398,14 @@ export function decideRedeem(input: {
   if (!input.paidPlansLive) return { ok: false, reason: "not_live" };
   if (input.plan !== "season") return { ok: false, reason: "plan" };
   if (input.status !== "assigned") return { ok: false, reason: "status" };
-  if (input.expiresAt && input.expiresAt.getTime() <= input.now.getTime()) return { ok: false, reason: "expired" };
+  void input.expiresAt;
   if (!input.matched) return { ok: false, reason: "match" };
   return { ok: true };
 }
 
 export function creditIsDue(input: { status: CreditStatus; expiresAt: Date | null; now: Date }): boolean {
-  if (input.status !== "banked" && input.status !== "pending_cap" && input.status !== "assigned") return false;
-  if (!input.expiresAt) return false;
-  return input.expiresAt.getTime() <= input.now.getTime();
+  void input;
+  return false;
 }
 
 export function decideRevoke(input: {

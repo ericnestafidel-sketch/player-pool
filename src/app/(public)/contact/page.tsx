@@ -5,6 +5,7 @@ import { supportEmail } from "@/lib/legal";
 import { BreadcrumbJsonLd } from "@/components/site-jsonld";
 import { publicMetadata } from "@/lib/seo";
 import { sendContact } from "./actions";
+import { SafetyNotice } from "@/components/safety-notice";
 
 export const metadata: Metadata = publicMetadata({
   title: "Contact",
@@ -39,6 +40,8 @@ async function Contact({
       <p className="lead">
         Email us at <a href={`mailto:${email}`}>{email}</a>, or send a note with this form.
       </p>
+      <p className="meta">An email report goes to staff review. It does not automatically suspend a coach.</p>
+      <SafetyNotice />
       {params.sent === "1" ? <p className="meta">Thanks. We received your note.</p> : null}
       {params.error === "invalid" ? (
         <p className="field-error">

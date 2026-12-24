@@ -61,9 +61,10 @@ async function Success({ searchParams }: { searchParams: Promise<{ session_id?: 
       <h1>Payment received</h1>
       <p className="lead">
         {confirmed
-          ? "This listing is active. Approved coaches can see the player until the season ends."
+          ? "This listing is active. Approved coaches can see the player until the listing ends."
           : "Stripe is confirming the payment. The listing appears on your dashboard when that finishes."}
       </p>
+      <p className="meta">The Stripe receipt stays separate from the player profile.</p>
       <p>
         <Link className="btn gold" href="/parent">
           Back to your players

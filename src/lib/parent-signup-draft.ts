@@ -26,6 +26,7 @@ export function draftFirstPayload(draft: ParentDraftScreen1): ParentDraftPayload
     alsoPlays: draft.alsoPlays,
     level: draft.level,
     guardianAgreed: draft.guardianAgreed,
+    reviewAgreed: draft.reviewAgreed,
     attribution: draft.attribution,
     travelMiles: "",
     note: "",
@@ -46,13 +47,14 @@ export function screen1FromPayload(payload: ParentDraftPayload | null | undefine
     lookingFor,
     level: payload?.level || payload?.skillLevels[0] || "",
     guardianAgreed: payload?.guardianAgreed,
+    reviewAgreed: payload?.reviewAgreed,
     attribution: payload?.attribution,
     step: 3,
   });
 }
 
 export function playerInputFromDraft(draft: ParentDraftScreen1): PlayerInput | null {
-  if (!screen1IsComplete(draft) || !draft.guardianAgreed) return null;
+  if (!screen1IsComplete(draft) || !draft.guardianAgreed || !draft.reviewAgreed) return null;
   return {
     sport: "baseball",
     birthYear: null,

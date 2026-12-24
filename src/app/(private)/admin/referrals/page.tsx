@@ -144,7 +144,7 @@ async function Referrals({ searchParams }: { searchParams: Promise<{ notice?: st
           <form key={credit.id} action={revokeReferralCredit} className="form-actions">
             <p>
               {credit.ownerName} · {credit.kind} · {credit.status} · from {credit.referredName}
-              {credit.assignedEmail ? ` · family ${credit.assignedEmail}` : ""} · expires {credit.expiresAt}
+              {credit.giftCode ? " · gift link" : ""} · does not expire while the program runs
             </p>
             <input type="hidden" name="creditId" value={credit.id} />
             <label htmlFor={`reason-${credit.id}`}>Revoke reason</label>

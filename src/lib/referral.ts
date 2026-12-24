@@ -19,7 +19,6 @@ import { currentSeason } from "@/lib/seasons";
 import {
   CREDIT_EARNED_TEXT,
   SUBSTITUTE_CREDIT_TEXT,
-  assignedExpiresAt,
   coachReferralsEnabled,
   CREDIT_CAP,
   creditIsDue,
@@ -33,7 +32,6 @@ import {
   decideRevoke,
   giftPath,
   invitePath,
-  giftCreditEmailText,
   inviteShareText,
   normalizeEmail,
   paidPlansLaunchedAt,
@@ -781,52 +779,10 @@ export async function assignCreditByEmail(
   creditId: string,
   email: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const db = getDb();
-  if (!db) return { ok: false, error: "Database is not configured yet." };
-  const now = new Date();
-  const normalized = normalizeEmail(email);
-  if (!normalized) return { ok: false, error: "Enter the parent's email address." };
-  try {
-    return await db.transaction(async (tx) => {
-      const credit = await ownedBankedCredit(tx, coachId, creditId);
-      if (!credit) return { ok: false, error: "That credit is not available." };
-      const decision = decideAssign({ status: credit.status as CreditStatus, via: "email", email: normalized, now });
-      if (!decision.ok) return { ok: false, error: "That credit can no longer be given." };
-      await tx
-        .update(referralCredits)
-        .set({
-          status: "assigned",
-          assignedAt: now,
-          assignedEmail: decision.email,
-          assignedVia: "email",
-          expiresAt: decision.expiresAt,
-        })
-        .where(and(eq(referralCredits.id, credit.id), eq(referralCredits.status, "banked")));
-      await writeReferralAudit(tx, {
-        type: "credit_assigned",
-        at: now,
-        actorType: "coach",
-        actorId: coachId,
-        referredCoachId: credit.referredCoachId,
-        creditId: credit.id,
-        detail: { via: "email", email: decision.email },
-      });
-      await promoteIfRoom(tx, coachId, now);
-      return { ok: true as const, email: decision.email };
-    }).then(async (result) => {
-      if (!result.ok) return result;
-      if (coachReferralsEnabled() && result.email) {
-        await sendCoachEmailOutcome(result.email, {
-          subject: "A free season listing credit on Player Pool",
-          text: giftCreditEmailText(),
-        });
-      }
-      return { ok: true as const };
-    });
-  } catch (error) {
-    console.error("Could not assign a referral credit", error instanceof Error ? error.name : "");
-    return { ok: false, error: "That credit could not be given." };
-  }
+  void coachId;
+  void creditId;
+  void email;
+  return { ok: false, error: "Credits use a one-time gift link. Player Pool does not keep a family email." };
 }
 
 export async function assignCreditByGiftLink(
@@ -864,8 +820,9 @@ export async function assignCreditByGiftLink(
           status: "assigned",
           assignedAt: now,
           assignedVia: "gift_link",
+          assignedEmail: null,
           giftCode: code,
-          expiresAt: assignedExpiresAt(now),
+          expiresAt: null,
         })
         .where(and(eq(referralCredits.id, credit.id), eq(referralCredits.status, "banked")));
       await writeReferralAudit(tx, {
@@ -1282,6 +1239,7 @@ export type ReferralAdminSnapshot = {
     status: string;
     referredName: string;
     assignedEmail: string | null;
+    giftCode: string | null;
     expiresAt: string | null;
   }[];
   shareNote: string;
@@ -1339,6 +1297,7 @@ export async function loadReferralAdmin(): Promise<ReferralAdminSnapshot | null>
         kind: referralCredits.kind,
         status: referralCredits.status,
         assignedEmail: referralCredits.assignedEmail,
+        giftCode: referralCredits.giftCode,
         expiresAt: referralCredits.expiresAt,
         ownerName: coaches.fullName,
         referredName: referredCoachRow.fullName,
@@ -1420,6 +1379,7 @@ export async function loadReferralAdmin(): Promise<ReferralAdminSnapshot | null>
       status: row.status,
       referredName: row.referredName,
       assignedEmail: row.assignedEmail,
+      giftCode: row.giftCode,
       expiresAt: format(row.expiresAt),
     })),
     shareNote: SHARE_MEASUREMENT_NOTE,

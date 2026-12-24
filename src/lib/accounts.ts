@@ -9,7 +9,7 @@ import { LEGAL_VERSION } from "@/lib/legal";
 import { getDb } from "@/db";
 import { coachProfileAgeOptions, ORGANIZATIONS } from "@/lib/coach-options";
 import { selectedAges } from "@/lib/coach-profile";
-import { parseCoachApplication, parseSlimCoachApplication } from "@/lib/coach-application";
+import { parseSlimCoachApplication } from "@/lib/coach-application";
 import { planAdminClaim } from "@/lib/admin-record";
 import { playerSignupStatus, SIGNUP_FULL_MESSAGE } from "@/lib/signup-access";
 import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
@@ -420,7 +420,7 @@ export async function submitCoachApplication(
     if (existingCoach) return { ok: true };
   }
 
-  const parsed = formData.get("application") === "slim" ? parseSlimCoachApplication(formData) : parseCoachApplication(formData);
+  const parsed = parseSlimCoachApplication(formData, email);
   if (Object.keys(parsed.fieldErrors).length) return { ok: false, fieldErrors: parsed.fieldErrors };
   const {
     values,
@@ -629,11 +629,45 @@ export async function setCoachStatus(input: {
         userId: coaches.userId,
         foundingCoach: coaches.foundingCoach,
         foundingNumber: coaches.foundingNumber,
+        verifyUrl: coaches.verifyUrl,
+        proofPlatform: coaches.proofPlatform,
+        proofTeamId: coaches.proofTeamId,
+        teamName: coaches.teamName,
+        proofKind: coaches.proofKind,
       })
       .from(coaches)
       .where(eq(coaches.userId, input.coachId))
       .limit(1);
     if (!coach) return false;
+    if (input.status === "approved") {
+      const refs = await tx
+        .select({
+          name: coachReferences.name,
+          role: coachReferences.role,
+          contact: coachReferences.contact,
+        })
+        .from(coachReferences)
+        .where(eq(coachReferences.coachId, input.coachId));
+      const [account] = await tx
+        .select({ email: users.email })
+        .from(users)
+        .where(eq(users.id, input.coachId))
+        .limit(1);
+      const { coachHasVerifiableProof } = await import("@/lib/coach-proof");
+      if (
+        !coachHasVerifiableProof({
+          verifyUrl: coach.verifyUrl,
+          proofPlatform: coach.proofPlatform,
+          proofTeamId: coach.proofTeamId,
+          teamName: coach.teamName,
+          accountEmail: account?.email ?? "",
+          proofKind: coach.proofKind,
+          references: refs,
+        })
+      ) {
+        return false;
+      }
+    }
     let foundingCoach = coach.foundingCoach;
     let foundingNumber = coach.foundingNumber;
     if (input.status === "approved" && !foundingCoach && foundingNumber == null) {
@@ -668,7 +702,15 @@ export async function setCoachStatus(input: {
     });
     return true;
   });
-  if (!updated) return { ok: false, error: "Coach not found." };
+  if (!updated) {
+    return {
+      ok: false,
+      error:
+        input.status === "approved"
+          ? "Approval needs at least one verifiable item: a team or club page that names the coach, a USSSA, Perfect Game, or GameChanger listing, a club-domain email, or a league or club admin reference."
+          : "Coach not found.",
+    };
+  }
   try {
     await mergePublicMetadata(input.coachId, { role: "coach", coachStatus: input.status });
   } catch (error) {

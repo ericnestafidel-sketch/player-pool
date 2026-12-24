@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BreadcrumbJsonLd } from "@/components/site-jsonld";
 import { publicMetadata } from "@/lib/seo";
+import { COACH_APPROVAL_WORDING, COACH_PROOF_REQUIREMENT, FOUNDING_COACH_NOTE } from "@/lib/coach-approval-copy";
 
 export const metadata: Metadata = publicMetadata({
   title: "How coach approval works",
@@ -19,21 +20,15 @@ export default function HowApprovalWorksPage() {
       </p>
       <h1>How coach approval works</h1>
       <p className="lead">
-        We hand-approve every coach before any player profile opens. Player Pool does not run a
-        criminal background check, identity verification, or SafeSport (or equivalent) training
-        check. We review the materials the coach submits and may call a reference. Approval is a
-        manual review with the coach&apos;s self-attestation; it is not a safety certification, an
-        identity guarantee, or an endorsement of a coach or team.
+        We hand-approve every coach before any player profile opens. {COACH_APPROVAL_WORDING}{" "}
+        {FOUNDING_COACH_NOTE}
       </p>
       <h2>What you submit</h2>
       <ul>
+        <li>{COACH_PROOF_REQUIREMENT}</li>
         <li>
-          At least one of: a team website, a league listing, a team social page, a tournament roster,
-          or a short call with us
-        </li>
-        <li>
-          A reference is optional (another coach, a director, or a parent from a current or recent
-          team). We may ask for one before approval
+          A reference is a league director or club admin. We email that person and log the reply.
+          Reference contacts stay with admins.
         </li>
         <li>
           Agreement to the <Link href="/conduct">Coach Code of Conduct</Link> and the{" "}
@@ -48,7 +43,7 @@ export default function HowApprovalWorksPage() {
       </p>
       <h2>After approval</h2>
       <p>
-        Parents can block or report a coach. A report suspends that coach while we review it. A coach
+        Parents can block or report a coach. A parent Report immediately suspends that coach while we review it. A listing report or an email report goes to staff review and does not automatically suspend a coach. A coach
         can block or report a parent thread. We can hide a profile or suspend the contact from the
         admin queue. A coach can also be removed or suspended for conduct problems. Coach contact
         information is never shown, and all messaging stays in the app. Only approved coaches can post

@@ -1,5 +1,5 @@
 /**
- * Parent signup draft. Anonymous player basics only on Screens 1–2 — no name, email, phone, or photo.
+ * Parent signup draft. Player basics only on Screens 1–2 — no name, email, phone, or photo.
  * The draft lives in localStorage until the parent enters an email on Screen 3.
  */
 
@@ -57,6 +57,7 @@ export type ParentDraftScreen1 = {
   attribution: DraftAttribution;
   step: 1 | 2 | 3;
   guardianAgreed: boolean;
+  reviewAgreed: boolean;
   rescueOptIn: boolean;
   email: string;
   draftToken: string;
@@ -86,6 +87,7 @@ export function emptyParentDraftScreen1(now = new Date()): ParentDraftScreen1 {
     attribution: {},
     step: 1,
     guardianAgreed: false,
+    reviewAgreed: false,
     rescueOptIn: false,
     email: "",
     draftToken: "",
@@ -226,6 +228,7 @@ export function parseParentDraftScreen1(value: unknown, now = new Date()): Paren
     attribution: allowedAttribution(raw.attribution),
     step: raw.step === 2 || raw.step === 3 ? raw.step : 1,
     guardianAgreed: raw.guardianAgreed === true,
+    reviewAgreed: raw.reviewAgreed === true,
     rescueOptIn: raw.rescueOptIn === true,
     email: allowedDraftEmail(raw.email),
     draftToken: allowedDraftToken(raw.draftToken),
@@ -279,7 +282,7 @@ export function writeParentDraftScreen1(
   now = new Date(),
 ): ParentDraftScreen1 {
   const next = parseParentDraftScreen1({ ...draft, updatedAt: now.toISOString() }, now);
-  if (!storage) return next;
+  if (!storage || !next.guardianAgreed) return next;
   try {
     storage.setItem(PARENT_DRAFT_STORAGE_KEY, JSON.stringify(next));
   } catch {

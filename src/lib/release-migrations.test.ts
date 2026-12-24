@@ -44,8 +44,12 @@ test("production release migrations apply 0025 and record it after 0024", () => 
   assert.ok(recorded27 > searchAlerts);
   assert.ok(neededBy > recorded27);
   assert.ok(recorded28 > neededBy);
-  assert.match(script, /Release migrations through 0028 are applied/);
-  assert.doesNotMatch(script, /through 0027 are applied/);
+  const approvalLog = script.indexOf("drizzle/0029_coach_approval_log.sql");
+  const recorded29 = script.indexOf('recordJournal("0029_coach_approval_log")');
+  assert.ok(approvalLog > recorded28);
+  assert.ok(recorded29 > approvalLog);
+  assert.match(script, /Release migrations through 0029 are applied/);
+  assert.doesNotMatch(script, /through 0028 are applied/);
 });
 
 test("0026 filled-check and reply-nudge SQL is idempotent", () => {

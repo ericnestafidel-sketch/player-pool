@@ -12,6 +12,7 @@ import {
 } from "@/lib/city-12u";
 import { PERFECT_GAME_FACT } from "@/lib/indy-12u";
 import type { PlayerSignupStatus } from "@/lib/signup-access";
+import { COACH_APPROVAL_WORDING, FOUNDING_COACH_NOTE } from "@/lib/coach-approval-copy";
 
 /**
  * Chicago and Cincinnati 12U pages. Same pattern as Indianapolis 12U: live public Needs
@@ -107,8 +108,8 @@ export function City12uPage({
           <h2>For parents — a few tournaments, not a full season?</h2>
           <p>
             Not every kid wants a full travel schedule. Some want to sub a few weekends, guest-play a
-            tournament, or find the right team without tryout season pressure. List your player as an
-            anonymous Player # with positions, level, and county. Approved coaches searching for a 12U player
+            tournament, or find the right team without tryout season pressure. List your player by
+            number with positions, level, and county. Approved coaches searching for a 12U player
             can find them — and you decide who to talk to.
           </p>
           <p className="cta-row">
@@ -142,7 +143,7 @@ export function City12uPage({
           <p>
             No player names. No towns or schools. No emails or phone numbers shared — location is county and
             state only, and messages stay inside Player Pool. Coaches are approved by hand before they can
-            search or post. A parent sees the team name only after applying, inside the in-app thread.
+            search or post. {COACH_APPROVAL_WORDING} {FOUNDING_COACH_NOTE} A parent sees the team name only after applying, inside the in-app thread.
           </p>
         </section>
         <section>

@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { cookies } from "next/headers";
 import {
+  affiliateAgreements,
   affiliatePayouts,
   affiliateTouches,
   boardPosts,
@@ -9,7 +10,9 @@ import {
 } from "@/db/schema";
 import { getDb } from "@/db";
 import {
+  AFFILIATE_AGE_GROUPS,
   AFFILIATE_COOKIE,
+  AFFILIATE_STATES,
   NEED_VERIFY_CENTS,
   PLAYER_LIVE_MS,
   PLAYER_VERIFY_CENTS,
@@ -37,6 +40,53 @@ export async function readAffiliateCookie() {
   } catch {
     return null;
   }
+}
+
+async function sourceHasAgreement(source: string): Promise<boolean> {
+  const db = getDb();
+  if (!db || !source) return false;
+  const [row] = await db
+    .select({ source: affiliateAgreements.source })
+    .from(affiliateAgreements)
+    .where(eq(affiliateAgreements.source, source))
+    .limit(1);
+  return Boolean(row);
+}
+
+export async function recordAffiliateAgreement(input: {
+  source: string;
+  signedBy: string;
+  note: string;
+}): Promise<{ ok: true } | { ok: false }> {
+  const db = getDb();
+  const source = input.source.trim();
+  const signedBy = input.signedBy.trim();
+  if (!db || source.length < 2 || signedBy.length < 2) return { ok: false };
+  await db
+    .insert(affiliateAgreements)
+    .values({
+      source,
+      signedAt: new Date(),
+      signedBy,
+      note: input.note.trim().slice(0, 400),
+    })
+    .onConflictDoUpdate({
+      target: affiliateAgreements.source,
+      set: { signedAt: new Date(), signedBy, note: input.note.trim().slice(0, 400) },
+    });
+  return { ok: true };
+}
+
+export async function loadAffiliateAgreements(): Promise<{ source: string; signedAt: Date; signedBy: string }[]> {
+  const db = getDb();
+  if (!db) return [];
+  return db
+    .select({
+      source: affiliateAgreements.source,
+      signedAt: affiliateAgreements.signedAt,
+      signedBy: affiliateAgreements.signedBy,
+    })
+    .from(affiliateAgreements);
 }
 
 function deletedReason(input: PlayerPayoutInput): string | null {
@@ -88,11 +138,22 @@ export async function persistPlayerAffiliate(input: {
         other.county.toLowerCase() === input.county.toLowerCase() &&
         other.createdAt < input.createdAt,
     );
+    const extraPlayer = siblings.some(
+      (other) =>
+        other.id !== input.playerId &&
+        !other.adminTest &&
+        other.createdAt < input.createdAt &&
+        AFFILIATE_AGE_GROUPS.includes(other.ageGroup as (typeof AFFILIATE_AGE_GROUPS)[number]) &&
+        AFFILIATE_STATES.includes(other.state.trim().toUpperCase() as (typeof AFFILIATE_STATES)[number]),
+    );
+    const agreementSigned = await sourceHasAgreement(touch.source);
     const payoutInput: PlayerPayoutInput = {
       state: input.state,
       ageGroup: input.ageGroup,
       test: input.adminTest,
       duplicate,
+      extraPlayer,
+      agreementSigned,
       createdAt: input.createdAt,
       deletedAt: null,
       alreadyVerified: false,
@@ -172,7 +233,13 @@ type NeedRow = {
   test: boolean;
 };
 
-function needInput(row: NeedRow, now: Date, alreadyVerified: boolean): NeedPayoutInput {
+function needInput(
+  row: NeedRow,
+  now: Date,
+  alreadyVerified: boolean,
+  extraNeed = false,
+  agreementSigned = true,
+): NeedPayoutInput {
   const today = indianaDateKey(now);
   const liveNow =
     row.coachStatus === "approved" &&
@@ -189,6 +256,8 @@ function needInput(row: NeedRow, now: Date, alreadyVerified: boolean): NeedPayou
     removed: Boolean(row.removedAt),
     hidden: Boolean(row.hiddenAt),
     alreadyVerified,
+    extraNeed,
+    agreementSigned,
   };
 }
 
@@ -203,6 +272,7 @@ export async function settleCoachNeedPayouts(coachId?: string): Promise<void> {
       .select({
         id: boardPosts.id,
         coachId: boardPosts.coachId,
+        createdAt: boardPosts.createdAt,
         state: boardPosts.state,
         ageGroup: boardPosts.ageGroup,
         closedAt: boardPosts.closedAt,
@@ -225,9 +295,15 @@ export async function settleCoachNeedPayouts(coachId?: string): Promise<void> {
       .innerJoin(coaches, eq(coaches.userId, affiliateTouches.coachId))
       .leftJoin(affiliatePayouts, eq(affiliatePayouts.needId, boardPosts.id))
       .where(and(filters, isNull(affiliateTouches.playerId)));
-    for (const row of rows) {
+    const claimedNeedCoaches = new Set(
+      rows.filter((row) => row.verifiedAt).map((row) => row.coachId),
+    );
+    const ordered = [...rows].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+    for (const row of ordered) {
       if (!row.touchId) continue;
       const test = /^test\b/i.test(row.fullName.trim()) || /^test\b/i.test(row.teamName.trim());
+      const extraNeed = claimedNeedCoaches.has(row.coachId) && !row.verifiedAt;
+      const agreementSigned = await sourceHasAgreement(row.source);
       const decision = needPayoutDecision(
         needInput(
           {
@@ -248,11 +324,22 @@ export async function settleCoachNeedPayouts(coachId?: string): Promise<void> {
           },
           now,
           Boolean(row.verifiedAt),
+          extraNeed,
+          agreementSigned,
         ),
       );
+      if (decision === "verified") claimedNeedCoaches.add(row.coachId);
       if (decision === "pending") continue;
       const reason =
-        decision === "ineligible" ? (test ? "test" : row.removedAt ? "removed" : "hidden") : null;
+        decision === "ineligible"
+          ? extraNeed
+            ? "extra-need"
+            : test
+              ? "test"
+              : row.removedAt
+                ? "removed"
+                : "hidden"
+          : null;
       if (!row.payoutId) {
         await db
           .insert(affiliatePayouts)
@@ -335,11 +422,29 @@ async function settlePlayerPayouts(): Promise<void> {
         other.county.toLowerCase() === row.county.toLowerCase() &&
         other.createdAt < row.createdAt,
     );
+    const extraPlayer = siblings.some(
+      (other) =>
+        other.id !== row.playerId &&
+        other.parentId === row.parentId &&
+        !other.adminTest &&
+        other.createdAt < row.createdAt &&
+        AFFILIATE_AGE_GROUPS.includes(other.ageGroup as (typeof AFFILIATE_AGE_GROUPS)[number]) &&
+        AFFILIATE_STATES.includes(other.state.trim().toUpperCase() as (typeof AFFILIATE_STATES)[number]),
+    );
+    const [touch] = await db
+      .select({ source: affiliateTouches.source })
+      .from(affiliatePayouts)
+      .innerJoin(affiliateTouches, eq(affiliateTouches.id, affiliatePayouts.touchId))
+      .where(eq(affiliatePayouts.id, row.payoutId))
+      .limit(1);
+    const agreementSigned = await sourceHasAgreement(touch?.source ?? "");
     const payoutInput: PlayerPayoutInput = {
       state: row.state,
       ageGroup: row.ageGroup,
       test: row.adminTest,
       duplicate,
+      extraPlayer,
+      agreementSigned,
       createdAt: row.createdAt,
       deletedAt: row.deletedAt,
       alreadyVerified: false,

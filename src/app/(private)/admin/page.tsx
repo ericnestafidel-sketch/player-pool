@@ -10,6 +10,10 @@ import { AdminQueueTabs, PlayersAdmin } from "./players-panel";
 import { BASEBALL_LEVELS, BASEBALL_POSITIONS } from "@/lib/coach-options";
 import { ON_BEHALF_AGES, ON_BEHALF_STATES } from "@/lib/on-behalf-need";
 import { postNeedOnBehalfAction, askForInfo, moderatePost, resendWelcomeEmail, sendParentWelcomeEmailsNow, sendWelcomeEmailsNow, reviewReport, reviewThreadReport, toggleFoundingCoach, updateCoachStatus } from "./actions";
+import { CoachApprovalLogForm } from "@/components/coach-approval-log-form";
+import { loadApprovalLogs } from "@/lib/coach-approval-log-store";
+import { backfillApprovalLog } from "@/lib/coach-approval-log";
+import { COACH_PROOF_REQUIREMENT } from "@/lib/coach-approval-copy";
 import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
 import { listOpenBoardReports } from "@/lib/board";
 import { listOpenThreadReports } from "@/lib/threads";
@@ -188,6 +192,7 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
         infoRequestNote: coaches.infoRequestNote,
         createdAt: coaches.createdAt,
         approvedAt: coaches.approvedAt,
+        approvedBy: coaches.approvedBy,
         welcomeEmailedAt: coaches.welcomeEmailedAt,
         approverEmail: approver.email,
         email: users.email,
@@ -235,6 +240,7 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
   ]);
 
   const referralNotes = await approvalReferralNotes(coachRows.map((row) => row.userId));
+  const approvalLogs = await loadApprovalLogs();
   const views = new Map(viewRows.map((row) => [row.coachId, Number(row.total)]));
   const sentToday = new Map(todayRows.map((row) => [row.coachId, Number(row.total)]));
   const openReports = reportRows.filter((report) => report.status === "open");
@@ -255,6 +261,7 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
       {params.notice === "founding-full" ? (
         <p className="field-error">The {FOUNDING_COACH_LIMIT} founding coach spots are filled.</p>
       ) : null}
+      {params.notice === "proof-required" ? <p className="field-error">{COACH_PROOF_REQUIREMENT}</p> : null}
       <h1>Coach approvals</h1>
       <WelcomeNotice params={params} />
       <form action={sendWelcomeEmailsNow}>
@@ -274,9 +281,11 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
         marked as welcomed are skipped; use &quot;Resend welcome&quot; on a coach to send it again.
       </p>
       <p className="meta">
-        Hand-approve every coach before they can see profiles. Any verified address in ADMIN_EMAILS, and
-        any account with role admin, can use this queue. Email and phone on this screen are for your
-        review only. They are not shown to parents or on player pages.
+        Hand-approve every coach before they can see profiles. {COACH_PROOF_REQUIREMENT} Current
+        review looks the coach up on Facebook and online, checks the coach or team website listing,
+        and does a Google search. That review is not a background check. Any verified address in
+        ADMIN_EMAILS, and any account with role admin, can use this queue. Email and phone on this
+        screen are for your review only. They are not shown to parents or on player pages.
       </p>
       <div className="reports">
         <h3>Reports</h3>
@@ -419,6 +428,22 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
               </p>
               <p className="meta">Account id: {coach.userId}</p>
               <ProofList coach={coach} references={refs} />
+              <CoachApprovalLogForm
+                log={
+                  approvalLogs.get(coach.userId) ??
+                  backfillApprovalLog({
+                    coachId: coach.userId,
+                    fullName: coach.fullName,
+                    teamName: coach.teamName,
+                    county: coach.county,
+                    state: coach.state,
+                    email: coach.email,
+                    approvedAt: coach.approvedAt,
+                    approvedBy: coach.approvedBy,
+                    verifyUrl: coach.verifyUrl,
+                  })
+                }
+              />
               {invited ? (
                 <>
                   <p className="meta">{invited.line}</p>

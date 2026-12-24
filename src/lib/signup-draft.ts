@@ -40,6 +40,7 @@ export type CoachDraftPayload = {
   refRole: string;
   refEmail: string;
   verifyByEmail: boolean;
+  clubEmail: boolean;
 };
 
 export type ParentDraftPayload = {
@@ -62,6 +63,7 @@ export type ParentDraftPayload = {
   alsoPlays: string[];
   level: string;
   guardianAgreed: boolean;
+  reviewAgreed: boolean;
   attribution: Record<string, string>;
 };
 
@@ -133,6 +135,7 @@ export function parentDraftPayload(value: unknown): ParentDraftPayload {
     alsoPlays: stringList(raw.alsoPlays, 8),
     level: text(raw.level, 40),
     guardianAgreed: raw.guardianAgreed === true,
+    reviewAgreed: raw.reviewAgreed === true,
     attribution: attributionRecord(raw.attribution),
   };
 }
@@ -176,6 +179,7 @@ export function coachDraftPayload(value: unknown): CoachDraftPayload {
     refRole: text(raw.refRole, 40),
     refEmail: normalizeDraftEmail(raw.refEmail) ?? "",
     verifyByEmail: raw.verifyByEmail === true || raw.verifyByEmail === "on",
+    clubEmail: raw.clubEmail === true || raw.clubEmail === "on",
   };
 }
 
@@ -231,6 +235,7 @@ export function coachDraftFromForm(formData: FormData): CoachDraftPayload {
     refRole: formData.get("refRole"),
     refEmail: formData.get("refEmail"),
     verifyByEmail: formData.get("verifyByEmail"),
+    clubEmail: formData.get("clubEmail"),
   });
 }
 

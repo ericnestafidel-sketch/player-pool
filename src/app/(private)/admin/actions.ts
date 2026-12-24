@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { saveCoachChecklist, saveInfoRequest, setCoachStatus, setFoundingCoach } from "@/lib/accounts";
+import { saveApprovalLog } from "@/lib/coach-approval-log-store";
+import { unknownText } from "@/lib/coach-approval-log";
 import { moderateBoardPost } from "@/lib/board";
 import { resolveReport, resolveThreadReport } from "@/lib/threads";
 import { adminGate, adminPlayerDeleteIntent } from "@/lib/admin-players";
@@ -39,11 +41,34 @@ export async function updateCoachStatus(formData: FormData) {
   const status = formData.get("status");
   if (status !== "approved" && status !== "denied" && status !== "suspended") return;
   const reason = formData.get("reason");
-  await setCoachStatus({
+  const result = await setCoachStatus({
     adminId,
     coachId: coachId(formData),
     status,
     reason: typeof reason === "string" ? reason.trim() : "",
+  });
+  revalidatePath("/admin");
+  if (!result.ok && status === "approved") redirect("/admin?notice=proof-required");
+}
+
+export async function saveCoachApprovalLog(formData: FormData) {
+  const adminId = await requireAdminId();
+  const id = coachId(formData);
+  if (!id) return;
+  const contacted = formData.get("referenceContacted");
+  const recheck = formData.get("recheckDate");
+  void adminId;
+  await saveApprovalLog({
+    coachId: id,
+    checkedFacebook: formData.get("facebook") === "on",
+    checkedOnline: formData.get("online") === "on",
+    checkedTeamWebsite: formData.get("teamWebsite") === "on",
+    checkedGoogle: formData.get("google") === "on",
+    sourceLinks: unknownText(typeof formData.get("sourceLinks") === "string" ? String(formData.get("sourceLinks")) : ""),
+    resultNotes: unknownText(typeof formData.get("resultNotes") === "string" ? String(formData.get("resultNotes")) : ""),
+    referenceContacted: contacted === "yes" || contacted === "no" ? contacted : "unknown",
+    referenceReply: unknownText(typeof formData.get("referenceReply") === "string" ? String(formData.get("referenceReply")) : ""),
+    recheckDate: typeof recheck === "string" && /^\d{4}-\d{2}-\d{2}$/.test(recheck) ? recheck : null,
   });
   revalidatePath("/admin");
 }

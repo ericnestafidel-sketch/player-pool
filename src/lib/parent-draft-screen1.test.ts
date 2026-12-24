@@ -104,6 +104,7 @@ test("localStorage restore keeps Screen 1 answers and first-touch attribution", 
     level: "Not sure",
     alsoPlaysSkipped: false,
     levelSkipped: false,
+    guardianAgreed: true,
     attribution: { utm_source: "facebook", utm_medium: "paid", ref: "pg" },
   });
   const restored = readParentDraftScreen1(storage);
@@ -126,6 +127,7 @@ test("a localStorage draft older than 14 days is discarded", () => {
       county: "Hamilton",
       primaryPosition: "Shortstop",
       lookingFor: "roster",
+      guardianAgreed: true,
     },
     new Date("2026-12-01T00:00:00.000Z"),
   );
@@ -150,6 +152,30 @@ test("UTM and referral params are captured and a later empty visit does not wipe
     ref: "pg",
     utm_content: "story",
   });
+});
+
+test("a player draft is not saved until the parent confirms they are a guardian", () => {
+  const storage = memoryStorage();
+  writeParentDraftScreen1(storage, {
+    ...emptyParentDraftScreen1(),
+    ageGroup: "12U",
+    state: "IN",
+    county: "Hamilton",
+    primaryPosition: "Shortstop",
+    lookingFor: "both",
+    guardianAgreed: false,
+  });
+  assert.equal(storage.data[PARENT_DRAFT_STORAGE_KEY], undefined);
+  writeParentDraftScreen1(storage, {
+    ...emptyParentDraftScreen1(),
+    ageGroup: "12U",
+    state: "IN",
+    county: "Hamilton",
+    primaryPosition: "Shortstop",
+    lookingFor: "both",
+    guardianAgreed: true,
+  });
+  assert.equal(readParentDraftScreen1(storage).ageGroup, "12U");
 });
 
 test("free-spot copy uses a verified count and does not invent 0 from unknown values", () => {

@@ -127,7 +127,7 @@ export default async function HomePage({
           <ul>
             <li>Only parents create accounts — kids never sign up.</li>
             <li>Profiles are visible only to logged-in, hand-approved coaches.</li>
-            <li>Players appear as a number (Player #234), never by name.</li>
+            <li>Players are listed by number (Player #234), never by name. A listing is not anonymous.</li>
             <li>Location shows state and county only — never a town or home address.</li>
             <li>
               No parent or player email or phone is shown. Messages stay inside Player Pool, and

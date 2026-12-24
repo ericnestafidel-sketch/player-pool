@@ -88,6 +88,8 @@ test("a player verifies once at day 14, and test, duplicate, and early delete ne
   assert.equal(playerPayoutDecision(player({ state: "KY" }), NOW), "ineligible");
   assert.equal(playerPayoutDecision(player({ ageGroup: "18U" }), NOW), "ineligible");
   assert.equal(playerPayoutDecision(player({ ageGroup: "7U" }), NOW), "ineligible");
+  assert.equal(playerPayoutDecision(player({ extraPlayer: true }), NOW), "ineligible");
+  assert.equal(playerPayoutDecision(player({ agreementSigned: false }), NOW), "pending");
 });
 
 test("a coach Need counts only after hand approval and a live or previously live post", () => {
@@ -110,6 +112,8 @@ test("a coach Need counts only after hand approval and a live or previously live
     needPayoutDecision({ ...base, coachApproved: true, liveNow: false, removed: true, alreadyVerified: true }),
     "verified",
   );
+  assert.equal(needPayoutDecision({ ...base, coachApproved: true, liveNow: true, extraNeed: true }), "ineligible");
+  assert.equal(needPayoutDecision({ ...base, coachApproved: true, liveNow: true, agreementSigned: false }), "pending");
 });
 
 test("the admin report matches a seeded set and does not cap owed amount", () => {

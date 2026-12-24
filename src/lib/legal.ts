@@ -1,5 +1,5 @@
 /** Stored with a parent's terms acceptance and a coach's conduct agreement. */
-export const LEGAL_VERSION = "2026-12-22";
+export const LEGAL_VERSION = "2026-12-24";
 
 export const LEGAL_EFFECTIVE_DATE = "November 20, 2026";
 
