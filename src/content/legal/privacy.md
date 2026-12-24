@@ -6,7 +6,7 @@
 
 This policy explains what Player Pool collects, why, who can see it, how long we keep it, and the choices you have. We wrote it in plain language on purpose. If anything is unclear, email us at {{SUPPORT_EMAIL}}.
 
-**Who we are.** Player Pool is operated by Coach Eric LLC, an Indiana limited liability company doing business as Player Pool ("Player Pool," "we," "us"). Mailing address coming soon. Email: {{SUPPORT_EMAIL}}.
+**Who we are.** Player Pool is operated by Coach Eric LLC, an Indiana limited liability company doing business as Player Pool ("Player Pool," "we," "us"). 52 E Main St Ste 3 #2172, Danville, IN 46122. Email: {{SUPPORT_EMAIL}}.
 
 ---
 
@@ -302,8 +302,7 @@ If we make a material change to this policy, we'll email account holders **at le
 
 ## 13. Contact
 
-Coach Eric LLC, doing business as Player Pool
-Mailing address coming soon.
+Coach Eric LLC, doing business as Player Pool, 52 E Main St Ste 3 #2172, Danville, IN 46122
 {{SUPPORT_EMAIL}}
 
 To report a safety concern about a child, use the Report button on the site or email us. A parent Report on a coach immediately suspends that coach while we review it. A listing report or an email report goes to staff review and does not automatically suspend a coach. **If you suspect abuse, report it directly to the authorities without waiting for Player Pool.** Childhelp at 1-800-422-4453 is support, not an official report. In Indiana, call DCS at 1-800-800-5556. In Illinois, call DCFS at 1-800-252-2873. In Ohio, call 1-855-642-4453. Call 911 in an emergency. If we have reason to believe a child is being abused, neglected, exploited, or groomed, we will report it to the appropriate authorities.
