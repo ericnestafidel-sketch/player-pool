@@ -1,8 +1,8 @@
 # Terms of Use
 
-**Last updated December 22, 2026**
+**Last updated [DATE]**
 
-**Effective November 20, 2026**
+**Effective [DATE]**
 
 These Terms of Use ("Terms") are an agreement between you and **Coach Eric LLC**, an Indiana limited liability company doing business as **Player Pool** ("Player Pool," "we," "us"). They cover your use of the Player Pool website and services. Please read them. **Section 9 (refunds), Section 14 (limits on our liability), and Section 16 (disputes) are especially important.**
 
@@ -12,7 +12,7 @@ By creating an account, checking the agreement box, or using Player Pool, you ag
 
 ## 1. What Player Pool is (and isn't)
 
-Player Pool is an online listing and search tool launching in Indiana, Illinois, and Ohio. Parents list their youth baseball player without showing a name, contact information, or address, and travel coaches our staff has approved search those listings and message Parents through the site. A highlight video can show the player's face and may make the player identifiable.
+Player Pool is an online listing and search tool launching in Indiana, Illinois, and Ohio. Parents list their youth baseball player by number, without showing a name, contact information, or address, and travel coaches we have approved by hand search those listings and message Parents through the site. A listing is not anonymous. A highlight video can identify the child. An unlisted link can be forwarded, and removing it from Player Pool does not remove the video.
 
 Player Pool **is not** a team, league, club, recruiter, agent, or tournament organizer. We don't run tryouts, games, practices, or travel. We aren't a party to any arrangement between a Parent and a Coach or team.
 
@@ -37,17 +37,17 @@ Player Pool **is not** a team, league, club, recruiter, agent, or tournament org
 - One account per person. Don't share your login or let anyone else use your account. You're responsible for activity on your account.
 - Tell us right away at {{SUPPORT_EMAIL}} if you think your account has been misused.
 - **How you sign in.** Parent sign-up creates the account with an email magic link and a verification code. It does not ask you to invent a password, and it does not offer Google. You can add a password later in the account if you want one. Returning parents can still sign in with an email address and password. You can also, if you choose, use **Continue with Google** on sign-in. If you use Google, your Google account is also subject to Google's own terms. Either way, the same Player Pool rules apply: Parents must be 18 or older, and Coaches must be approved by us before they can use Coach features. Signing in with Google doesn't change who can use Player Pool.
-- **Unfinished sign-ups.** Parent sign-up saves the player card in this browser before any account exists. After you enter an email, we keep a server-side draft token so the same card can finish if the magic link opens in another browser. Unfinished drafts are never public and expire after 14 days. If you check the box after giving an email, we may email you once more if you still have not finished. That email's only purpose is to finish the sign-up, and it includes an unsubscribe link. A parent draft does not include a child's name, email, or phone. Contact with a coach still goes through Player Pool. We show county and state only.
+- **Unfinished sign-ups.** Before we save any player details, including a draft, you confirm you are 18 or older and the player's parent or legal guardian. After that confirmation, parent sign-up saves the player card in this browser before any account exists. After you enter an email, we keep a server-side draft token so the same card can finish if the magic link opens in another browser. Unfinished drafts are never public and expire after 14 days. If you check the box after giving an email, we may email you once more if you still have not finished. That email's only purpose is to finish the sign-up, and it includes an unsubscribe link. A parent draft does not include a child's name, email, or phone. Contact with a coach still goes through Player Pool. We show county and state only.
 
 ---
 
 ## 4. Coach approval: what it means
 
-Our experienced baseball staff reviews every Coach request by hand. Any one proof lets the request reach that review: an https link, a team ID or team name on USSSA, Perfect Game, or GameChanger, the name and email of a league director, tournament director, or club admin, or a request that we email the Coach's account address with a question or two before approving. We store a reference's name and email, and a team ID, to verify the Coach. Admins see them. They are not public, and they are not shown to parents or other coaches. The Coach also signs a self-attestation in the Coach Code of Conduct.
+We review every Coach request by hand. Approval needs at least one verifiable item: a team or club page that names the coach, a USSSA, Perfect Game, or GameChanger team listing, a club-domain email, or a league or club admin reference we email and whose reply we log. A team name alone, or asking us to email the Coach, is not enough. We store a reference's name and email, and a team ID, to verify the Coach. Admins see them. They are not public, and they are not shown to parents or other coaches. The Coach also signs a self-attestation in the Coach Code of Conduct.
 
 When you submit a Coach application, we email you from alerts@player-pool.net to confirm we received it. Approval is done by hand and usually takes 24–48 hours, and we email you either way once it is reviewed. If we can't approve the application, that email says so and tells you to write {{SUPPORT_EMAIL}} if you think it's a mistake or you have updated proof. If we need more information, we email you the request and a link back to your application status page. When we approve you, that email links first to posting your first open spot, then to searching players, and to your personal invite link when referrals are on. It also says you will get an email when a new player within about 45 miles matches an open Need you posted, and how to turn that off. A failed email does not undo the saved application or the approval decision.
 
-**Player Pool does not run a criminal background check, identity verification, or SafeSport (or equivalent) training check.** We review the materials the Coach submits and may call a reference. We do not independently verify a Coach's criminal history, and approval is not a safety certification, an identity guarantee, or an endorsement of any Coach or team. We can't verify everything a Coach tells us, and we can't monitor what happens off the site.
+**We review applications by hand and may contact a reference. We do not verify identity, run background checks or confirm SafeSport training. Before meeting, call the club directly to confirm the coach's role and safety checks.** Founding Coach is an early label only, not a safety check. Approval is not a safety certification, an identity guarantee, or an endorsement of any Coach or team. We can't verify everything a Coach tells us, and we can't monitor what happens off the site.
 
 **Parents are responsible for deciding whether to respond to a Coach, for checking a Coach and team themselves** (for example, by confirming the team with its organization and asking about background checks and SafeSport training), and for supervising every contact and meeting involving their child.
 
@@ -62,7 +62,7 @@ Player profiles are visible only to signed-in Coaches we've approved, only while
 - the player's school, town, street address, or exact location;
 - any email, phone number, or social media handle.
 
-A profile does not show a player's name, contact information, or address, but a highlight video can show the player's face and may make the player identifiable. Only approved Coaches can open the links inside Player Pool, but a "public" YouTube or Hudl link can also be opened by anyone who has the URL. **We recommend "unlisted" YouTube or Hudl links**, with no name, jersey number, or school in the title, description, or on screen. By adding a video link, you grant Player Pool permission to show that link to approved Coaches and confirm you have the right to share the recording, including the player's likeness and any other children who appear.
+A profile is listed by number and does not show a player's name, contact information, or address. A listing is not anonymous. A highlight video can identify the child. An unlisted link can be forwarded. Removing the link from Player Pool does not remove the video from YouTube or Hudl. Only approved Coaches can open the links inside Player Pool, but a "public" YouTube or Hudl link can also be opened by anyone who has the URL. **We recommend "unlisted" YouTube or Hudl links**, with no name, jersey number, or school in the title, description, or on screen. By adding a video link, you grant Player Pool permission to show that link to approved Coaches and confirm you have the right to share the recording, including the player's likeness and any other children who appear. Before we save any player details, including a draft, you confirm you are 18 or older and the player's parent or legal guardian. You review the details and any highlight video and agree before the profile shows.
 
 You're responsible for the accuracy of everything you post. Stats and descriptions must be honest.
 
@@ -104,7 +104,7 @@ Player Pool staff may reassign a Need, including one we posted on a Coach's beha
 
 You may not:
 1. contact, or try to contact, a player directly, in person or online, or try to identify, locate, or follow a player or family beyond what the Parent chooses to share;
-2. copy, screenshot, scrape, download, sell, or share player information outside Player Pool, except a Coach sharing with their own team's coaching staff for that team's roster decisions;
+2. copy, screenshot, scrape, download, sell, or share player information outside Player Pool, including with a Coach's own staff. Each staff member needs their own approved account. Lawful safety reports and evidence preservation are excepted;
 3. post anything sexual, violent, harassing, hateful, threatening, false, or misleading;
 4. send spam, pressure tactics, or repeated messages after a Parent declines or doesn't respond;
 5. use Player Pool for anything other than youth baseball team placement (no selling, camps or lessons marketing, surveys, or recruiting for other businesses) unless we agree in writing;
@@ -122,7 +122,7 @@ Coaches use Player Pool free.
 - **Current launch:** The first 100 players automatically get the current season free, with no promo code and no payment. The current season is **Spring 2027**, November 1, 2026 through May 31, 2027.
 - **What you get:** your player's profile is shown to approved Coaches through the last day of that free season, May 31, 2027.
 - **Seasons:** Spring 2027 is November 1, 2026 through May 31, 2027. Summer is June 1 through August 31. Fall is September 1 through October 31.
-- **Paid plans are not offered yet.** If we offer paid listings later, the prices and terms will be posted on the site, and you will be asked to agree to them before anyone is charged.
+- **Paid plans are not offered yet.** Checkout is built and stays gated until paid listings open. When paid listings open, the prices are **$25 per player** for the rest of the selected season, or **$60 per player** for 12 months from activation. Payment is a one-time Stripe payment. There is no auto-renew. Checkout shows the start date, end date, total, and refund deadline. The Stripe receipt stays separate from the player profile.
 - **No automatic renewal.** We never charge you unless you agree to a paid listing. When the free season ends, the profile is hidden from Coaches until a later listing option is available and you choose it. Nothing else happens. If paid listings are offered later, they also will not auto-renew: you pay once for the season or period you choose and are never charged again unless you choose another listing.
 - **Payments**, if and when paid listings are offered, will be processed by Stripe under Stripe's terms. We never see or store your card number.
 - **Taxes** will be added if the law requires it and shown before you pay.
@@ -146,10 +146,10 @@ Coaches always use Player Pool free. This program lets an approved Coach invite 
 - **When you earn a credit.** You earn one credit for each referred Coach only when **all** of these are true: (1) our staff approves them as a Coach, and approval is always our decision; (2) they post their first open Need that follows the Need rules in Section 6A; and (3) that Need stays up for **7 days**, or gets its **first Parent application** sooner. We check once a day, so a credit can show up a day or so later. A signup, or an approval alone, earns nothing. Posting more Needs doesn't earn more. If that first Need is closed, removed, or hidden before 7 days and before any Parent applies, it earns nothing, but the referred Coach can still qualify later with another Need. You can see how many coaches you invited have joined, never names or emails of people who didn't finish approval.
 
 ### The credit
-- **What it is.** One credit is good for **one free season listing (the single-season plan) for one player**, once paid listings are open. It is a promotional credit, not money. It **has no cash value**. It can't be sold, traded, exchanged for cash, or used for anything else. Paid listings are not open yet, so credits only bank for now, and there is nothing to use until they open. A listing paid for with a credit has no payment to refund, and deleting the profile does not bring the credit back.
+- **What it is.** One credit is good for **one free season listing (the single-season plan) for one player**, once paid listings are open. It is a promotional credit, not money. It **has no cash value**. It can't be sold, traded, exchanged for cash, or used for anything else. Paid listings are not open yet, so credits only bank for now, and there is nothing to use until they open. A credit stays usable even if paid listings open more than a year later. A listing paid for with a credit has no payment to refund, and deleting the profile does not bring the credit back.
 - **Limit.** You can hold up to **10 banked credits** at a time. If you earn another while you hold 10, it waits in line and moves into your bank, oldest first, as you give credits to families.
-- **Giving it to a family.** From your dashboard you can give a credit to a Parent by entering their email address, or by making a one-time gift link to send them yourself. Once you give it, **it belongs to that family. You can't take it back or give it to someone else.** A gift link works for one player, one time. An emailed credit can be used only by a Parent account with that email address, so check the address before you send it, and use the gift link if you aren't sure. We send one short email to the address you enter, telling the Parent that a Coach gave them a credit. Only enter the address of a Parent on your team who would welcome it. A Parent who lists a player during the free launch keeps the credit for their first paid season.
-- **Expiry.** A credit you haven't given away expires **12 months after paid listings open**. If paid listings haven't opened, that 12 months hasn't started. A credit you've given to a family expires **12 months after you gave it** if it hasn't been used. Expired credits can't be used. If paid listings never open, or if we close Player Pool, credits never become usable and have no value.
+- **Giving it to a family.** From your dashboard you give a credit with a one-time gift link and send it to the family yourself. Once you give it, **it belongs to that family. You can't take it back or give it to someone else.** A gift link works for one player, one time. Player Pool does not keep a family email in the permanent log. A Parent who lists a player during the free launch keeps the credit for their first paid season.
+- **Expiry.** Credits do not expire while the program runs, including if paid listings open more than a year later. If paid listings never open, or if we close Player Pool, credits never become usable and have no value.
 - **Taxes.** Credits are not cash payments. We don't currently issue tax forms for them. You're responsible for any taxes that apply to you.
 
 ### Founding Coach and the credit
@@ -172,7 +172,7 @@ Coaches always use Player Pool free. This program lets an approved Coach invite 
 
 Some creators share a Player Pool link with `utm_source` and `utm_medium=affiliate`. If you arrive on one of those links, we store the source, medium, campaign, and the time of the first visit for 90 days. The first link wins. If you later open a different creator's link, the first one stays. If you finish a player listing or a coach application, we copy that attribution onto the listing or the coach account. No stored source means the sign-up is unattributed and does not count.
 
-We may owe a creator **$5** after a player listing in Indiana, Illinois, or Ohio, ages 8U–17U, has stayed live for 14 days, from a unique parent account, and is not a test or duplicate. We may owe **$10** after a coach is approved by hand and a Need is live. A listing removed before day 14 does not count. A test or duplicate does not count. Each listing and each live Need can count once. There is no cap and no automatic pause. We pay creators by hand once a month for the prior month's verified count. We do not pay automatically.
+We pay once per new account. We may owe a creator **$5** once a parent's first eligible listing in Indiana, Illinois, or Ohio, ages 8U–17U, has been live 14 days, and is not a test or duplicate. We may owe **$10** on a coach's first qualifying Need after the coach is approved by hand and that Need is live. Extra players, Needs, and reposts earn nothing. A listing removed before day 14 does not count. A test or duplicate does not count. A separately signed agreement is required before a paid link. The disclosure beside that link is: "Player Pool pays me for qualifying sign-ups through this link." There is no cap, budget, or automatic pause. We pay creators by hand once a month for the prior month's verified count. We do not pay automatically.
 
 A notice to a creator, if we ever have a creator email address on file, includes only the type, the date, the state, and the age group. It does not include a name, an email, a phone number, a Player #, a town, or a county. No creator address is on file yet, so those notices are prepared and not sent. Creators do not get a login and do not see profiles.
 
@@ -184,22 +184,17 @@ This program does not change the price a Parent pays, and it is not an endorseme
 
 If you arrive with campaign tags (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, or `utm_term`), we store those tags, the landing page, and the time of the first visit for 60 days. The first tagged visit wins. A later tagged visit does not replace it. If you finish a player listing or a coach application, we copy that attribution onto the listing or the coach account so we can count sign-ups by campaign, ad angle, and city. These tags are not a child's name or contact information. Creator affiliate links in Section 8B are stored separately and still decide creator payouts.
 
-When a Meta Pixel ID is configured, we may load Meta's advertising measurement pixel. Conversion events never include a child's name, email, phone, town, or Player #.
+When a Meta Pixel ID is configured, we may load Meta's advertising measurement pixel on signed-out public marketing pages only. We do not load it on sign-up, player profiles, messages, reports, or signed-in pages, and we do not send player age group, county, or state to Meta. Campaign tags stay first-party and do not include child details.
 
 ---
 
 ## 9. Refunds {#refunds}
 
-**You get a full refund if both of these are true:**
-1. you ask within **15 days** of payment, **and**
-2. **no Coach has opened your player's full profile** since you paid.
-
-Otherwise, payments are **non-refundable**, including if you pause or delete the profile, or the listing ends. Also:
-- A "view" means an approved Coach opened the player's profile page. Showing up in search results does not count as a view. You can see every view on your Parent page.
-- The refund window also ends if the listing period ends before day 15.
+**You get a full refund if you ask by the earlier of 15 days after payment or listing end.** Coach views, pausing, and deleting do not affect this. Also:
+- The refund window ends at listing end if that comes before day 15.
 - Free listings (FIRST100) have no payment to refund.
 - **To get a refund, use the Refund button on your Parent page** (it appears only when you're eligible), or email {{SUPPORT_EMAIL}}. Refunds go back to your original payment method through Stripe, usually within 5–10 business days. Your listing ends when the refund is issued.
-- **Ask for your refund before deleting the profile.** Deleting the profile also deletes the record we use to confirm eligibility.
+- The Stripe receipt stays separate from the player profile.
 
 If you think you were charged by mistake, please contact us before disputing the charge with your bank. We'll fix real errors quickly.
 
@@ -217,7 +212,7 @@ We may remove or hide any content that breaks these Terms or that we believe put
 
 ## 11. Copyright complaints
 
-The designated DMCA agent is Coach Eric LLC. Email {{SUPPORT_EMAIL}}. Mailing address coming soon.
+The designated DMCA agent is [DMCA AGENT NAME]. Address: [DMCA AGENT ADDRESS]. Phone: [DMCA AGENT PHONE]. Email {{SUPPORT_EMAIL}}.
 
 If you believe something on Player Pool infringes your copyright, email {{SUPPORT_EMAIL}} with:
 - your contact information;
@@ -232,9 +227,9 @@ We'll remove or disable the material if appropriate and may notify the person wh
 
 ## 12. Reporting, safety, and enforcement
 
-- Parents can report any Coach with the Report button. **A report immediately suspends the Coach's access** while we review it.
+- Parents can report any Coach with the Report button. **A parent Report immediately suspends the Coach's access** while we review it. A listing report or an email report goes to staff review and does not automatically suspend a coach.
 - We may remove content, suspend, or close any account that breaks these Terms or the Coach Code of Conduct, or that we believe in good faith puts a child at risk. We may do this without notice where safety requires it.
-- **If we have reason to believe a child is being abused, neglected, exploited, or groomed, we will report it** to the appropriate state child-protection agency, the National Center for Missing & Exploited Children, and/or law enforcement, whether or not we are classified as mandatory reporters, and we cooperate with investigations. Parents and Coaches should also report directly. Call your state's child abuse hotline or 1-800-422-4453 Childhelp. In Indiana, DCS 1-800-800-5556. In Illinois, DCFS 1-800-25-ABUSE (1-800-252-2873). In Ohio, 1-855-OH-CHILD (1-855-642-4453). Call **911** in an emergency.
+- **If we have reason to believe a child is being abused, neglected, exploited, or groomed, we will report it** to the appropriate state child-protection agency, the National Center for Missing & Exploited Children, and/or law enforcement, whether or not we are classified as mandatory reporters, and we cooperate with investigations. Parents and Coaches should report suspected abuse directly to the authorities without waiting for Player Pool. Childhelp at 1-800-422-4453 is support, not an official report. In Indiana, call DCS at 1-800-800-5556. In Illinois, call DCFS at 1-800-252-2873. In Ohio, call 1-855-642-4453. Call **911** in an emergency.
 
 ---
 
@@ -285,4 +280,4 @@ You can stop using Player Pool at any time. Parents can delete a profile in one 
 - **Entire agreement.** These Terms, the Privacy Policy, and (for Coaches) the Coach Code of Conduct are the whole agreement between you and Player Pool about the service.
 - **Severability and waiver.** If any part of these Terms is unenforceable, the rest stays in effect. If we don't enforce a term right away, we can still enforce it later.
 - **Assignment.** You can't transfer your account or these Terms. We may transfer them as part of a sale or reorganization of the business, with notice to you.
-- **Contact.** Coach Eric LLC, doing business as Player Pool, mailing address coming soon, {{SUPPORT_EMAIL}}.
+- **Contact.** Coach Eric LLC, doing business as Player Pool, [BUSINESS MAILING ADDRESS], {{SUPPORT_EMAIL}}.

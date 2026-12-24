@@ -89,12 +89,12 @@ export const INDY_FAQ: readonly { question: string; answer: string }[] = [
   {
     question: "Who can post an open spot?",
     answer:
-      "Coaches we approve by hand. Approval means we checked they're a real coach — it is not a background check, and parents should always check a team themselves before meeting.",
+      "We review applications by hand and may contact a reference. We do not verify identity, run background checks or confirm SafeSport training. Before meeting, call the club directly to confirm the coach's role and safety checks. Founding Coach is an early label only, not a safety check.",
   },
   {
     question: "What does it cost?",
     answer:
-      "Coaches: free. Parents: free during the launch for the first 100 players; after that $25 a season or $60 a year, no automatic renewal.",
+      "Coaches: free. Parents: free during the launch for the first 100 players; after that $25 a season or $60 for 12 months from activation, no automatic renewal.",
   },
 ];
 

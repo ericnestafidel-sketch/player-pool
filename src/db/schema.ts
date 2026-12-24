@@ -875,6 +875,44 @@ export const emailDeliveryEvents = pgTable(
   ],
 );
 
+/**
+ * Admin-only coach approval log. One row per coach. Not shown to parents or coaches.
+ * This records the hand review. It is not a background check.
+ */
+export const coachApprovalLogs = pgTable("coach_approval_logs", {
+  coachId: text("coach_id")
+    .primaryKey()
+    .references(() => coaches.userId, { onDelete: "cascade" }),
+  coachName: text("coach_name").notNull().default("unknown"),
+  teamName: text("team_name").notNull().default("unknown"),
+  county: text("county").notNull().default("unknown"),
+  state: text("state").notNull().default("unknown"),
+  email: text("email").notNull().default("unknown"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  approvedBy: text("approved_by"),
+  checkedFacebook: boolean("checked_facebook").notNull().default(false),
+  checkedOnline: boolean("checked_online").notNull().default(false),
+  checkedTeamWebsite: boolean("checked_team_website").notNull().default(false),
+  checkedGoogle: boolean("checked_google").notNull().default(false),
+  sourceLinks: text("source_links").notNull().default("unknown"),
+  resultNotes: text("result_notes").notNull().default("unknown"),
+  referenceContacted: text("reference_contacted").notNull().default("unknown"),
+  referenceReply: text("reference_reply").notNull().default("unknown"),
+  recheckDate: date("recheck_date"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * A creator must sign a separate affiliate agreement before a paid link is issued.
+ * Source is the utm_source. No family email is stored here.
+ */
+export const affiliateAgreements = pgTable("affiliate_agreements", {
+  source: text("source").primaryKey(),
+  signedAt: timestamp("signed_at", { withTimezone: true }).notNull(),
+  signedBy: text("signed_by").notNull(),
+  note: text("note").notNull().default(""),
+});
+
 /** Hard-bounced or complained addresses skipped on later automated mail. */
 export const emailSuppressions = pgTable(
   "email_suppressions",

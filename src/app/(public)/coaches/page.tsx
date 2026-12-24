@@ -8,6 +8,7 @@ import { NEARBY_MILES } from "@/lib/county-distance";
 import { launchStates } from "@/lib/launch";
 import { BreadcrumbJsonLd } from "@/components/site-jsonld";
 import { publicMetadata } from "@/lib/seo";
+import { COACH_APPROVAL_WORDING, COACH_PROOF_REQUIREMENT, FOUNDING_COACH_NOTE } from "@/lib/coach-approval-copy";
 
 export const metadata: Metadata = publicMetadata({
   title: "Find players for a travel team",
@@ -32,11 +33,8 @@ export default async function CoachesPage() {
         a child&apos;s name, town, address, email, or phone.
       </p>
       <p>
-        Coaches use Player Pool free. We hand-approve every coach before any profile opens. Send any
-        one proof that you coach the team: a link, a team ID, a reference, or an email check.
-        Approval is a manual review of what the coach submits, plus a self-attestation. Player Pool
-        does not run a criminal background check or a SafeSport check, and approval is not a safety
-        certification.
+        Coaches use Player Pool free. We hand-approve every coach before any profile opens.{" "}
+        {COACH_PROOF_REQUIREMENT} {COACH_APPROVAL_WORDING} {FOUNDING_COACH_NOTE}
       </p>
       <h2>Coach Needs Board</h2>
       <p>

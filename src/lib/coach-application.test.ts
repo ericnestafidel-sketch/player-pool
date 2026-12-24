@@ -92,7 +92,6 @@ test("invalid optional formats are rejected without requiring the field", () => 
       organization: "Not a real org",
       yearsExperience: "two",
       callRequested: "on",
-      websiteUrl: "",
     }),
   );
   assert.match(parsed.fieldErrors.phone ?? "", /phone number/);
@@ -101,14 +100,13 @@ test("invalid optional formats are rejected without requiring the field", () => 
   assert.equal(parsed.fieldErrors.proof, undefined);
 });
 
-test("proof is still required unless a call is requested", () => {
+test("proof is still required, and a call request is not enough", () => {
   const { websiteUrl: _unused, ...noProof } = required;
   void _unused;
   const missing = parseCoachApplication(form(noProof));
-  assert.match(missing.fieldErrors.proof ?? "", /one link/);
+  assert.match(missing.fieldErrors.proof ?? "", /team or club page/);
   const call = parseCoachApplication(form({ ...noProof, callRequested: "on" }));
-  assert.equal(call.fieldErrors.proof, undefined);
-  assert.equal(call.proofKind, "call");
+  assert.match(call.fieldErrors.proof ?? "", /not enough/);
   assert.equal(call.verifyUrl, null);
 });
 
@@ -124,18 +122,24 @@ function slimBase(extra: Record<string, string> = {}): FormData {
   });
 }
 
-test("the short application accepts any one proof", () => {
+test("the short application requires at least one verifiable proof", () => {
   const link = parseSlimCoachApplication(slimBase({ proofUrl: "https://example.com/team" }));
   assert.deepEqual(link.fieldErrors, {});
   assert.equal(link.proofKind, "website");
   assert.equal(link.verifyUrl, "https://example.com/team");
   assert.equal(link.reference, null);
 
-  const platform = parseSlimCoachApplication(slimBase({ proofPlatform: "perfect-game", proofTeamId: "Indy Bandits" }));
+  const teamNameOnly = parseSlimCoachApplication(
+    slimBase({ teamName: "Indy Bandits", proofPlatform: "perfect-game", proofTeamId: "Indy Bandits" }),
+  );
+  assert.match(teamNameOnly.fieldErrors.proofPlatform ?? "", /team name alone/);
+  const nameNotListing = parseSlimCoachApplication(slimBase({ proofPlatform: "perfect-game", proofTeamId: "Some Club" }));
+  assert.match(nameNotListing.fieldErrors.proofPlatform ?? "", /listing ID/);
+  const platform = parseSlimCoachApplication(slimBase({ proofPlatform: "perfect-game", proofTeamId: "PG-18442" }));
   assert.deepEqual(platform.fieldErrors, {});
   assert.equal(platform.proofKind, "platform");
   assert.equal(platform.proofPlatform, "perfect-game");
-  assert.equal(platform.proofTeamId, "Indy Bandits");
+  assert.equal(platform.proofTeamId, "PG-18442");
   assert.equal(platform.verifyUrl, null);
 
   const reference = parseSlimCoachApplication(
@@ -147,20 +151,16 @@ test("the short application accepts any one proof", () => {
   assert.equal(reference.reference?.role, "League director");
 
   const email = parseSlimCoachApplication(slimBase({ verifyByEmail: "on" }));
-  assert.deepEqual(email.fieldErrors, {});
-  assert.equal(email.verifyByEmail, true);
-  assert.equal(email.proofKind, "email");
+  assert.match(email.fieldErrors.proof ?? "", /email you/);
   assert.equal(email.verifyUrl, null);
 
   const withLinkAndEmail = parseSlimCoachApplication(
     slimBase({ proofUrl: "not a link", verifyByEmail: "on" }),
   );
-  assert.equal(withLinkAndEmail.fieldErrors.proof, undefined);
-  assert.equal(withLinkAndEmail.verifyByEmail, true);
-  assert.equal(withLinkAndEmail.verifyUrl, null);
+  assert.match(withLinkAndEmail.fieldErrors.proof ?? "", /https/);
 
   const missing = parseSlimCoachApplication(slimBase());
-  assert.match(missing.fieldErrors.proof ?? "", /any one/);
+  assert.match(missing.fieldErrors.proof ?? "", /at least one/);
   const httpOnly = parseSlimCoachApplication(slimBase({ proofUrl: "http://example.com/team" }));
   assert.match(httpOnly.fieldErrors.proof ?? "", /https/);
   const badTeam = parseSlimCoachApplication(slimBase({ proofPlatform: "usssa", proofTeamId: "coach@example.com" }));

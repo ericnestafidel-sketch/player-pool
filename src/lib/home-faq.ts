@@ -10,7 +10,7 @@ export function homeFaqItems(): HomeFaqItem[] {
     {
       question: "Is Player Pool safe for youth players?",
       answer:
-        "Only a parent or guardian creates the account. Kids never sign up. Coaches are approved by hand before they can open a profile, and messages stay in the app.",
+        "Only a parent or guardian creates the account. Kids never sign up. We review applications by hand and may contact a reference. We do not verify identity, run background checks or confirm SafeSport training. Before meeting, call the club directly to confirm the coach's role and safety checks. Founding Coach is an early label only, not a safety check. Messages stay in the app.",
     },
     {
       question: "What ages does Player Pool cover?",

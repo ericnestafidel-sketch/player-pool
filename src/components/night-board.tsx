@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 
-export const NIGHT_TRUST = ["Hand-approved coaches", "Anonymous Player #s", "Messages stay in-app"] as const;
+export const NIGHT_TRUST = ["Hand-approved coaches", "Listed by number", "Messages stay in-app"] as const;
 
 /** The same trust row the night-game board shows under its live count. */
 export function NightTrustRow() {

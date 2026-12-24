@@ -1,6 +1,6 @@
-import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import Stripe from "stripe";
-import { players, profileViews, subscriptions } from "@/db/schema";
+import { players, subscriptions } from "@/db/schema";
 import { getDb } from "@/db";
 import { isPlayerId } from "@/lib/player-access";
 import { appOriginFromEnv } from "@/lib/launch";
@@ -80,7 +80,7 @@ export async function createCheckoutSession(input: {
     custom_text: {
       terms_of_service_acceptance: {
         message:
-          "I agree to the Player Pool Terms of Use. Full refund within 15 days of payment only if no coach has opened the profile; otherwise no refund.",
+          "I agree to the Player Pool Terms of Use. Full refund if requested by the earlier of 15 days after payment or listing end. Coach views, pausing, and deleting do not change that.",
       },
     },
   });
@@ -201,19 +201,7 @@ export async function listingsForParent(parentId: string, now = new Date()): Pro
     const current = chosen.get(row.playerId);
     if (!current) chosen.set(row.playerId, row);
   }
-  const playerIds = [...chosen.keys()];
-  const viewRows =
-    playerIds.length === 0
-      ? []
-      : await db
-          .select({ playerId: profileViews.playerId, viewedAt: profileViews.viewedAt })
-          .from(profileViews)
-          .where(inArray(profileViews.playerId, playerIds));
   for (const [playerId, row] of chosen) {
-    const views =
-      row.paidAt == null
-        ? 0
-        : viewRows.filter((view) => view.playerId === playerId && view.viewedAt >= row.paidAt!).length;
     const active = Boolean(row.paidAt && row.expiresAt && row.expiresAt > now);
     result.set(playerId, {
       subscriptionId: row.id,
@@ -231,7 +219,6 @@ export async function listingsForParent(parentId: string, now = new Date()): Pro
         expiresAt: row.expiresAt,
         amountCents: row.amountCents,
         paymentIntent: row.stripePaymentIntent,
-        viewsSincePayment: views,
         now,
       }),
     });
@@ -261,19 +248,11 @@ export async function refundListing(
     .where(and(eq(subscriptions.id, subscriptionId), eq(subscriptions.parentId, parentId)))
     .limit(1);
   if (!row) return { ok: false, error: "That listing is not available." };
-  const [view] = row.paidAt
-    ? await db
-        .select({ id: profileViews.id })
-        .from(profileViews)
-        .where(and(eq(profileViews.playerId, row.playerId), gte(profileViews.viewedAt, row.paidAt)))
-        .limit(1)
-    : [];
   const eligible = refundEligible({
     paidAt: row.paidAt,
     expiresAt: row.expiresAt,
     amountCents: row.amountCents,
     paymentIntent: row.stripePaymentIntent,
-    viewsSincePayment: view ? 1 : 0,
     now: new Date(),
   });
   if (!eligible || !row.stripePaymentIntent) return { ok: false, error: "This listing cannot be refunded." };

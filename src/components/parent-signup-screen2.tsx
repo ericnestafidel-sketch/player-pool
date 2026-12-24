@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { formatPosition } from "@/lib/positions";
+import { LISTED_BY_NUMBER, VIDEO_IDENTIFY_WARNING } from "@/lib/safety-copy";
 import {
   PLAYER_NUMBER_PLACEHOLDER,
   SCREEN2_CTA,
@@ -22,6 +23,7 @@ export function ParentSignupScreen2({
   busy,
   onEdit,
   onGuardian,
+  onReview,
   onContinue,
 }: {
   draft: ParentDraftScreen1;
@@ -31,6 +33,7 @@ export function ParentSignupScreen2({
   busy?: boolean;
   onEdit: () => void;
   onGuardian: (agreed: boolean) => void;
+  onReview: (agreed: boolean) => void;
   onContinue: () => void;
 }) {
   const nearby = nearbyNeeds == null ? null : nearbyNeedsLine(nearbyNeeds, draft.ageGroup);
@@ -58,6 +61,8 @@ export function ParentSignupScreen2({
           ))}
         </div>
         <p className="meta">No name, town, email, or phone is shown.</p>
+        <p className="meta">{LISTED_BY_NUMBER}</p>
+        <p className="meta">{VIDEO_IDENTIFY_WARNING}</p>
       </article>
       <p>
         <button type="button" className="draft-skip" onClick={onEdit}>
@@ -79,11 +84,22 @@ export function ParentSignupScreen2({
           agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.
         </span>
       </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={draft.reviewAgreed}
+          onChange={(event) => onReview(event.target.checked)}
+        />
+        <span>
+          I reviewed these details and any highlight video. I agree before this profile shows to
+          approved coaches.
+        </span>
+      </label>
       {error ? <p className="field-error">{error}</p> : null}
       <button
         type="button"
         className="btn gold draft-preview-cta"
-        disabled={!draft.guardianAgreed || busy}
+        disabled={!draft.guardianAgreed || !draft.reviewAgreed || busy}
         onClick={onContinue}
       >
         {SCREEN2_CTA}

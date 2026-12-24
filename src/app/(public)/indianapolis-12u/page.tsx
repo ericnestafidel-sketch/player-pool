@@ -9,6 +9,7 @@ import {
   INDY_PARENT_SIGNUP_HREF,
 } from "@/components/indy-12u-needs";
 import { PlayerSignupCallToAction } from "@/components/player-signup-gate";
+import { COACH_APPROVAL_WORDING, FOUNDING_COACH_NOTE } from "@/lib/coach-approval-copy";
 import { listPublicNeeds } from "@/lib/board";
 import {
   countIndianapolis12uNeeds,
@@ -69,8 +70,8 @@ export default async function Indianapolis12uPage() {
         <h2>For parents — a few tournaments, not a full season?</h2>
         <p>
           Not every kid wants a full travel schedule. Some want to sub a few weekends, guest-play a
-          tournament, or find the right team without tryout season pressure. List your player as an
-          anonymous Player # with positions, level, and county. Approved coaches searching for a 12U player
+          tournament, or find the right team without tryout season pressure. List your player by
+          number with positions, level, and county. Approved coaches searching for a 12U player
           can find them — and you decide who to talk to.
         </p>
         <p className="cta-row">
@@ -106,7 +107,7 @@ export default async function Indianapolis12uPage() {
         <p>
           No player names. No towns or schools. No emails or phone numbers shared — location is county and
           state only, and messages stay inside Player Pool. Coaches are approved by hand before they can
-          search or post. A parent sees the team name only after applying, inside the in-app thread.
+          search or post. {COACH_APPROVAL_WORDING} {FOUNDING_COACH_NOTE} A parent sees the team name only after applying, inside the in-app thread.
         </p>
       </section>
 
@@ -115,7 +116,7 @@ export default async function Indianapolis12uPage() {
         <p>
           Coaches post and search free — always. Parents: listing is free during our launch for the first
           100 players (Spring 2027 season). After that, a <Link href="/pricing">season listing</Link> is
-          $25, or $60 for a year. No automatic renewal, ever.
+          $25, or $60 for 12 months from activation. No automatic renewal, ever.
         </p>
       </section>
 

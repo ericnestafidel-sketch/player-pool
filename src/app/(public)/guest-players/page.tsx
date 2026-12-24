@@ -5,6 +5,8 @@ import { PlayerSignupCallToAction } from "@/components/player-signup-gate";
 import { BreadcrumbJsonLd } from "@/components/site-jsonld";
 import { publicMetadata } from "@/lib/seo";
 import { playerSignupStatus } from "@/lib/signup-access";
+import { COACH_APPROVAL_WORDING, FOUNDING_COACH_NOTE } from "@/lib/coach-approval-copy";
+import { LISTED_BY_NUMBER } from "@/lib/safety-copy";
 
 export const metadata: Metadata = publicMetadata({
   title: "How Guest Players and Subs Work in Travel Baseball",
@@ -32,7 +34,7 @@ export default async function GuestPlayersPage() {
       <p>
         <strong>For parents:</strong> guest playing is how a lot of kids get extra reps without a second
         full-season commitment. Some families do it a few weekends a year; some players guest-play their way
-        onto a team they love. On Player Pool, you list your player as an anonymous Player # and mark them
+        onto a team they love. On Player Pool, you list your player by number and mark them
         available for pickup weekends. Coaches who need one more can find them by age, position, level, and
         county — and you decide who to talk to. No name, town, school, or phone number is ever shown.
       </p>
@@ -40,7 +42,8 @@ export default async function GuestPlayersPage() {
         <strong>For coaches:</strong> when you&apos;re short a player, post the open spot on the Coach Needs
         Board — age, positions, county, dates — free. Parents whose players are available that weekend apply
         in the app. Or search listed players who&apos;ve marked themselves available for pickup weekends.
-        Every coach is <Link href="/coaches">approved by hand</Link> before posting or searching.
+        Every coach is <Link href="/coaches">approved by hand</Link> before posting or searching.{" "}
+        {COACH_APPROVAL_WORDING} {FOUNDING_COACH_NOTE} {LISTED_BY_NUMBER}
       </p>
       <p>
         <strong>One thing to check first:</strong> guest-player rules vary by league and tournament (USSSA

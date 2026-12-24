@@ -88,15 +88,8 @@ export function followingSeason(start: CurrentSeason): CurrentSeason {
   return makeSeason("spring", start.year + 1);
 }
 
-/** Yearly is 12 months: the chosen season plus the next two, through the third season's last day. */
-export function yearlyFrom(start: CurrentSeason): { seasons: CurrentSeason[]; expiresAt: Date } {
-  const second = followingSeason(start);
-  const third = followingSeason(second);
-  return { seasons: [start, second, third], expiresAt: third.expiresAt };
-}
-
 export function yearlyExpiresAt(now: Date): Date {
-  return yearlyFrom(currentSeason(now)).expiresAt;
+  return addUtcMonths(now, 12);
 }
 
 export type SeasonOffer = {
@@ -131,7 +124,7 @@ export function labelForStoredSeason(value: string | null | undefined): string |
   const match = /^(yearly:)?(spring|summer|fall)-(\d{4})$/.exec(value);
   if (!match) return null;
   const season = makeSeason(match[2] as SeasonCode, Number(match[3]));
-  if (match[1]) return yearlyFrom(season).seasons.map((item) => seasonRangeLabel(item)).join("; ");
+  if (match[1]) return "12 months from activation";
   return seasonRangeLabel(season);
 }
 
@@ -142,7 +135,6 @@ export function seasonRangeLabel(season: CurrentSeason): string {
 }
 
 function offerFrom(season: CurrentSeason): SeasonOffer {
-  const yearly = yearlyFrom(season);
   const label = `${seasonTitle(season.code)} ${season.year}`;
   return {
     seasonCode: season.seasonCode,
@@ -150,8 +142,8 @@ function offerFrom(season: CurrentSeason): SeasonOffer {
     rangeLabel: seasonRangeLabel(season),
     startsOn: formatIndianaDate(seasonStart(season)),
     endsOn: formatIndianaDate(new Date(season.expiresAt.getTime() - 60_000)),
-    yearlyLabels: yearly.seasons.map((item) => seasonRangeLabel(item)).join("; "),
-    yearlyEndsOn: formatIndianaDate(new Date(yearly.expiresAt.getTime() - 60_000)),
+    yearlyLabels: "12 months from activation",
+    yearlyEndsOn: formatIndianaDate(addUtcMonths(new Date(), 12)),
   };
 }
 
@@ -200,12 +192,26 @@ export function coverageFor(
       covered: `${seasonTitle(start.code)} ${start.year}`,
     };
   }
-  const yearly = yearlyFrom(start);
   return {
-    expiresAt: yearly.expiresAt,
+    expiresAt: addUtcMonths(now, 12),
     seasonCode: start.seasonCode,
-    covered: yearly.seasons.map((item) => `${seasonTitle(item.code)} ${item.year}`).join(", "),
+    covered: `12 months from activation`,
   };
+}
+
+export function listingWindow(
+  startCode: string,
+  plan: "season" | "yearly",
+  now: Date,
+): { startsAt: Date; endsAt: Date; totalHint: string } | null {
+  const coverage = coverageFor(startCode, plan, now);
+  if (!coverage) return null;
+  const current = currentSeason(now);
+  const next = followingSeason(current);
+  const start = startCode === current.seasonCode ? current : startCode === next.seasonCode ? next : null;
+  if (!start) return null;
+  const startsAt = plan === "yearly" ? now : seasonStart(start).getTime() > now.getTime() ? seasonStart(start) : now;
+  return { startsAt, endsAt: coverage.expiresAt, totalHint: coverage.covered };
 }
 
 /** Admin test listings never consume a FIRST100 spot, even at a $0 total. */
@@ -222,17 +228,36 @@ export function promoFreeSeason(amountTotal: number, discountCents: number): boo
   return amountTotal === 0 || discountCents > 0;
 }
 
+export function refundDeadline(paidAt: Date, expiresAt: Date): Date {
+  const windowEnd = new Date(paidAt.getTime() + REFUND_WINDOW_MS);
+  return windowEnd.getTime() <= expiresAt.getTime() ? windowEnd : expiresAt;
+}
+
+export function addUtcMonths(date: Date, months: number): Date {
+  const next = new Date(date.getTime());
+  const day = next.getUTCDate();
+  next.setUTCDate(1);
+  next.setUTCMonth(next.getUTCMonth() + months);
+  const last = new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate();
+  next.setUTCDate(Math.min(day, last));
+  return next;
+}
+
+/** Coach views, pausing, and deleting do not affect a refund. */
 export function refundEligible(input: {
   paidAt: Date | null;
   expiresAt: Date | null;
   amountCents: number;
   paymentIntent: string | null;
-  viewsSincePayment: number;
+  viewsSincePayment?: number;
+  paused?: boolean;
+  deleted?: boolean;
   now: Date;
 }): boolean {
+  void input.viewsSincePayment;
+  void input.paused;
+  void input.deleted;
   if (!input.paidAt || !input.expiresAt || !input.paymentIntent) return false;
   if (input.amountCents <= 0) return false;
-  if (input.expiresAt.getTime() <= input.now.getTime()) return false;
-  if (input.viewsSincePayment > 0) return false;
-  return input.now.getTime() - input.paidAt.getTime() <= REFUND_WINDOW_MS;
+  return input.now.getTime() <= refundDeadline(input.paidAt, input.expiresAt).getTime();
 }

@@ -218,8 +218,19 @@ try {
   }
   await recordJournal("0028_need_needed_by_fill_in");
 
+  // 0029: admin-only coach approval log and affiliate agreement records.
+  // Guarded, so a second run is a no-op. Backfill uses only data already stored.
+  const approvalLogSql = readFileSync("drizzle/0029_coach_approval_log.sql", "utf8");
+  for (const statement of approvalLogSql
+    .split("--> statement-breakpoint")
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    await client.query(statement);
+  }
+  await recordJournal("0029_coach_approval_log");
+
   await client.query("commit");
-  console.log("[migrate] Release migrations through 0028 are applied.");
+  console.log("[migrate] Release migrations through 0029 are applied.");
 } catch (error) {
   await client.query("rollback").catch(() => {});
   console.error("[migrate] Migration failed:", error instanceof Error ? error.message : "unknown error");

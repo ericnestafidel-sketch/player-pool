@@ -644,6 +644,12 @@ export async function reportCoach(
   } catch (error) {
     console.error("Could not sync coach suspension to Clerk", error instanceof Error ? error.name : "");
   }
+  try {
+    const { revokeUserSessions } = await import("@/lib/clerk-sessions");
+    await revokeUserSessions(coachId);
+  } catch (error) {
+    console.error("Could not revoke coach sessions after a parent report", error instanceof Error ? error.name : "");
+  }
   return { ok: true };
 }
 

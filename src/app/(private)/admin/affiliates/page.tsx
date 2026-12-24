@@ -4,10 +4,11 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AdminNav } from "@/components/admin-nav";
 import { ensureAdminRecord } from "@/lib/accounts";
-import { loadAffiliateAdmin } from "@/lib/affiliate-store";
-import { digestHasPersonalData } from "@/lib/affiliate";
+import { loadAffiliateAdmin, loadAffiliateAgreements } from "@/lib/affiliate-store";
+import { CANONICAL_AFFILIATE_LINKS, digestHasPersonalData } from "@/lib/affiliate";
+import { AFFILIATE_DISCLOSURE } from "@/lib/safety-copy";
 import { clerkSaysAdmin, getRequestViewer } from "@/lib/viewer";
-import { markPayoutPaid } from "./actions";
+import { markPayoutPaid, saveAffiliateAgreement } from "./actions";
 
 export const metadata: Metadata = {
   title: "Affiliate report",
@@ -52,6 +53,8 @@ async function Affiliates({
     );
   }
   const data = await loadAffiliateAdmin();
+  const agreements = await loadAffiliateAgreements();
+  const signed = new Set(agreements.map((row) => row.source));
   if (!data) {
     return (
       <main className="admin">
@@ -66,11 +69,51 @@ async function Affiliates({
       <AdminNav />
       <h1>Affiliate report</h1>
       <p className="lead">
-        First affiliate link wins for 90 days. A player pays $5 after 14 days live. A coach Need pays $10
-        after hand approval and a live Need. There is no cap. Payouts are marked by hand for a finished
-        month. TEST, duplicate, and deleted-before-day-14 listings do not verify.
+        First affiliate link wins for 90 days. Pay once per new account: $5 after a parent&apos;s first
+        eligible listing has been live 14 days, and $10 on a coach&apos;s first qualifying Need. Extra
+        players, Needs, and reposts earn nothing. A separately signed agreement is required before a
+        paid link. There is no cap, budget, or automatic pause. Payouts are marked by hand for a
+        finished month. TEST, duplicate, and deleted-before-day-14 listings do not verify.
       </p>
+      <section className="section-card">
+        <h2>Creator agreement</h2>
+        <p className="meta">Record the separately signed agreement before issuing a paid link.</p>
+        <form action={saveAffiliateAgreement}>
+          <label htmlFor="source">Creator source</label>
+          <input id="source" name="source" required />
+          <label htmlFor="signedBy">Signed by</label>
+          <input id="signedBy" name="signedBy" required />
+          <label htmlFor="note">Note</label>
+          <input id="note" name="note" />
+          <button className="btn navy" type="submit">
+            Save signed agreement
+          </button>
+        </form>
+        {agreements.map((row) => (
+          <p className="meta" key={row.source}>
+            {row.source} signed {row.signedAt.toISOString()} by {row.signedBy}
+          </p>
+        ))}
+        <h3>Paid links</h3>
+        {Object.entries(CANONICAL_AFFILIATE_LINKS).map(([name, href]) => {
+          const source = name === "bucketMom" ? "bucket-mom" : "travel-dads";
+          return (
+            <p key={name}>
+              {signed.has(source) ? (
+                <>
+                  {href}
+                  <br />
+                  <span className="meta">{AFFILIATE_DISCLOSURE}</span>
+                </>
+              ) : (
+                <span className="meta">{source}: agreement required before a paid link.</span>
+              )}
+            </p>
+          );
+        })}
+      </section>
       {params.notice === "paid" ? <p className="meta">Marked {params.count ?? "0"} payouts paid.</p> : null}
+      {params.notice === "agreement" ? <p className="meta">Agreement saved.</p> : null}
       {params.notice === "failed" ? <p className="field-error">That month could not be marked paid.</p> : null}
       {data.reports.length === 0 ? <p>No attributed sign-ups yet.</p> : null}
       {data.reports.map((report) => (

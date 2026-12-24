@@ -1,6 +1,6 @@
 /**
- * Meta Pixel. Loads and fires only when NEXT_PUBLIC_META_PIXEL_ID is set.
- * Event params never include a child's name, email, phone, town, or Player #.
+ * Meta Pixel. Loads only when NEXT_PUBLIC_META_PIXEL_ID is set, and only on
+ * signed-out public marketing pages. Never send player age, county, or state.
  */
 
 export const META_PIXEL_ENV = "NEXT_PUBLIC_META_PIXEL_ID";
@@ -26,11 +26,42 @@ const BLOCKED_PARAM_KEYS = [
   "town",
   "city",
   "address",
+  "age_group",
+  "ageGroup",
+  "county",
+  "state",
 ] as const;
 
-const ALLOWED_PARAM_KEYS = ["age_group", "county", "state", "content_name"] as const;
+/** Signed-out marketing pages only. Sign-up, profiles, messages, reports, and signed-in pages stay off. */
+export const META_PIXEL_MARKETING_PATHS = [
+  "/",
+  "/pricing",
+  "/coaches",
+  "/coaches/how-approval-works",
+  "/indianapolis-12u",
+  "/chicago-12u",
+  "/cincinnati-12u",
+  "/guest-players",
+] as const;
 
-export type MetaPixelParams = Partial<Record<(typeof ALLOWED_PARAM_KEYS)[number], string>>;
+const BLOCKED_PREFIXES = [
+  "/admin",
+  "/parent",
+  "/coach",
+  "/players",
+  "/sign-in",
+  "/sign-up",
+  "/contact",
+  "/verify-email",
+  "/continue",
+  "/resume",
+  "/board",
+  "/privacy",
+  "/terms",
+  "/conduct",
+];
+
+export type MetaPixelParams = Record<string, never>;
 
 export function metaPixelId(
   env: Record<string, string | undefined> = process.env,
@@ -46,29 +77,18 @@ export function metaPixelEnabled(
   return metaPixelId(env) !== null;
 }
 
-function cleanParam(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  if (!trimmed || trimmed.length > 80) return null;
-  if (trimmed.includes("@") || /player\s*#/i.test(trimmed)) return null;
-  if (/(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]\d{4}/.test(trimmed)) return null;
-  return trimmed;
+export function isMetaPixelMarketingPath(pathname: string): boolean {
+  const path = pathname.split("?")[0]?.replace(/\/+$/, "") || "/";
+  if (BLOCKED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) return false;
+  return (META_PIXEL_MARKETING_PATHS as readonly string[]).includes(path);
 }
 
-/** Drop anything that could identify a child. Keep optional age group, county, and state. */
-export function sanitizePixelParams(input: Record<string, unknown> | null | undefined): MetaPixelParams {
-  const next: MetaPixelParams = {};
-  if (!input) return next;
-  for (const key of BLOCKED_PARAM_KEYS) {
-    if (key in input) {
-      // Explicitly ignored.
-    }
-  }
-  for (const key of ALLOWED_PARAM_KEYS) {
-    const cleaned = cleanParam(input[key]);
-    if (cleaned) next[key] = cleaned;
-  }
-  return next;
+/** Drop every event param. Age group, county, and state are not sent to Meta. */
+export function sanitizePixelParams(
+  input: Record<string, unknown> | null | undefined,
+): MetaPixelParams {
+  void input;
+  return {};
 }
 
 export function pixelParamsHavePii(params: Record<string, unknown>): boolean {

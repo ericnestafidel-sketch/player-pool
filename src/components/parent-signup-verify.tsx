@@ -29,7 +29,11 @@ export function ParentSignupVerify({ token, signedIn }: { token: string; signedI
       const server = token ? await loadParentSignupDraft(token) : await loadParentSignupDraft();
       const draft = screen1IsComplete(local) ? local : (server ?? emptyParentDraftScreen1());
       const result = await publishParentSignup({
-        draft: { ...draft, guardianAgreed: draft.guardianAgreed || server?.guardianAgreed === true },
+        draft: {
+          ...draft,
+          guardianAgreed: draft.guardianAgreed || server?.guardianAgreed === true,
+          reviewAgreed: draft.reviewAgreed || server?.reviewAgreed === true,
+        },
         token,
       });
       if (cancelled) return;

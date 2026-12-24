@@ -78,7 +78,8 @@ export default async function PricingPage() {
         </div>
         <p className="pricing-foot">
           After the first {LAUNCH_FREE_SEASON_SPOTS} free launch spots fill and paid listings open, a season
-          listing is {formatUsd(SEASON_PRICE_CENTS)}, or {formatUsd(YEARLY_PRICE_CENTS)} for a year.
+          listing is {formatUsd(SEASON_PRICE_CENTS)} for the rest of the selected season, or{" "}
+          {formatUsd(YEARLY_PRICE_CENTS)} for 12 months from activation.
         </p>
         <p className="pricing-foot">
           Player Pool memberships do not auto-renew. You pay once for the season or period you

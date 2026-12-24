@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { assignCreditByEmail, assignCreditByGiftLink, recordInviteCopy } from "@/lib/referral";
+import { assignCreditByGiftLink, recordInviteCopy } from "@/lib/referral";
 import { getRequestViewer } from "@/lib/viewer";
 import { VERIFY_EMAIL_PATH } from "@/lib/verified-email";
 import { redirect } from "next/navigation";
@@ -18,15 +18,6 @@ export async function recordInviteCopyAction(kind: "link" | "message"): Promise<
   const coachId = await approvedCoachId();
   if (kind !== "link" && kind !== "message") return;
   await recordInviteCopy(coachId, kind);
-}
-
-export async function assignCreditEmailAction(formData: FormData): Promise<void> {
-  const coachId = await approvedCoachId();
-  const creditId = formData.get("creditId");
-  const email = formData.get("email");
-  if (typeof creditId !== "string" || typeof email !== "string") return;
-  await assignCreditByEmail(coachId, creditId.trim(), email);
-  revalidatePath("/coach/search");
 }
 
 export async function createGiftLinkAction(

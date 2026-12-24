@@ -30,10 +30,13 @@ test("Screen 2 renders the live free-spot count and never treats unknown as 0", 
       freeSpots={88}
       onEdit={() => {}}
       onGuardian={() => {}}
+      onReview={() => {}}
       onContinue={() => {}}
     />,
   );
   assert.ok(html.includes(freeSpotsLine(88)));
+  assert.match(html, /I reviewed these details and any highlight video/);
+  assert.match(html, /disabled/);
   assert.equal(html.includes("0 free spots left"), false);
 
   const unknown = renderToStaticMarkup(
@@ -43,6 +46,7 @@ test("Screen 2 renders the live free-spot count and never treats unknown as 0", 
       freeSpots={null}
       onEdit={() => {}}
       onGuardian={() => {}}
+      onReview={() => {}}
       onContinue={() => {}}
     />,
   );

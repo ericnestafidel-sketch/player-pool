@@ -1,6 +1,6 @@
 # Coach Code of Conduct
 
-**Last updated November 20, 2026**
+**Last updated December 24, 2026**
 
 **Effective November 20, 2026**
 
@@ -28,7 +28,7 @@ This Code is modeled on the principles of the U.S. Center for SafeSport's Minor 
 
 ### How I treat player information
 9. **I won't try to identify or locate a player** beyond what the Parent chooses to share. I won't search for the player's name, school, home, or social media.
-10. **I keep profiles private.** I won't screenshot, copy, download, post, or share player information with anyone except my own team's coaching staff, for that team's roster decisions, and never publicly or for any other purpose.
+10. **I keep profiles private.** I won't screenshot, copy, download, post, or share player information outside Player Pool, including with my own team's staff. Each staff member needs their own approved account. Lawful safety reports and evidence preservation are excepted.
 11. **I use Player Pool only for youth baseball team placement.** No selling, marketing lessons or camps, recruiting for other businesses, or surveys.
 
 ### What I say and do
@@ -37,7 +37,7 @@ This Code is modeled on the principles of the U.S. Center for SafeSport's Minor 
 14. **No alcohol, drugs, or tobacco** around players in anything connected to Player Pool, and no inappropriate conduct of any kind toward a minor.
 
 ### Reporting
-15. **I'll report concerns right away.** If I see or suspect anything unsafe for a child, I'll report it to Player Pool. **If I have reason to believe a child is being abused or neglected, I'll report it to the authorities.** Call your state's child abuse hotline or 1-800-422-4453 Childhelp. In Indiana, DCS 1-800-800-5556. In Illinois, DCFS 1-800-25-ABUSE (1-800-252-2873). In Ohio, 1-855-OH-CHILD (1-855-642-4453). Call **911** in an emergency. I'll also report sexual misconduct to the U.S. Center for SafeSport where it applies (uscenterforsafesport.org).
+15. **I'll report concerns right away.** If I see or suspect anything unsafe for a child, I'll report it to Player Pool. **If I suspect abuse, I'll report it directly to the authorities without waiting for Player Pool.** Childhelp at 1-800-422-4453 is support, not an official report. In Indiana, call DCS at 1-800-800-5556. In Illinois, call DCFS at 1-800-252-2873. In Ohio, call 1-855-642-4453. Call **911** in an emergency. I'll also report sexual misconduct to the U.S. Center for SafeSport where it applies (uscenterforsafesport.org).
 16. **I'll cooperate** with any Player Pool review and with law enforcement or child-protection investigations.
 
 ### Enforcement

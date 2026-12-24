@@ -4,7 +4,7 @@ import type { PublicPlayer } from "@/lib/safety";
 
 /**
  * Fictional card only. Player #234 is the site's standing example, not a listed child.
- * Fields match the anonymous card coaches see: number, age group, USSSA level, county and
+ * Fields match the listed-by-number card coaches see: number, age group, USSSA level, county and
  * state, positions, and availability. No name, town, school, email, or phone.
  */
 const SAMPLE_PLAYER: PublicPlayer = {

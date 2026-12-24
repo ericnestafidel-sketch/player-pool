@@ -1,5 +1,5 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
-import { contactMessages, contactRequests, players, users } from "@/db/schema";
+import { coaches, contactMessages, contactRequests, players, users } from "@/db/schema";
 import { getDb } from "@/db";
 import { actionExpiry, signActionToken, verifyActionToken } from "@/lib/action-token";
 import { absoluteUrl, siteOrigin } from "@/lib/launch";
@@ -27,6 +27,7 @@ export type ReplyContact = {
   paused: boolean;
   deletedAt: Date | null;
   needClosed: boolean;
+  coachStatus?: string | null;
 };
 
 export function recipientRole(openedBy: "parent" | "coach"): "parent" | "coach" {
@@ -44,6 +45,7 @@ export function replyNudgeDue(contact: ReplyContact, now: Date): boolean {
     return false;
   }
   if (contact.needClosed) return false;
+  if (contact.coachStatus && contact.coachStatus !== "approved") return false;
   return now.getTime() - contact.createdAt.getTime() >= REPLY_NUDGE_AFTER_MS;
 }
 
@@ -236,9 +238,11 @@ async function loadNudgeCandidates(): Promise<
       parentId: players.parentId,
       ageGroup: players.ageGroup,
       county: players.county,
+      coachStatus: coaches.status,
     })
     .from(contactRequests)
-    .innerJoin(players, eq(players.id, contactRequests.playerId));
+    .innerJoin(players, eq(players.id, contactRequests.playerId))
+    .innerJoin(coaches, eq(coaches.userId, contactRequests.coachId));
   return rows.map((row) => ({
     ...row,
     openedBy: row.openedBy === "parent" ? "parent" : "coach",

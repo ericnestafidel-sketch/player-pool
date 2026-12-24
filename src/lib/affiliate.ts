@@ -1,6 +1,7 @@
 /**
  * Creator affiliate attribution. First touch wins for 90 days.
- * $5 for a verified player listing, $10 for a hand-approved coach Need that is live.
+ * Pay once per new account: $5 after a parent's first eligible listing has been live 14 days,
+ * $10 on a coach's first qualifying Need. Extra players, Needs, and reposts earn nothing.
  * No cap and no spend limit. The app never stops payouts on its own. Creator notices carry no personal data.
  * No creator email addresses are on file, so the digest is built and not sent.
  */
@@ -49,6 +50,10 @@ export type PlayerPayoutInput = {
   test: boolean;
   /** An earlier live listing for the same parent, birth year, age group, state, and county. */
   duplicate: boolean;
+  /** This parent account already earned the one-time $5. Extra players earn nothing. */
+  extraPlayer?: boolean;
+  /** A separately signed agreement is required before a paid link counts. */
+  agreementSigned?: boolean;
   createdAt: Date;
   deletedAt: Date | null;
   alreadyVerified: boolean;
@@ -65,6 +70,9 @@ export type NeedPayoutInput = {
   removed: boolean;
   hidden: boolean;
   alreadyVerified: boolean;
+  /** This coach account already earned the one-time $10. Extra Needs and reposts earn nothing. */
+  extraNeed?: boolean;
+  agreementSigned?: boolean;
 };
 
 export type AffiliateLedgerRow = {
@@ -192,6 +200,7 @@ export function playerPayoutDecision(input: PlayerPayoutInput, now: Date): Payou
   const day14 = input.createdAt.getTime() + PLAYER_LIVE_MS;
   if (input.deletedAt && input.deletedAt.getTime() < day14) return "ineligible";
   if (now.getTime() < day14) return "pending";
+  if (input.agreementSigned === false) return "pending";
   return "verified";
 }
 
@@ -199,6 +208,7 @@ export function playerIneligibleReason(input: PlayerPayoutInput): string | null 
   if (input.alreadyVerified) return null;
   if (input.test) return "test";
   if (input.duplicate) return "duplicate";
+  if (input.extraPlayer) return "extra-player";
   if (!AFFILIATE_STATES.includes(input.state.trim().toUpperCase() as (typeof AFFILIATE_STATES)[number])) {
     return "state";
   }
@@ -210,8 +220,9 @@ export function playerIneligibleReason(input: PlayerPayoutInput): string | null 
 
 export function needPayoutDecision(input: NeedPayoutInput): PayoutStatus {
   if (input.alreadyVerified) return "verified";
-  if (input.test || input.removed || input.hidden) return "ineligible";
+  if (input.test || input.removed || input.hidden || input.extraNeed) return "ineligible";
   if (!input.coachApproved) return "pending";
+  if (input.agreementSigned === false) return "pending";
   if (input.liveNow || input.closedAfterPosting) return "verified";
   return "pending";
 }

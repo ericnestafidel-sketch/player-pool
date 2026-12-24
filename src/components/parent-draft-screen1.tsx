@@ -20,10 +20,12 @@ import {
   screen1IsComplete,
   teamsNeedPlayersHeadline,
   writeParentDraftScreen1,
+  GUARDIAN_CONFIRMATION,
   type DraftAttribution,
   type ParentDraftScreen1,
   type Screen1FieldErrors,
 } from "@/lib/parent-draft-screen1";
+import { LISTED_BY_NUMBER } from "@/lib/safety-copy";
 import { readStoredUtmJson } from "@/components/utm-capture";
 import { attributionFromUtmTouch, parseUtmTouch } from "@/lib/utm";
 
@@ -50,6 +52,7 @@ function restoredDraft(initialAttribution: DraftAttribution): ParentDraftScreen1
       fromUrl,
     ),
   };
+  if (!next.guardianAgreed) return next;
   return writeParentDraftScreen1(browserStorage(), next);
 }
 
@@ -115,6 +118,7 @@ function HydratedScreen1({
   const [draft, setDraft] = useState(() => restoredDraft(initialAttribution));
 
   useEffect(() => {
+    if (!draft.guardianAgreed) return;
     writeParentDraftScreen1(browserStorage(), draft);
   }, [draft]);
 
@@ -195,6 +199,10 @@ function Screen1View({
     const nextErrors = screen1FieldErrors(draft);
     setErrors(nextErrors);
     if (!screen1IsComplete(draft)) {
+      setConfirmed(false);
+      return;
+    }
+    if (!draft.guardianAgreed) {
       setConfirmed(false);
       return;
     }
@@ -378,7 +386,16 @@ function Screen1View({
             </div>
           </fieldset>
 
-          <button type="submit" className="btn gold draft-preview-cta">
+          <p className="meta">{LISTED_BY_NUMBER}</p>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={draft.guardianAgreed}
+              onChange={(event) => update({ guardianAgreed: event.target.checked })}
+            />
+            <span>{GUARDIAN_CONFIRMATION}</span>
+          </label>
+          <button type="submit" className="btn gold draft-preview-cta" disabled={!draft.guardianAgreed}>
             See my player&apos;s card →
           </button>
         </form>

@@ -60,7 +60,7 @@ function cityFaq(area: string, stateName: string, counties: readonly string[]): 
     {
       question: "Who can post an open spot?",
       answer:
-        "Coaches we approve by hand. Approval means we checked they're a real coach — it is not a background check, and parents should always check a team themselves before meeting.",
+        "We review applications by hand and may contact a reference. We do not verify identity, run background checks or confirm SafeSport training. Before meeting, call the club directly to confirm the coach's role and safety checks. Founding Coach is an early label only, not a safety check.",
     },
     {
       question: "What does it cost?",
@@ -70,10 +70,10 @@ function cityFaq(area: string, stateName: string, counties: readonly string[]): 
 }
 
 const chicagoSub =
-  "Every 12U coach in the Chicago area knows the scramble: two kids are out, the doubleheader starts at noon, and you're texting everyone you know to find one more player. And plenty of 12U players want to play a few tournaments without signing up for a full travel season. Player Pool connects the two. Coaches post open spots free. Parents list their player as an anonymous Player # — no name, no town, no phone number shared.";
+  "Every 12U coach in the Chicago area knows the scramble: two kids are out, the doubleheader starts at noon, and you're texting everyone you know to find one more player. And plenty of 12U players want to play a few tournaments without signing up for a full travel season. Player Pool connects the two. Coaches post open spots free. Parents list their player by number — no name, no town, no phone number shared.";
 
 const cincinnatiSub =
-  "Every 12U coach in the Cincinnati area knows the scramble: two kids are out, the doubleheader starts at noon, and you're texting everyone you know to find one more player. And plenty of 12U players want to play a few tournaments without signing up for a full travel season. Player Pool connects the two. Coaches post open spots free. Parents list their player as an anonymous Player # — no name, no town, no phone number shared.";
+  "Every 12U coach in the Cincinnati area knows the scramble: two kids are out, the doubleheader starts at noon, and you're texting everyone you know to find one more player. And plenty of 12U players want to play a few tournaments without signing up for a full travel season. Player Pool connects the two. Coaches post open spots free. Parents list their player by number — no name, no town, no phone number shared.";
 
 export const CHICAGO_12U: City12u = {
   id: "chicago",

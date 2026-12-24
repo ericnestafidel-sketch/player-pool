@@ -2,30 +2,31 @@
 
 import { useState } from "react";
 import { startCheckout } from "@/app/(private)/parent/checkout/actions";
-import { formatUsd, LAUNCH_FREE_SEASON_SPOTS, PROMO_CODE, seasonPlan, yearlyPlan } from "@/lib/pricing";
-import type { SeasonOffer } from "@/lib/seasons";
+import { formatUsd, seasonPlan, yearlyPlan } from "@/lib/pricing";
+import { formatIndianaDate, listingWindow, refundDeadline, type SeasonOffer } from "@/lib/seasons";
 
 export function CheckoutForm({
   players,
   offers,
   defaultPlayer,
-  allowPromo = true,
+  paidOpen,
 }: {
   players: { id: string; label: string }[];
-  allowPromo?: boolean;
   offers: SeasonOffer[];
   defaultPlayer: string;
+  paidOpen: boolean;
 }) {
   const [start, setStart] = useState(offers[0]?.seasonCode ?? "");
   const [plan, setPlan] = useState<"season" | "yearly">("season");
   const offer = offers.find((item) => item.seasonCode === start) ?? offers[0];
   if (!offer) return null;
-  const summary =
-    plan === "season"
-      ? `${offer.rangeLabel}. ${formatUsd(seasonPlan.amountCents)}, one time.`
-      : `12 months: ${offer.yearlyLabels}. ${formatUsd(yearlyPlan.amountCents)}, one time (save ${formatUsd(yearlyPlan.savingsCents)} versus three season payments).`;
+  const now = new Date();
+  const window = listingWindow(offer.seasonCode, plan, now);
+  const total = plan === "season" ? seasonPlan.amountCents : yearlyPlan.amountCents;
+  const refundBy = window ? refundDeadline(now, window.endsAt) : null;
   return (
     <form action={startCheckout} className="section-card">
+      <h1>Checkout</h1>
       <label htmlFor="playerId">Player</label>
       <select id="playerId" name="playerId" required defaultValue={defaultPlayer}>
         {players.map((player) => (
@@ -35,7 +36,7 @@ export function CheckoutForm({
         ))}
       </select>
       <fieldset className="field">
-        <legend>Start season</legend>
+        <legend>Selected season</legend>
         {offers.map((item, index) => (
           <label className="check" key={item.seasonCode}>
             <input
@@ -62,7 +63,9 @@ export function CheckoutForm({
             checked={plan === "season"}
             onChange={() => setPlan("season")}
           />
-          <span>This season · {formatUsd(seasonPlan.amountCents)}</span>
+          <span>
+            Rest of the selected season · {formatUsd(seasonPlan.amountCents)} per player
+          </span>
         </label>
         <label className="check">
           <input
@@ -72,31 +75,45 @@ export function CheckoutForm({
             checked={plan === "yearly"}
             onChange={() => setPlan("yearly")}
           />
-          <span>Three seasons · {formatUsd(yearlyPlan.amountCents)}</span>
+          <span>12 months from activation · {formatUsd(yearlyPlan.amountCents)} per player</span>
         </label>
       </fieldset>
+      {window ? (
+        <dl className="meta">
+          <div>
+            <dt>Start date</dt>
+            <dd>{formatIndianaDate(window.startsAt)}</dd>
+          </div>
+          <div>
+            <dt>End date</dt>
+            <dd>{formatIndianaDate(new Date(window.endsAt.getTime() - 60_000))}</dd>
+          </div>
+          <div>
+            <dt>Total</dt>
+            <dd>{formatUsd(total)}, one-time Stripe payment</dd>
+          </div>
+          <div>
+            <dt>Refund deadline</dt>
+            <dd>
+              {refundBy ? formatIndianaDate(refundBy) : "—"}. Full refund if requested by the earlier of
+              15 days after payment or listing end. Coach views, pausing, and deleting do not change
+              that.
+            </dd>
+          </div>
+        </dl>
+      ) : null}
       <p className="meta">
-        <b>You are paying for:</b> {summary}
+        Player Pool memberships do not auto-renew. You pay once for the season or period you choose
+        and are never charged again unless you choose to.
       </p>
-      <p className="meta">
-        Player Pool memberships do not auto-renew. You pay once for the season or period you
-        choose and are never charged again unless you choose to.
-      </p>
-      <p className="meta">
-        {allowPromo ? (
-          <>
-            The first {LAUNCH_FREE_SEASON_SPOTS} players get their first season free with code {PROMO_CODE},
-            then {formatUsd(seasonPlan.amountCents)} per season or {formatUsd(yearlyPlan.amountCents)} per
-            year. The free season does not include yearly. A $0 checkout still turns the listing on.{" "}
-          </>
-        ) : (
-          <>Admin test players do not use {PROMO_CODE}. </>
-        )}
-        Card numbers are entered on Stripe, not here.
-      </p>
-      <button className="btn gold" type="submit">
-        Continue to Stripe
-      </button>
+      <p className="meta">The Stripe receipt stays separate from the player profile.</p>
+      {paidOpen ? (
+        <button className="btn gold" type="submit">
+          Continue to Stripe
+        </button>
+      ) : (
+        <p className="lead">Paid listings are not open yet. No checkout is needed during the free launch.</p>
+      )}
     </form>
   );
 }

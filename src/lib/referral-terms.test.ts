@@ -6,14 +6,12 @@ import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
 import { LEGAL_VERSION } from "@/lib/legal";
 import {
   CREDIT_CAP,
-  CREDIT_EXPIRY_MONTHS,
   GIVE_CREDIT_NOTE,
   REFERRAL_HOLD_MS,
   REFERRAL_WINDOW_MS,
   SHARE_DISCLOSURE,
   SHARE_DISCLOSURE_NOTE,
   coachFacingCopyHasEric,
-  giftCreditEmailText,
   inviteShareText,
 } from "@/lib/referral-rules";
 
@@ -25,8 +23,8 @@ const DAY = 24 * 60 * 60 * 1000;
 
 test("terms carry a Coach Referral Program section between fees and refunds", () => {
   assert.ok(start > 0 && end > start);
-  assert.match(terms, /\*\*Last updated December 22, 2026\*\*/);
-  assert.equal(LEGAL_VERSION, "2026-12-22");
+  assert.match(terms, /\*\*Last updated \[DATE\]\*\*/);
+  assert.equal(LEGAL_VERSION, "2026-12-24");
   assert.match(terms, /See Section 8A/);
 });
 
@@ -34,8 +32,8 @@ test("terms state the same numbers the code enforces", () => {
   assert.match(referral, new RegExp(`within ${REFERRAL_WINDOW_MS / DAY} days`));
   assert.match(referral, new RegExp(`\\*\\*${REFERRAL_HOLD_MS / DAY} days\\*\\*`));
   assert.match(referral, new RegExp(`up to \\*\\*${CREDIT_CAP} banked credits\\*\\*`));
-  assert.match(referral, new RegExp(`\\*\\*${CREDIT_EXPIRY_MONTHS} months after paid listings open\\*\\*`));
-  assert.match(referral, new RegExp(`\\*\\*${CREDIT_EXPIRY_MONTHS} months after you gave it\\*\\*`));
+  assert.match(referral, /do not expire while the program runs/);
+  assert.match(referral, /more than a year later/);
   assert.match(referral, new RegExp(`first \\*\\*${FOUNDING_COACH_LIMIT}\\*\\*`));
 });
 
@@ -72,8 +70,9 @@ test("the Copy message text discloses the credit the coach earns", () => {
   assert.match(SHARE_DISCLOSURE_NOTE, /Keep that line/);
 });
 
-test("the family gift email and form note cover a wrong or unwanted address", () => {
-  assert.match(giftCreditEmailText(), /If you weren't expecting this, you can ignore it/);
-  assert.match(giftCreditEmailText(), /No cash value/);
+test("credits use a one-time gift link and do not keep a family email", () => {
   assert.match(GIVE_CREDIT_NOTE, /gift link/);
+  assert.match(GIVE_CREDIT_NOTE, /does not keep a family email/);
+  assert.match(referral, /one-time gift link/);
+  assert.doesNotMatch(referral, /entering their email address/);
 });
