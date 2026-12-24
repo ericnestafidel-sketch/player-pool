@@ -58,12 +58,12 @@ test("legal pages match the shipped safety, pixel, pricing, and sharing rules", 
   assert.match(privacy, /do not send player age group, county, or state to Meta/);
   assert.match(privacy, /Coach approval log \(admins only\)/);
   assert.match(privacy, /not a background check/);
-  assert.match(terms, /\*\*Last updated \[DATE\]\*\*/);
-  assert.match(terms, /\*\*Effective \[DATE\]\*\*/);
-  assert.match(terms, /\[DMCA AGENT NAME\]/);
-  assert.match(terms, /\[DMCA AGENT ADDRESS\]/);
+  assert.match(terms, /\*\*Last updated December 24, 2026\*\*/);
+  assert.match(terms, /\*\*Effective December 24, 2026\*\*/);
+  assert.match(terms, /Eric O'Hair/);
+  assert.match(terms, /52 E Main St Ste 3 #2172, Danville, IN 46122/);
   assert.match(terms, /\[DMCA AGENT PHONE\]/);
-  assert.match(terms, /\[BUSINESS MAILING ADDRESS\]/);
+  assert.match(terms, /52 E Main St Ste 3 #2172, Danville, IN 46122/);
   assert.match(terms, /including a draft, you confirm you are 18 or older/);
   assert.match(terms, /including with a Coach's own staff/);
   assert.match(terms, /Each staff member needs their own approved account/);

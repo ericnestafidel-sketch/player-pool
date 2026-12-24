@@ -1,8 +1,8 @@
 # Terms of Use
 
-**Last updated [DATE]**
+**Last updated December 24, 2026**
 
-**Effective [DATE]**
+**Effective December 24, 2026**
 
 These Terms of Use ("Terms") are an agreement between you and **Coach Eric LLC**, an Indiana limited liability company doing business as **Player Pool** ("Player Pool," "we," "us"). They cover your use of the Player Pool website and services. Please read them. **Section 9 (refunds), Section 14 (limits on our liability), and Section 16 (disputes) are especially important.**
 
@@ -212,7 +212,7 @@ We may remove or hide any content that breaks these Terms or that we believe put
 
 ## 11. Copyright complaints
 
-The designated DMCA agent is [DMCA AGENT NAME]. Address: [DMCA AGENT ADDRESS]. Phone: [DMCA AGENT PHONE]. Email {{SUPPORT_EMAIL}}.
+The designated DMCA agent is Eric O'Hair. Address: 52 E Main St Ste 3 #2172, Danville, IN 46122. Phone: [DMCA AGENT PHONE]. Email {{SUPPORT_EMAIL}}.
 
 If you believe something on Player Pool infringes your copyright, email {{SUPPORT_EMAIL}} with:
 - your contact information;
@@ -280,4 +280,4 @@ You can stop using Player Pool at any time. Parents can delete a profile in one 
 - **Entire agreement.** These Terms, the Privacy Policy, and (for Coaches) the Coach Code of Conduct are the whole agreement between you and Player Pool about the service.
 - **Severability and waiver.** If any part of these Terms is unenforceable, the rest stays in effect. If we don't enforce a term right away, we can still enforce it later.
 - **Assignment.** You can't transfer your account or these Terms. We may transfer them as part of a sale or reorganization of the business, with notice to you.
-- **Contact.** Coach Eric LLC, doing business as Player Pool, [BUSINESS MAILING ADDRESS], {{SUPPORT_EMAIL}}.
+- **Contact.** Coach Eric LLC, doing business as Player Pool, 52 E Main St Ste 3 #2172, Danville, IN 46122, {{SUPPORT_EMAIL}}.

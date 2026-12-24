@@ -371,5 +371,5 @@ test("coach-facing copy and the legal pages describe Need matching, not home bas
   assert.match(terms, /closed, hidden, removed, or past its close date or end date/);
   assert.match(profile, /matches an open Need you posted/);
   assert.doesNotMatch(privacy.replace(/Coach Eric LLC/g, ""), /\bEric\b|O'Hair/);
-  assert.doesNotMatch(terms.replace(/Coach Eric LLC/g, ""), /\bEric\b|O'Hair/);
+  assert.doesNotMatch(terms.replace(/Coach Eric LLC/g, "").replace(/The designated DMCA agent is Eric O'Hair\./g, ""), /\bEric\b|O'Hair/);
 });

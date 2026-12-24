@@ -493,10 +493,10 @@ test("privacy and terms describe parent Need-match emails and the opt-out", () =
     assert.match(doc, /does not name the child/);
     assert.match(doc, /"Utility" on a player listing or a Need matches any position for these alert emails/);
     assert.doesNotMatch(doc, /home base/);
-    assert.doesNotMatch(doc.replace(/Coach Eric LLC/g, ""), /\bEric\b|O'Hair/);
+    assert.doesNotMatch(doc.replace(/Coach Eric LLC/g, "").replace(/The designated DMCA agent is Eric O'Hair\./g, ""), /\bEric\b|O'Hair/);
   }
   assert.match(privacy, /\*\*Last updated December 24, 2026\*\*/);
-  assert.match(terms, /\*\*Last updated \[DATE\]\*\*/);
+  assert.match(terms, /\*\*Last updated December 24, 2026\*\*/);
   assert.match(privacy, /turn off Need-match emails/);
   assert.match(privacy, /an optional skill level/);
   assert.match(terms, /an optional USSSA level/);
