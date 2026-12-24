@@ -48,8 +48,12 @@ test("production release migrations apply 0025 and record it after 0024", () => 
   const recorded29 = script.indexOf('recordJournal("0029_coach_approval_log")');
   assert.ok(approvalLog > recorded28);
   assert.ok(recorded29 > approvalLog);
-  assert.match(script, /Release migrations through 0029 are applied/);
-  assert.doesNotMatch(script, /through 0028 are applied/);
+  const purge = script.indexOf("drizzle/0030_purge_report_suspend_test.sql");
+  const recorded30 = script.indexOf('recordJournal("0030_purge_report_suspend_test")');
+  assert.ok(purge > recorded29);
+  assert.ok(recorded30 > purge);
+  assert.match(script, /Release migrations through 0030 are applied/);
+  assert.doesNotMatch(script, /through 0029 are applied/);
 });
 
 test("0026 filled-check and reply-nudge SQL is idempotent", () => {
@@ -75,6 +79,15 @@ test("0028 Needed by and fill-in SQL is idempotent", () => {
   const sql = readFileSync(path.join(process.cwd(), "drizzle/0028_need_needed_by_fill_in.sql"), "utf8");
   assert.match(sql, /ADD COLUMN IF NOT EXISTS "needed_by" date/);
   assert.match(sql, /ADD COLUMN IF NOT EXISTS "fill_in" boolean DEFAULT false NOT NULL/);
+  assert.doesNotMatch(sql, /DROP TABLE/);
+});
+
+test("0030 TEST purge SQL is idempotent and hard-codes the leftover IDs", () => {
+  const sql = readFileSync(path.join(process.cwd(), "drizzle/0030_purge_report_suspend_test.sql"), "utf8");
+  assert.match(sql, /d3cd5c97-a421-4f9f-a67e-43813a8ca836/);
+  assert.match(sql, /user_3NuG9GXvjYCDEmLnLQ190hKGSWd/);
+  assert.match(sql, /user_3NuGAH3YMWN5ipLX6KjrShfDY7z/);
+  assert.match(sql, /A second run is a no-op/);
   assert.doesNotMatch(sql, /DROP TABLE/);
 });
 

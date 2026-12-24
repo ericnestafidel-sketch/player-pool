@@ -265,6 +265,8 @@ function postgresStore(tx: Tx): RemovalStore {
           infoRequestNote: null,
           callRequested: false,
           statusReason: "Account closed",
+          foundingCoach: false,
+          foundingNumber: null,
           ...(suspend ? { status: "suspended" as const } : {}),
         })
         .where(eq(coaches.userId, userId));

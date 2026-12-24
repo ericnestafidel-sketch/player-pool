@@ -13,6 +13,7 @@ import { parseSlimCoachApplication } from "@/lib/coach-application";
 import { planAdminClaim } from "@/lib/admin-record";
 import { playerSignupStatus, SIGNUP_FULL_MESSAGE } from "@/lib/signup-access";
 import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
+import { assignNextFoundingNumber } from "@/lib/founding-assign";
 import { sendCoachWelcomeOnce } from "@/lib/coach-welcome";
 import { notifyParentsOfCoachNeeds } from "@/lib/parent-need-alert";
 import { ALREADY_ON_PLAYER_POOL, COACH_INVITE_COOKIE, parseInviteCookie } from "@/lib/referral-rules";
@@ -671,15 +672,9 @@ export async function setCoachStatus(input: {
     let foundingCoach = coach.foundingCoach;
     let foundingNumber = coach.foundingNumber;
     if (input.status === "approved" && !foundingCoach && foundingNumber == null) {
-      const [countRow] = await tx
-        .select({ total: sql<number>`count(*)::int` })
-        .from(coaches)
-        .where(eq(coaches.foundingCoach, true));
-      if ((countRow?.total ?? 0) < FOUNDING_COACH_LIMIT) {
-        const [maxRow] = await tx
-          .select({ max: sql<number>`coalesce(max(${coaches.foundingNumber}), 0)::int` })
-          .from(coaches);
-        foundingNumber = (maxRow?.max ?? 0) + 1;
+      const nextNumber = await assignNextFoundingNumber(tx);
+      if (nextNumber != null) {
+        foundingNumber = nextNumber;
         foundingCoach = true;
       }
     }
@@ -753,23 +748,17 @@ export async function setFoundingCoach(
       return { ok: true };
     }
     if (coach.foundingCoach) return { ok: true };
-    const [countRow] = await tx
-      .select({ total: sql<number>`count(*)::int` })
-      .from(coaches)
-      .where(eq(coaches.foundingCoach, true));
-    if ((countRow?.total ?? 0) >= FOUNDING_COACH_LIMIT) {
-      return { ok: false, error: "The " + FOUNDING_COACH_LIMIT + " founding coach spots are filled." };
-    }
     if (coach.foundingNumber != null) {
       await tx.update(coaches).set({ foundingCoach: true }).where(eq(coaches.userId, coachId));
       return { ok: true };
     }
-    const [maxRow] = await tx
-      .select({ max: sql<number>`coalesce(max(${coaches.foundingNumber}), 0)::int` })
-      .from(coaches);
+    const nextNumber = await assignNextFoundingNumber(tx);
+    if (nextNumber == null) {
+      return { ok: false, error: "The " + FOUNDING_COACH_LIMIT + " founding coach spots are filled." };
+    }
     await tx
       .update(coaches)
-      .set({ foundingCoach: true, foundingNumber: (maxRow?.max ?? 0) + 1 })
+      .set({ foundingCoach: true, foundingNumber: nextNumber })
       .where(eq(coaches.userId, coachId));
     return { ok: true };
   });
