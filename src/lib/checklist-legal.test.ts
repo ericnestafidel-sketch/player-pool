@@ -17,7 +17,7 @@ test("privacy and terms list the new coach and Need emails and the 14-day extend
     assert.match(doc, /14 days/);
     assert.match(doc, /close date/);
     assert.match(doc, /a few days before/);
-    assert.doesNotMatch(doc.replace(/Coach Eric LLC/g, ""), /\bEric\b|O'Hair/);
+    assert.doesNotMatch(doc.replace(/Coach Eric LLC/g, "").replace(/The designated DMCA agent is Eric O'Hair\./g, ""), /\bEric\b|O'Hair/);
   }
   assert.match(privacy, /Coach application received/);
   assert.match(privacy, /Coach application declined/);

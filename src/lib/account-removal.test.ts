@@ -277,5 +277,5 @@ test("privacy and terms describe staff player removal and sign-in deletion", () 
   assert.match(terms, /remove a player profile from the admin tools/);
   assert.match(terms, /If your sign-in account is deleted, we delete the matching Player Pool records/);
   assert.doesNotMatch(privacy.replace(/Coach Eric LLC/g, ""), /\bEric\b|O'Hair/);
-  assert.doesNotMatch(terms.replace(/Coach Eric LLC/g, ""), /\bEric\b|O'Hair/);
+  assert.doesNotMatch(terms.replace(/Coach Eric LLC/g, "").replace(/The designated DMCA agent is Eric O'Hair\./g, ""), /\bEric\b|O'Hair/);
 });

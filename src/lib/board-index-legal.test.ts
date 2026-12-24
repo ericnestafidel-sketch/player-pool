@@ -11,14 +11,14 @@ const terms = readFileSync(path.join(root, "src/content/legal/terms.md"), "utf8"
 test("privacy and terms say the public Needs board is indexed without identifiers", () => {
   assert.equal(LEGAL_VERSION, "2026-12-24");
   assert.match(privacy, /\*\*Last updated December 24, 2026\*\*/);
-  assert.match(terms, /\*\*Last updated \[DATE\]\*\*/);
+  assert.match(terms, /\*\*Last updated December 24, 2026\*\*/);
   for (const doc of [privacy, terms]) {
     assert.match(doc, /search engines may index it/);
     assert.match(doc, /count of open Needs/);
     assert.match(doc, /age group, positions, county, and state/);
     assert.match(doc, /does not show a team name, a coach's name, a town, or contact details|never shows a team name, a coach's name, a town, or contact details/);
     assert.doesNotMatch(doc, /told not to index|not in our sitemap/);
-    assert.doesNotMatch(doc.replace(/Coach Eric LLC/g, ""), /\bEric\b|O'Hair/);
+    assert.doesNotMatch(doc.replace(/Coach Eric LLC/g, "").replace(/The designated DMCA agent is Eric O'Hair\./g, ""), /\bEric\b|O'Hair/);
   }
 });
 
