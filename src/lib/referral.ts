@@ -13,6 +13,7 @@ import {
 } from "@/db/schema";
 import { getDb, type Database } from "@/db";
 import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
+import { liveFoundingCoachWhere } from "@/lib/founding-query";
 import { siteOrigin } from "@/lib/launch";
 import { sendCoachEmailOutcome } from "@/lib/new-player-alert";
 import { currentSeason } from "@/lib/seasons";
@@ -716,7 +717,7 @@ export async function loadInviteCard(coachId: string): Promise<{
   const [foundingRow] = await db
     .select({ total: sql<number>`count(*)::int` })
     .from(coaches)
-    .where(eq(coaches.foundingCoach, true));
+    .where(liveFoundingCoachWhere());
   const credits = await db
     .select({
       id: referralCredits.id,
@@ -1309,7 +1310,7 @@ export async function loadReferralAdmin(): Promise<ReferralAdminSnapshot | null>
     db
       .select({ approvedAt: coaches.approvedAt, founding: coaches.foundingCoach })
       .from(coaches)
-      .where(eq(coaches.foundingCoach, true)),
+      .where(liveFoundingCoachWhere()),
     db
       .select({ type: referralEvents.eventType, total: sql<number>`count(*)::int` })
       .from(referralEvents)

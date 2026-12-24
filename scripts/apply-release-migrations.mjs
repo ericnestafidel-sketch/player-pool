@@ -229,8 +229,19 @@ try {
   }
   await recordJournal("0029_coach_approval_log");
 
+  // 0030: one-time purge of the named Report-suspend TEST leftovers. Hard-coded IDs only.
+  // A second run is a no-op. This is not a general safety-report delete.
+  const purgeSql = readFileSync("drizzle/0030_purge_report_suspend_test.sql", "utf8");
+  for (const statement of purgeSql
+    .split("--> statement-breakpoint")
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    await client.query(statement);
+  }
+  await recordJournal("0030_purge_report_suspend_test");
+
   await client.query("commit");
-  console.log("[migrate] Release migrations through 0029 are applied.");
+  console.log("[migrate] Release migrations through 0030 are applied.");
 } catch (error) {
   await client.query("rollback").catch(() => {});
   console.error("[migrate] Migration failed:", error instanceof Error ? error.message : "unknown error");

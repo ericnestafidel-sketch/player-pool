@@ -15,7 +15,13 @@ const terms = readFileSync(path.join(process.cwd(), "src/content/legal/terms.md"
 
 type UserRow = { id: string; role: AccountRole; email: string; phone: string | null };
 type ParentRow = { userId: string; displayName: string };
-type CoachRow = { userId: string; fullName: string; status: "pending" | "approved" | "denied" | "suspended" };
+type CoachRow = {
+  userId: string;
+  fullName: string;
+  status: "pending" | "approved" | "denied" | "suspended";
+  foundingCoach?: boolean;
+  foundingNumber?: number | null;
+};
 type PlayerRow = { id: string; parentId: string };
 
 class MemoryStore implements RemovalStore {
@@ -90,6 +96,8 @@ class MemoryStore implements RemovalStore {
     const coach = this.coaches.get(userId);
     if (!coach) return;
     coach.fullName = "Deleted account";
+    coach.foundingCoach = false;
+    coach.foundingNumber = null;
     if (coach.status === "approved" || coach.status === "pending") coach.status = "suspended";
   }
   async deleteCoachAccount(userId: string) {
@@ -217,7 +225,13 @@ test("user.deleted anonymizes a coach when a safety report must be kept", async 
     email: "coach@example.com",
     phone: "555",
   });
-  store.coaches.set("user_coach", { userId: "user_coach", fullName: "Casey Coach", status: "approved" });
+  store.coaches.set("user_coach", {
+    userId: "user_coach",
+    fullName: "Casey Coach",
+    status: "approved",
+    foundingCoach: true,
+    foundingNumber: 12,
+  });
   store.requests.add("user_coach");
   store.safety.add("user_coach");
   assert.equal(await removeClerkUser(store, "user_coach"), "anonymized");
@@ -225,6 +239,8 @@ test("user.deleted anonymizes a coach when a safety report must be kept", async 
   assert.equal(store.users.get("user_coach")?.phone, null);
   assert.equal(store.coaches.get("user_coach")?.fullName, "Deleted account");
   assert.equal(store.coaches.get("user_coach")?.status, "suspended");
+  assert.equal(store.coaches.get("user_coach")?.foundingCoach, false);
+  assert.equal(store.coaches.get("user_coach")?.foundingNumber, null);
   assert.equal(store.requests.has("user_coach"), true);
   assert.equal(await removeClerkUser(store, "user_coach"), "anonymized");
 });
