@@ -61,6 +61,63 @@ test("the live count pluralizes and a coach can post from the board", () => {
   assert.ok(html.includes("Post a need"));
 });
 
+test("the county density strip sits under the live count and stays county and state only", () => {
+  const html = renderToStaticMarkup(
+    <NightBoard
+      openCount={12}
+      canPost={false}
+      openNeeds={[
+        { county: "Cook", state: "IL" },
+        { county: "Cook County", state: "IL" },
+        { county: "Cook", state: "IL" },
+        { county: "Cook", state: "IL" },
+        { county: "Cook", state: "IL" },
+        { county: "Cook", state: "IL" },
+        { county: "Cook", state: "IL" },
+        { county: "Cook", state: "IL" },
+        { county: "Cook", state: "IL" },
+        { county: "St. Joseph", state: "IN" },
+        { county: "Saint Joseph County", state: "IN" },
+        { county: "St. Joseph", state: "IN" },
+      ]}
+    >
+      <p>cards</p>
+    </NightBoard>,
+  );
+  const countAt = html.indexOf("12 open needs right now");
+  const stripAt = html.indexOf("county-density");
+  const cardsAt = html.indexOf("cards");
+  assert.ok(countAt >= 0);
+  assert.ok(stripAt > countAt);
+  assert.ok(cardsAt > stripAt);
+  const strip = html.slice(stripAt, html.indexOf("</p>", stripAt));
+  assert.ok(strip.includes("Cook County, IL — 9 openings"));
+  assert.ok(strip.includes("St. Joseph County, IN — 3 openings"));
+  assert.ok(strip.includes(" · "));
+  assert.equal(strip.toLowerCase().includes("team"), false);
+  assert.equal(strip.toLowerCase().includes("coach"), false);
+});
+
+test("the county density strip is omitted when fewer than two counties qualify", () => {
+  const html = renderToStaticMarkup(
+    <NightBoard
+      openCount={4}
+      canPost={false}
+      openNeeds={[
+        { county: "Cook", state: "IL" },
+        { county: "Cook", state: "IL" },
+        { county: "Cook", state: "IL" },
+        { county: "Will", state: "IL" },
+      ]}
+    >
+      <p>cards</p>
+    </NightBoard>,
+  );
+  assert.ok(html.includes("4 open needs right now"));
+  assert.equal(html.includes("county-density"), false);
+  assert.equal(html.includes("openings"), false);
+});
+
 test("a parent sees apply and profile links, with county and state only", () => {
   const html = renderToStaticMarkup(
     <NeedCard id={ID} mine={false} notes="Have 1-2 open roster spots." audience="parent" need={need()} />,

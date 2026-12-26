@@ -125,7 +125,12 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
   const audience = viewer.role === "parent" ? "parent" : "other";
   return (
     <BoardFrame>
-    <NightBoard openCount={openPosts.length} canPost={canPostBoard(viewer)} footer={<HowApplyingWorks />}>
+    <NightBoard
+      openCount={openPosts.length}
+      canPost={canPostBoard(viewer)}
+      openNeeds={openPosts}
+      footer={<HowApplyingWorks />}
+    >
       <BoardStateFilter selected={filter} />
       {openPosts.length === 0 ? (
         <p className="night-empty">{emptyOpenMessage(filter, true)}</p>
@@ -179,7 +184,7 @@ async function PublicBoard({ searchParams }: { searchParams: SearchParams }) {
   const needs = await listPublicNeeds(filter);
   return (
     <BoardFrame>
-    <NightBoard openCount={needs.length} canPost={false}>
+    <NightBoard openCount={needs.length} canPost={false} openNeeds={needs}>
       <p className="board-hints">
         New here? <Link href="/indianapolis-12u">Indianapolis 12U</Link>,{" "}
         <Link href="/chicago-12u">Chicago 12U</Link>, or <Link href="/cincinnati-12u">Cincinnati 12U</Link>.{" "}
