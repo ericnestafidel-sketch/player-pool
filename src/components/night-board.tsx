@@ -60,7 +60,16 @@ export function NightBoard({
         <p className="a-count" role="status">
           {openNeedsNowLabel(openCount)}
         </p>
-        {density ? <p className="county-density">{density}</p> : null}
+        {density ? (
+          <p className="county-density">
+            {density.split(" · ").map((entry, index) => (
+              <span key={entry}>
+                {index > 0 ? " · " : null}
+                <span className="county-density-item">{entry}</span>
+              </span>
+            ))}
+          </p>
+        ) : null}
         {children}
         <NightTrustRow />
       </div>

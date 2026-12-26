@@ -85,14 +85,15 @@ test("the county density strip sits under the live count and stays county and st
     </NightBoard>,
   );
   const countAt = html.indexOf("12 open needs right now");
-  const stripAt = html.indexOf("Cook County, IL — 9 openings · St. Joseph County, IN — 3 openings");
+  const stripAt = html.indexOf("county-density");
   const cardsAt = html.indexOf("cards");
   assert.ok(countAt >= 0);
   assert.ok(stripAt > countAt);
   assert.ok(cardsAt > stripAt);
-  assert.ok(html.includes("county-density"));
   const strip = html.slice(stripAt, html.indexOf("</p>", stripAt));
-  assert.equal(strip.includes("Cook County, IL — 9 openings · St. Joseph County, IN — 3 openings"), true);
+  assert.ok(strip.includes("Cook County, IL — 9 openings"));
+  assert.ok(strip.includes("St. Joseph County, IN — 3 openings"));
+  assert.ok(strip.includes(" · "));
   assert.equal(strip.toLowerCase().includes("team"), false);
   assert.equal(strip.toLowerCase().includes("coach"), false);
 });
