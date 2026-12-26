@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated December 24, 2026**
+**Last updated December 26, 2026**
 
 **Effective November 20, 2026**
 
@@ -16,6 +16,7 @@ This policy explains what Player Pool collects, why, who can see it, how long we
 - **We don't show names, contact info, or addresses publicly.** A player is listed by number, as "Player #NNN." A listing is not anonymous: approved Coaches see the Player # card, and a highlight video can identify the child. We never show a player's name, town, street address, school, email, or phone. Location is county and state only. An unlisted video link can be forwarded, and removing it from Player Pool does not remove the video from YouTube or Hudl.
 - **Profiles are private.** Only signed-in, hand-approved Coaches can see player profiles. Profiles are not public and are blocked from search engines.
 - **The Coach Needs Board is public and search engines may index it.** That page shows the count of open Needs and each open Need's age group, positions, county, and state. It does not show a team name, a coach's name, a town, or contact details. Player profiles stay off that page.
+- **Request Your Metro is a waitlist, not an account.** If you are outside Indiana, Illinois, and Ohio, you can leave an email, a metro (city and state), and whether you are a coach or a parent. We use that to see where demand stacks and to email you when that metro opens. We do not ask for a child's name, age, or other child information. Public pages show metro counts only, never emails or names. We do not promise a date.
 - **Messages stay inside Player Pool.** Coaches and Parents message each other in the app. Neither side ever sees the other's email address or phone number.
 - **We don't sell personal information.** We store first-touch campaign tags (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, the landing page, and the time of the first visit) so we can see where sign-ups come from. Those tags stay first-party and never include a child's name, email, phone, town, or Player #, and they never include a child's age, county, or state. When a Meta Pixel ID is configured, we may load Meta's advertising measurement pixel on signed-out public marketing pages only. We do not load it on sign-up, player profiles, messages, reports, or any signed-in page. We do not send player age group, county, or state to Meta. A masked product-analytics tool (Microsoft Clarity) may run on public marketing pages for signed-out visitors only, and only after a legal review. It never runs on player, profile, sign-up, or signed-in pages.
 - **You're in control.** Parents can edit, pause, or delete a profile in one click and see which Coaches viewed it.
@@ -68,6 +69,14 @@ We do not rely on the child for this consent. This notice is intended to follow 
 - **Need filled-check and reply timing:** after a real contact on a Need, we store when that contact happened, when we asked the Coach whether the spot is filled, the Coach's yes/no answer or no-reply, and when a filled Need left the board. On a message thread we store the first reply time, whether the one 24-hour reminder was sent, and whether the recipient marked it not a fit. These records do not include a child's name, email, phone, town, or Player #. TEST / admin-test profiles are left out of the admin reply-speed totals.
 - **Need-match emails:** we store whether you want an email when a new Need matches a player you listed (on by default) and a random unsubscribe token for the link in that email. The token is not your name, your email, or anything about the player.
 
+### Request Your Metro waitlist
+If you ask us to open Player Pool in your metro, we collect:
+- your email address
+- the metro you request, as a city and state
+- whether you are a coach or a parent
+
+We do **not** ask for a child's name, age, birth year, school, or any other child information. Submitting the form does not create an account. We store one row per email and metro. Sending the same email and metro again does not add a second count. A metro opens at 25 coach requests or 50 parent requests. We do not promise a date. If you arrived with first-touch campaign tags (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, the landing page, and the time of the first visit), we may store those tags with the waitlist row. Those tags stay first-party. We do not send the waitlist email or metro to Meta, Microsoft Clarity, or any other third-party analytics tool. Public pages near the form show live top-metro counts only: the metro name, the coach count, and the parent count.
+
 Profile fields and messages are automatically checked so they can't contain an email address, phone number, or other contact details, and the profile form asks you not to include the player's name, jersey number, school, or town.
 
 ### From Coaches (you give us this)
@@ -92,7 +101,7 @@ Profile fields and messages are automatically checked so they can't contain an e
   - **`pp_draft`:** set for one day when you open a resume link, so the same draft can load after you sign in. It holds only the random draft token.
 
   The first-party cookies above are not used to track you across other websites. Highlight videos are plain links, not embedded players, so YouTube and Hudl don't load anything on our pages.
-- **Meta Pixel:** when `NEXT_PUBLIC_META_PIXEL_ID` is set, we load Meta's advertising measurement pixel on signed-out public marketing pages only and record page views there. We do not load the pixel on sign-up, player profiles, messages, reports, or any signed-in page. We do not send conversion events, and we do not send player age group, county, or state to Meta. If the Pixel ID is not set, we do not load the pixel.
+- **Meta Pixel:** when `NEXT_PUBLIC_META_PIXEL_ID` is set, we load Meta's advertising measurement pixel on signed-out public marketing pages only and record page views there. We do not load the pixel on sign-up, player profiles, messages, reports, the Request Your Metro page, or any signed-in page. We do not send conversion events, and we do not send player age group, county, or state to Meta. We do not send a waitlist email or metro to Meta. If the Pixel ID is not set, we do not load the pixel.
 - **Bing Webmaster:** if a verification code is configured, public pages include a meta tag named `msvalidate.01`. That tag proves to Bing that we operate the site. It does not set a cookie and does not track visitors. Our sitemap lists public pages only. It does not list player profiles, parent pages, coach accounts, or admin pages.
 - **Microsoft Clarity (off until legal review):** when `CLARITY_PROJECT_ID` is set and legal review is marked approved, we may load Microsoft Clarity on public marketing pages for visitors who are not signed in. All text and every input are masked. It does not load on sign-up, contact forms, player profiles, coach profiles, admin, or any signed-in page. We do not use it to identify a child. Those pages do not show a child's name, email, or phone. This tool is flagged for legal review and stays off until that review is recorded. It is not an ad tracker.
 - **Page views (Vercel Web Analytics):** we use Vercel Web Analytics to count page views and see which sites send visitors to us, in aggregate. It doesn't set tracking cookies and doesn't track you across other websites. We use it only to understand how the site is used.
@@ -105,7 +114,7 @@ When you pay, Stripe tells us whether the payment succeeded, the amount, any dis
 ## 4. What we never collect or show
 
 - We don't collect or show a player's name. Players are listed by number, like "Player #234." A listing is not anonymous.
-- We don't collect a town or street address for players. Location is county and state only.
+- We don't collect a town or street address for players. Location is county and state only. A Request Your Metro waitlist entry may include a city and state so we can count demand. That city is not a player location and is not shown on a player profile.
 - We never show any Parent's or player's email address or phone number to Coaches or anyone else.
 - We never show a Coach's email address or phone number to Parents.
 - We don't collect Social Security numbers, driver's license numbers, or card numbers.
@@ -121,6 +130,7 @@ We use information only to:
 - keep the site safe: screen messages for contact details, limit how many new conversations a Coach can start each day, handle blocks and reports, suspend accounts, and investigate misuse;
 - process payments, promotions, and refunds;
 - send account and service emails (see Section 7);
+- keep the Request Your Metro waitlist, count demand by metro, and email a waitlist address when that metro opens;
 - follow the law, enforce our Terms, and protect children and other users;
 - run the Coach Referral Program: attribute invites, decide when a credit is earned, deliver gifted credits, and prevent fraud (see Section 6B).
 
@@ -138,6 +148,7 @@ We don't use player information for anything else, and we don't use it to train 
 | Coach's email, phone, references, and safety answers | Only Player Pool. Never Parents. |
 | Messages | The Parent and Coach in that conversation. Player Pool may review messages connected to a report, a safety concern, or a legal requirement. |
 | Coach Need on the public board (the count of open Needs, plus age group, positions, level, county and state, dates, players needed, season, and optional note) | Anyone, signed in or not, and search engines. The board is in our sitemap. These fields contain no names, no town, no team or coach identity, and no contact details. The full Need page, the optional event name, and applying are for signed-in approved Coaches and signed-in Parents who have verified their email. |
+| Request Your Metro waitlist email, metro, and coach-or-parent choice | Player Pool staff. Public pages show metro counts only, never emails or names. |
 | Coach's private notes and saved searches | Only that Coach (and Player Pool when needed for safety or legal reasons). |
 | Profile view log | The Parent (as a list of which Coach teams viewed the profile) and Player Pool. |
 
@@ -191,6 +202,7 @@ What we send:
 - **Referral credit.** A Coach gives a family a season credit with a one-time gift link. Player Pool does not email a Parent about a gifted credit and does not keep a family email for it (see Section 6B).
 - **Resume link.** If you save an unfinished sign-up, or ask for a link before an account exists, we email that adult address one private link back to the same draft. The email does not include a child's name, number, email, or phone.
 - **One unfinished-sign-up reminder.** Only if you check the box, we may later email you once to finish that same sign-up. The email states that purpose and includes an unsubscribe link. We log the time you opted in. We do not send it if you finish, unsubscribe, or already received it. We do not add you to a marketing list. No creator is emailed a child's information. Creator digests, if a creator address is ever on file, contain only a type, a date, a state, and an age group. No creator address is on file, so those digests are prepared and not sent.
+- **Request Your Metro.** If you join the waitlist, we email that address when the metro you requested opens. The email is a service notice about that waitlist. It does not include a child's name or other child information. We do not promise a date.
 
 A Coach can extend an active Need's close date by 14 days, or repost a closed Need for 14 days, from the Need page or from the link in the closing-soon email. If the event end date is earlier than the new close date, the end date moves to the new close date so the Need can stay on the board. A second tap of the same email link does not add another 14 days.
 
@@ -211,7 +223,7 @@ We share information only with companies that help us run Player Pool, and only 
 | **YouTube / Hudl** | Host the videos you link | Your videos stay on their sites under their own privacy policies |
 | **Microsoft (Bing Webmaster)** | Site verification only, when a code is configured | The `msvalidate.01` meta tag. No visitor profile, cookie, or player data |
 | **Microsoft (Clarity)** | Masked product analytics on public marketing pages, only after legal review and only when turned on | Page structure of signed-out marketing pages, with all text and inputs masked. Not used on player, profile, sign-up, or signed-in pages |
-| **Meta** | Advertising measurement pixel, only when a Pixel ID is configured, and only on signed-out public marketing pages | Page views on those marketing pages. Never player age group, county, state, a child's name, email, phone, town, or Player # |
+| **Meta** | Advertising measurement pixel, only when a Pixel ID is configured, and only on signed-out public marketing pages | Page views on those marketing pages. Never player age group, county, state, a child's name, email, phone, town, Player #, or a Request Your Metro email or metro |
 
 These providers are bound by their own privacy and security terms and may use the data only to provide their service. Our data is stored in the United States.
 
@@ -221,7 +233,7 @@ We may also disclose information:
 - to enforce our Terms or defend legal claims; or
 - to a buyer or successor if Player Pool is sold or merged, in which case this policy (or one at least as protective) will continue to apply, and we'll notify Parents first.
 
-We do not sell personal information. When the Meta Pixel is configured, we share page views on signed-out public marketing pages with Meta for advertising measurement. We do not send player age group, county, or state, a child's name, email, phone, town, or Player #.
+We do not sell personal information. When the Meta Pixel is configured, we share page views on signed-out public marketing pages with Meta for advertising measurement. We do not send player age group, county, or state, a child's name, email, phone, town, or Player #. We do not send a Request Your Metro email or metro to Meta.
 
 ---
 
@@ -258,6 +270,7 @@ We keep information only as long as we need it for the purposes above. We never 
 | Saved sign-up draft, including an adult email after Screen 3 | **14 days** if unfinished, or until you finish, ask us to delete it, or the account it is attached to is removed | To resume the same draft across browsers and to send the one optional reminder |
 | Affiliate attribution on a listing or coach account (source, medium, campaign, time) | While that listing or coach account stays in our database. Removed with the account | To count a creator payout. Not a child's name or contact |
 | Campaign attribution on a listing or coach account (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, landing page, first-touch time) | While that listing or coach account stays in our database. Removed with the account | To count sign-ups by campaign, ad angle, and city. Not a child's name or contact |
+| Request Your Metro waitlist (email, metro, coach or parent, optional first-touch campaign tags) | Until you ask us to delete it, or **24 months** after the request if the metro has not opened | To count demand and email you when that metro opens |
 | Anonymous funnel counts | While we are measuring the sign-up flow. The private link to an adult account is deleted with that account | To see completion rate. TEST rows are excluded from the admin totals |
 | Technical and security logs | Generally less than 30 days (kept by our hosting and sign-in providers) | Security and fixing errors |
 
@@ -277,6 +290,8 @@ We keep information only as long as we need it for the purposes above. We never 
 **Staff can delete a profile** from the admin page (for example a test account). That removes the profile and its messages, views, and listing records right away. If it was the only profile on a Parent account, we also delete that Parent account in our database, unless a safety report must be kept for 5 years. In that case we remove the name, email, and phone and keep the report. That button does not delete the sign-in.
 
 **Coaches** can update their profile at any time and can ask us to close their account or send a copy of their data by email.
+
+**Request Your Metro.** You can ask us to delete a waitlist email by writing {{SUPPORT_EMAIL}} from that address. We'll respond within 30 days.
 
 If you delete your sign-in account with our sign-in provider (Clerk), we delete the matching Player Pool account and its player profiles. If those records are already gone, nothing new is stored. When a safety report must be kept for 5 years, we remove the name, email, and phone and keep the report instead of deleting the account row.
 

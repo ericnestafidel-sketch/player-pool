@@ -41,7 +41,7 @@ test("coach approval wording is the same on every required surface", () => {
 });
 
 test("legal pages match the shipped safety, pixel, pricing, and sharing rules", () => {
-  assert.equal(LEGAL_VERSION, "2026-12-24");
+  assert.equal(LEGAL_VERSION, "2026-12-26");
   for (const doc of [privacy, terms, conduct]) {
     assert.match(doc, /1-800-800-5556/);
     assert.match(doc, /1-800-252-2873/);
@@ -58,7 +58,7 @@ test("legal pages match the shipped safety, pixel, pricing, and sharing rules", 
   assert.match(privacy, /do not send player age group, county, or state to Meta/);
   assert.match(privacy, /Coach approval log \(admins only\)/);
   assert.match(privacy, /not a background check/);
-  assert.match(terms, /\*\*Last updated December 24, 2026\*\*/);
+  assert.match(terms, /\*\*Last updated December 26, 2026\*\*/);
   assert.match(terms, /\*\*Effective December 24, 2026\*\*/);
   assert.match(terms, /Eric O'Hair/);
   assert.match(terms, /52 E Main St Ste 3 #2172, Danville, IN 46122/);

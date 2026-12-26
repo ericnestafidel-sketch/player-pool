@@ -51,8 +51,9 @@ test("production deploy applies the 0030 TEST purge and does not add a general r
   assert.ok(approval > 0);
   assert.ok(purge > approval);
   assert.ok(recorded > purge);
-  assert.match(script, /Release migrations through 0030 are applied/);
-  assert.doesNotMatch(script, /through 0029 are applied/);
+  assert.match(script, /drizzle\/0031_metro_requests\.sql/);
+  assert.match(script, /Release migrations through 0031 are applied/);
+  assert.doesNotMatch(script, /through 0030 are applied/);
 
   const adminApi = read("src/app/api/admin/needs/route.ts");
   assert.doesNotMatch(adminApi, /d3cd5c97-a421-4f9f-a67e-43813a8ca836/);

@@ -13,6 +13,7 @@ test("the footer shows the Player Pool slogan and keeps the existing links", () 
     'href="/privacy"',
     'href="/terms"',
     'href="/contact"',
+    'href="/request-metro"',
     "© 2026",
   ]) {
     assert.ok(html.includes(text), text);

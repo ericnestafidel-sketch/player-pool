@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/next";
 import { SiteFooter } from "@/components/footer";
+import { FooterMetroSlot } from "@/components/footer-metro-slot";
+import { RequestMetroSection } from "@/components/request-metro";
 import { IncompletePlayerNudge } from "@/components/incomplete-player-nudge";
 import { MetaPixelGate } from "@/components/meta-pixel-gate";
 import { SiteHeader } from "@/components/site-header";
@@ -60,7 +62,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       )}
       <SiteHeader />
       <div className="page">{children}</div>
-      <SiteFooter />
+      <SiteFooter
+        metro={
+          <Suspense fallback={null}>
+            <FooterMetroSlot>
+              <RequestMetroSection compact headingId="request-metro-footer-heading" statusFromQuery />
+            </FooterMetroSlot>
+          </Suspense>
+        }
+      />
     </>
   );
 

@@ -67,6 +67,8 @@ const isPublic = createRouteMatcher([
   "/conduct(.*)",
   "/code-of-conduct(.*)",
   "/coaches(.*)",
+  "/request-metro",
+  "/request-metro/(.*)",
   "/contact",
   "/contact/(.*)",
   "/indianapolis-12u(.*)",

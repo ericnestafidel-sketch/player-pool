@@ -6,6 +6,7 @@ import { NeedsTicker } from "@/components/needs-ticker";
 import { BoardStateFilter } from "@/components/board-state-filter";
 import { BoardStatus } from "@/components/board-status";
 import { HowApplyingWorks } from "@/components/how-applying-works";
+import { RequestMetroSection, metroFormStatus } from "@/components/request-metro";
 import { NeedCard } from "@/components/need-card";
 import { NightBoard } from "@/components/night-board";
 import { PublicNeedCard } from "@/components/public-need-card";
@@ -103,10 +104,21 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
   await connection();
   const viewer = await getRequestViewer();
   if (!viewer) return <PublicBoard searchParams={searchParams} />;
-  if (boardGate(viewer) !== "ok") return <BoardStatus viewer={viewer} />;
+  if (boardGate(viewer) !== "ok") {
+    const params = await searchParams;
+    return (
+      <BoardFrame>
+        <BoardStatus viewer={viewer} />
+        <div className="wrap request-metro-below">
+          <RequestMetroSection status={metroFormStatus(params.metro)} headingId="request-metro-board-heading" />
+        </div>
+      </BoardFrame>
+    );
+  }
   if (viewer.role === "parent") await markNeedAlertsRead(viewer.userId);
   const [posts, params] = await Promise.all([listBoardPosts(viewer), searchParams]);
   const filter = parseStateFilter(params.state);
+  const metroStatus = metroFormStatus(params.metro);
   const visible = visibleBoardPosts(posts, filter);
   const openPosts = visible.filter((post) => post.needState === "open");
   const inactivePosts = visible.filter((post) => post.needState !== "open");
@@ -153,13 +165,17 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
         </section>
       ) : null}
     </NightBoard>
+    <div className="wrap request-metro-below">
+      <RequestMetroSection status={metroStatus} headingId="request-metro-board-heading" />
+    </div>
     </BoardFrame>
   );
 }
 
 /** Signed-out board: the open Needs with their nine structured fields, and a state filter. */
 async function PublicBoard({ searchParams }: { searchParams: SearchParams }) {
-  const filter = parseStateFilter((await searchParams).state);
+  const params = await searchParams;
+  const filter = parseStateFilter(params.state);
   const needs = await listPublicNeeds(filter);
   return (
     <BoardFrame>
@@ -180,6 +196,9 @@ async function PublicBoard({ searchParams }: { searchParams: SearchParams }) {
         </div>
       )}
     </NightBoard>
+    <div className="wrap request-metro-below">
+      <RequestMetroSection status={metroFormStatus(params.metro)} headingId="request-metro-board-heading" />
+    </div>
     </BoardFrame>
   );
 }

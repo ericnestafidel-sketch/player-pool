@@ -30,6 +30,9 @@ const BLOCKED_PARAM_KEYS = [
   "ageGroup",
   "county",
   "state",
+  "metro",
+  "metroKey",
+  "metro_key",
 ] as const;
 
 /** Signed-out marketing pages only. Sign-up, profiles, messages, reports, and signed-in pages stay off. */
@@ -56,6 +59,7 @@ const BLOCKED_PREFIXES = [
   "/continue",
   "/resume",
   "/board",
+  "/request-metro",
   "/privacy",
   "/terms",
   "/conduct",

@@ -164,6 +164,24 @@ footer .footer-links{display:flex;flex-wrap:wrap;justify-content:center;align-it
 footer .footer-links > a,footer .footer-links .tournament-links{min-width:0;margin:0}
 footer a{color:var(--gold);text-decoration:none;margin:0 8px;overflow-wrap:anywhere}
 footer a:hover{text-decoration:underline}
+.request-metro{max-width:640px;margin:28px auto;padding:20px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);text-align:left;scroll-margin-top:88px}
+.request-metro h2{text-align:left;font-size:1.35rem;margin:0 0 10px}
+.request-metro h3{font-size:1rem;margin:0 0 8px}
+.request-metro-below{padding-bottom:28px}
+.request-metro-counts ul{margin:0 0 12px;padding-left:1.15rem}
+.request-metro-counts li{margin:4px 0}
+.request-metro-form label,.request-metro-form legend{display:block;font-size:12px;font-weight:700;color:var(--navy);margin:12px 0 4px}
+.request-metro-form input[type="email"],.request-metro-form input[name="metro"]{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font:inherit;background:var(--white);color:var(--text)}
+.request-metro-form fieldset{border:1px solid var(--border);border-radius:8px;margin:12px 0;padding:8px 12px 12px}
+.request-metro-role{display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:600;color:var(--text)}
+.request-metro-role input{width:18px;height:18px}
+.request-metro-form .btn{margin-top:12px}
+.request-metro-compact{max-width:520px;margin:16px auto;padding:16px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16);box-shadow:none;color:#e2e8f0}
+.request-metro-compact h2,.request-metro-compact h3,.request-metro-compact strong{color:var(--white)}
+.request-metro-compact .meta{color:#cbd5e1}
+.request-metro-compact .request-metro-form label,.request-metro-compact .request-metro-form legend,.request-metro-compact .request-metro-role{color:#e2e8f0}
+.request-metro-compact .field-error{color:#fecaca}
+footer .request-metro a{margin:0}
 .search{display:grid;grid-template-columns:260px 1fr;gap:24px;max-width:1100px;margin:0 auto;padding:28px 24px}
 aside{background:var(--bg-card);border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow);height:fit-content}
 aside label,.form-wrap label,.parent-panel label,.modal label{display:block;font-size:12px;font-weight:700;color:var(--navy);margin:12px 0 4px}

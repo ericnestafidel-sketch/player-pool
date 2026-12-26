@@ -37,6 +37,7 @@ export const contactRequestStatus = pgEnum("contact_request_status", [
 ]);
 export const reportStatus = pgEnum("report_status", ["open", "reviewed"]);
 export const contactAuthor = pgEnum("contact_author", ["parent", "coach"]);
+export const metroRequestRole = pgEnum("metro_request_role", ["coach", "parent"]);
 
 export const users = pgTable(
   "users",
@@ -912,6 +913,34 @@ export const affiliateAgreements = pgTable("affiliate_agreements", {
   signedBy: text("signed_by").notNull(),
   note: text("note").notNull().default(""),
 });
+
+/**
+ * Request Your Metro waitlist. One row per email + normalized metro.
+ * Public pages show metro counts only. Emails stay admin-only.
+ * No child name, age, or account is stored.
+ */
+export const metroRequests = pgTable(
+  "metro_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull(),
+    metro: text("metro").notNull(),
+    metroKey: text("metro_key").notNull(),
+    role: metroRequestRole("role").notNull(),
+    utmSource: text("utm_source"),
+    utmMedium: text("utm_medium"),
+    utmCampaign: text("utm_campaign"),
+    utmContent: text("utm_content"),
+    utmTerm: text("utm_term"),
+    landingPage: text("landing_page"),
+    firstTouchAt: timestamp("first_touch_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("metro_requests_email_metro_unique").on(table.email, table.metroKey),
+    index("metro_requests_metro_idx").on(table.metroKey),
+  ],
+);
 
 /** Hard-bounced or complained addresses skipped on later automated mail. */
 export const emailSuppressions = pgTable(

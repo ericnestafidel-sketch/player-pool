@@ -28,6 +28,7 @@ test("Clarity is limited to public marketing pages and masks every node", () => 
     "/coach/apply",
     "/coach/signup",
     "/contact",
+    "/request-metro",
     "/parent",
     "/parent/player/new",
     "/players/abc",

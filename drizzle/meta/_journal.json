@@ -218,6 +218,13 @@
       "when": 1798500000000,
       "tag": "0030_purge_report_suspend_test",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798600000000,
+      "tag": "0031_metro_requests",
+      "breakpoints": true
     }
   ]
 }

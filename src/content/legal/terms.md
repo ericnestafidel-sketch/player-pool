@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Last updated December 24, 2026**
+**Last updated December 26, 2026**
 
 **Effective December 24, 2026**
 
@@ -18,6 +18,8 @@ Player Pool **is not** a team, league, club, recruiter, agent, or tournament org
 
 **No guarantee of results.** We don't promise that any player will be viewed, contacted, invited to a tryout, offered a roster spot, or given playing time, or that any team or Coach is a good fit.
 
+**Request Your Metro.** Player Pool is open in Indiana, Illinois, and Ohio. If you are outside that area, you may request your metro with an email, a city and state, and a coach-or-parent choice. That request is a waitlist. It does not create an account, list a player, or open search. We do not ask for a child's name, age, or other child information. A metro opens at 25 coach requests or 50 parent requests. We do not promise a date. We may email the waitlist address when that metro opens. Public pages show metro counts only, never emails or names. The Privacy Policy explains how we store and use that email.
+
 ---
 
 ## 2. Who can use Player Pool
@@ -26,7 +28,7 @@ Player Pool **is not** a team, league, club, recruiter, agent, or tournament org
 - **Parents** must be the parent or legal guardian of every player they list and have the legal right to make decisions about sharing the player's information. If a listed player is **18 or older**, the Parent must have the player's permission, and we'll remove the profile if the player asks.
 - **Coaches** must be an active coach or official of a youth baseball team or organization, must be approved by us, and must follow the Coach Code of Conduct at all times.
 - You must live in the United States.
-- **During this launch, a player may be listed only if the county and state on the profile are in Indiana, Illinois, or Ohio.** We may approve a Coach who lives in the United States and coaches a team that plays in or near those states. We may expand or close this area later; if we do, we will update these Terms and the pricing page.
+- **During this launch, a player may be listed only if the county and state on the profile are in Indiana, Illinois, or Ohio.** We may approve a Coach who lives in the United States and coaches a team that plays in or near those states. We may expand or close this area later; if we do, we will update these Terms and the pricing page. A Request Your Metro waitlist entry does not change this launch area and does not promise that a metro will open on any date.
 - You can't use Player Pool if we've previously removed you, or if you're barred from working with minors by law, a court, SafeSport, or any sports organization.
 
 ---
@@ -184,7 +186,7 @@ This program does not change the price a Parent pays, and it is not an endorseme
 
 If you arrive with campaign tags (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, or `utm_term`), we store those tags, the landing page, and the time of the first visit for 60 days. The first tagged visit wins. A later tagged visit does not replace it. If you finish a player listing or a coach application, we copy that attribution onto the listing or the coach account so we can count sign-ups by campaign, ad angle, and city. These tags are not a child's name or contact information. Creator affiliate links in Section 8B are stored separately and still decide creator payouts.
 
-When a Meta Pixel ID is configured, we may load Meta's advertising measurement pixel on signed-out public marketing pages only. We do not load it on sign-up, player profiles, messages, reports, or signed-in pages, and we do not send player age group, county, or state to Meta. Campaign tags stay first-party and do not include child details.
+When a Meta Pixel ID is configured, we may load Meta's advertising measurement pixel on signed-out public marketing pages only. We do not load it on sign-up, player profiles, messages, reports, the Request Your Metro page, or signed-in pages, and we do not send player age group, county, or state to Meta. Campaign tags stay first-party and do not include child details. A Request Your Metro email or metro is not sent to Meta.
 
 ---
 
