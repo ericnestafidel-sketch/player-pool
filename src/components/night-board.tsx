@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { countyDensityStrip, type CountyDensityNeed } from "@/lib/county-density";
 
 export const NIGHT_TRUST = ["Hand-approved coaches", "Listed by number", "Messages stay in-app"] as const;
 
@@ -27,14 +28,18 @@ export function openNeedsNowLabel(total: number): string {
 export function NightBoard({
   openCount,
   canPost,
+  openNeeds,
   children,
   footer,
 }: {
   openCount: number;
   canPost: boolean;
+  /** Same open Needs used for the live count. County and state only. */
+  openNeeds?: readonly CountyDensityNeed[];
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const density = openNeeds ? countyDensityStrip(openNeeds) : null;
   return (
     <main className="night-board">
       <div className="c-wrap">
@@ -55,6 +60,7 @@ export function NightBoard({
         <p className="a-count" role="status">
           {openNeedsNowLabel(openCount)}
         </p>
+        {density ? <p className="county-density">{density}</p> : null}
         {children}
         <NightTrustRow />
       </div>
