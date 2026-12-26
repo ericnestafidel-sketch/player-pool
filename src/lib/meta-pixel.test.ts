@@ -36,6 +36,7 @@ test("the pixel loads only on signed-out marketing paths", () => {
     "/board",
     "/board/abc",
     "/contact",
+    "/request-metro",
     "/admin",
     "/privacy",
     "/terms",
@@ -61,6 +62,8 @@ test("pixel event params send nothing, including age group, county, and state", 
   assert.equal(pixelParamsHavePii({ email: "parent@example.com" }), true);
   assert.equal(pixelParamsHavePii({ content_name: "Player #234" }), true);
   assert.equal(pixelParamsHavePii({ age_group: "12U" }), true);
+  assert.equal(pixelParamsHavePii({ metro: "Nashville, TN" }), true);
+  assert.equal(pixelParamsHavePii({ email: "waitlist@example.com" }), true);
 });
 
 test("root layout loads the pixel only when a pixel id is present", () => {

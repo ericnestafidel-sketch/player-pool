@@ -31,6 +31,7 @@ const BLOCKED_PREFIXES = [
   "/sign-in",
   "/sign-up",
   "/contact",
+  "/request-metro",
   "/verify-email",
   "/continue",
   "/resume",

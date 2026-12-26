@@ -10,6 +10,7 @@ function Links() {
       <Link href="/admin/referrals">Referrals</Link>
       <Link href="/admin/contacts">Contacts</Link>
       <Link href="/admin/email-health">Email health</Link>
+      <Link href="/admin/metros">Metro requests</Link>
       <Link href="/parent">Parent view</Link>
       <Link href="/coach/search">Coach search preview</Link>
     </>

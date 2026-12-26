@@ -31,6 +31,7 @@ test("public SEO routes stay off private player and account paths", () => {
     "https://player-pool.net/coaches",
     "https://player-pool.net/coaches/how-approval-works",
     "https://player-pool.net/board",
+    "https://player-pool.net/request-metro",
     "https://player-pool.net/indianapolis-12u",
     "https://player-pool.net/chicago-12u",
     "https://player-pool.net/cincinnati-12u",

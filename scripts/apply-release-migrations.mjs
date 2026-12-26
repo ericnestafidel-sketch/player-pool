@@ -240,8 +240,19 @@ try {
   }
   await recordJournal("0030_purge_report_suspend_test");
 
+  // 0031: Request Your Metro waitlist. Unique on email + normalized metro.
+  // Guarded, so a second run is a no-op.
+  const metroSql = readFileSync("drizzle/0031_metro_requests.sql", "utf8");
+  for (const statement of metroSql
+    .split("--> statement-breakpoint")
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    await client.query(statement);
+  }
+  await recordJournal("0031_metro_requests");
+
   await client.query("commit");
-  console.log("[migrate] Release migrations through 0030 are applied.");
+  console.log("[migrate] Release migrations through 0031 are applied.");
 } catch (error) {
   await client.query("rollback").catch(() => {});
   console.error("[migrate] Migration failed:", error instanceof Error ? error.message : "unknown error");

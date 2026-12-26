@@ -4,6 +4,7 @@ import Link from "next/link";
 import { countOpenNeeds } from "@/lib/board";
 import { openNeedsCopy } from "@/lib/board-rules";
 import { HowApplyingWorks } from "@/components/how-applying-works";
+import { RequestMetroSection, metroFormStatus } from "@/components/request-metro";
 import { NEARBY_MILES } from "@/lib/county-distance";
 import { launchStates } from "@/lib/launch";
 import { BreadcrumbJsonLd } from "@/components/site-jsonld";
@@ -20,9 +21,13 @@ export const metadata: Metadata = publicMetadata({
 /** Request-time render so the open-need count is not frozen during the build. */
 export const instant = false;
 
-export default async function CoachesPage() {
+export default async function CoachesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ metro?: string }>;
+}) {
   await connection();
-  const openNeeds = await countOpenNeeds();
+  const [openNeeds, params] = await Promise.all([countOpenNeeds(), searchParams]);
   return (
     <main className="wrap">
       <BreadcrumbJsonLd path="/coaches" />
@@ -69,6 +74,7 @@ export default async function CoachesPage() {
         <Link href="/pricing">pricing page</Link>. See how it works for an{" "}
         <Link href="/indianapolis-12u">Indianapolis 12U team looking for a sub or an open spot</Link>.
       </p>
+      <RequestMetroSection status={metroFormStatus(params.metro)} headingId="request-metro-coaches-heading" />
     </main>
   );
 }

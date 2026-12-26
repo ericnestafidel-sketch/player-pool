@@ -19,6 +19,12 @@ export const CONTACT_PER_IP_DAILY: Omit<RateRule, "key"> = { limit: 10, windowMs
 export const CONTACT_GLOBAL_HOURLY: Omit<RateRule, "key"> = { limit: 30, windowMs: HOUR_MS };
 export const CONTACT_GLOBAL_DAILY: Omit<RateRule, "key"> = { limit: 100, windowMs: DAY_MS };
 
+/** Public Request Your Metro waitlist limits. */
+export const METRO_PER_IP_HOURLY: Omit<RateRule, "key"> = { limit: 6, windowMs: HOUR_MS };
+export const METRO_PER_IP_DAILY: Omit<RateRule, "key"> = { limit: 20, windowMs: DAY_MS };
+export const METRO_GLOBAL_HOURLY: Omit<RateRule, "key"> = { limit: 60, windowMs: HOUR_MS };
+export const METRO_GLOBAL_DAILY: Omit<RateRule, "key"> = { limit: 200, windowMs: DAY_MS };
+
 /** Notification email limits (M3). */
 export const NOTIFY_THREAD_WINDOW_MS = HOUR_MS;
 export const NOTIFY_PER_RECIPIENT_DAILY = 10;

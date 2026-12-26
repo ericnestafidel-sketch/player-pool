@@ -52,8 +52,12 @@ test("production release migrations apply 0025 and record it after 0024", () => 
   const recorded30 = script.indexOf('recordJournal("0030_purge_report_suspend_test")');
   assert.ok(purge > recorded29);
   assert.ok(recorded30 > purge);
-  assert.match(script, /Release migrations through 0030 are applied/);
-  assert.doesNotMatch(script, /through 0029 are applied/);
+  const metro = script.indexOf("drizzle/0031_metro_requests.sql");
+  const recorded31 = script.indexOf('recordJournal("0031_metro_requests")');
+  assert.ok(metro > recorded30);
+  assert.ok(recorded31 > metro);
+  assert.match(script, /Release migrations through 0031 are applied/);
+  assert.doesNotMatch(script, /through 0030 are applied/);
 });
 
 test("0026 filled-check and reply-nudge SQL is idempotent", () => {
@@ -79,6 +83,14 @@ test("0028 Needed by and fill-in SQL is idempotent", () => {
   const sql = readFileSync(path.join(process.cwd(), "drizzle/0028_need_needed_by_fill_in.sql"), "utf8");
   assert.match(sql, /ADD COLUMN IF NOT EXISTS "needed_by" date/);
   assert.match(sql, /ADD COLUMN IF NOT EXISTS "fill_in" boolean DEFAULT false NOT NULL/);
+  assert.doesNotMatch(sql, /DROP TABLE/);
+});
+
+test("0031 metro request SQL is idempotent and unique on email plus metro", () => {
+  const sql = readFileSync(path.join(process.cwd(), "drizzle/0031_metro_requests.sql"), "utf8");
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS "metro_requests"/);
+  assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS "metro_requests_email_metro_unique"/);
+  assert.match(sql, /EXCEPTION/);
   assert.doesNotMatch(sql, /DROP TABLE/);
 });
 
