@@ -54,6 +54,8 @@ test("placement stays off the hero and on the footer, board, and coaches page", 
   assert.doesNotMatch(layout, /anchor=\{false\}/);
   assert.match(layout, /request-metro-footer-heading/);
   assert.match(layout, /statusFromQuery/);
+  const section = readFileSync(path.join(process.cwd(), "src/components/request-metro.tsx"), "utf8");
+  assert.ok(section.indexOf("await connection()") < section.indexOf("loadPublicMetroCounts()"));
   assert.match(board, /RequestMetroSection/);
   assert.match(board, /request-metro-below/);
   assert.match(coaches, /RequestMetroSection/);

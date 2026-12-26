@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { UtmHiddenFields } from "@/components/utm-hidden-fields";
 import { MetroHashScroll } from "@/components/metro-hash-scroll";
 import { MetroReturnPath } from "@/components/metro-return-path";
@@ -127,6 +128,7 @@ export async function RequestMetroSection({
   anchor?: boolean;
   statusFromQuery?: boolean;
 }) {
+  await connection();
   const counts = await loadPublicMetroCounts();
   return (
     <RequestMetroPanel
