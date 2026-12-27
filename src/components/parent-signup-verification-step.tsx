@@ -3,6 +3,7 @@
 import type { ClipboardEvent, FormEvent } from "react";
 import {
   normalizeSignupVerificationCode,
+  signupCodeResendWaitSeconds,
   signupVerificationCodeReady,
 } from "@/lib/parent-signup-code";
 
@@ -10,16 +11,30 @@ export function ParentSignupVerificationStep({
   code,
   verifying,
   error,
+  resending = false,
+  resent = false,
+  resendSentAt = 0,
+  now = 0,
   onCodeChange,
   onVerify,
+  onResend,
+  onChangeEmail,
 }: {
   code: string;
   verifying: boolean;
   error?: string | null;
+  resending?: boolean;
+  resent?: boolean;
+  resendSentAt?: number;
+  now?: number;
   onCodeChange: (code: string) => void;
   onVerify: () => void;
+  onResend?: () => void;
+  onChangeEmail?: () => void;
 }) {
   const ready = signupVerificationCodeReady(code);
+  const waitSeconds = signupCodeResendWaitSeconds(resendSentAt, now);
+  const resendLocked = resending || waitSeconds > 0;
 
   function applyCode(value: string) {
     onCodeChange(normalizeSignupVerificationCode(value));
@@ -41,8 +56,10 @@ export function ParentSignupVerificationStep({
   return (
     <form onSubmit={onSubmit}>
       <p className="draft-preview-lead">
-        Check your email for the magic link and the verification code. If Facebook opens the link in
-        another browser, the saved draft still publishes.
+        Enter the 6-digit code from your email. No password is required.
+      </p>
+      <p className="draft-verify-help">
+        If you don&apos;t see the email within a minute, check your spam or promotions folder.
       </p>
       <label htmlFor="signup-code">Verification code</label>
       <input
@@ -61,6 +78,32 @@ export function ParentSignupVerificationStep({
       <button type="submit" className="btn gold draft-preview-cta" disabled={!ready || verifying}>
         Verify and publish
       </button>
+      {resent ? (
+        <p className="draft-preview-note" role="status">
+          We sent a new code.
+        </p>
+      ) : null}
+      <div className="draft-verify-actions">
+        {onResend ? (
+          <button
+            type="button"
+            className="draft-skip"
+            disabled={resendLocked || verifying}
+            onClick={onResend}
+          >
+            {resending
+              ? "Sending a new code…"
+              : waitSeconds > 0
+                ? `Resend code in ${waitSeconds}s`
+                : "Resend code"}
+          </button>
+        ) : null}
+        {onChangeEmail ? (
+          <button type="button" className="draft-skip" disabled={verifying} onClick={onChangeEmail}>
+            Change email
+          </button>
+        ) : null}
+      </div>
       {error ? <p className="field-error">{error}</p> : null}
     </form>
   );

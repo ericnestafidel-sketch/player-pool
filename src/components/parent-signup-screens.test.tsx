@@ -10,6 +10,9 @@ import { emptyParentDraftScreen1, freeSpotsLine, verifiedFreeSpots } from "@/lib
 const root = process.cwd();
 const liveSignup = readFileSync(path.join(root, "src/app/(private)/sign-up/[[...sign-up]]/page.tsx"), "utf8");
 const screen3 = readFileSync(path.join(root, "src/components/parent-signup-screen3.tsx"), "utf8");
+const verifyPage = readFileSync(path.join(root, "src/components/parent-signup-verify.tsx"), "utf8");
+const privacy = readFileSync(path.join(root, "src/content/legal/privacy.md"), "utf8");
+const terms = readFileSync(path.join(root, "src/content/legal/terms.md"), "utf8");
 const flow = readFileSync(path.join(root, "src/components/parent-signup-flow.tsx"), "utf8");
 
 const screen2Draft = {
@@ -64,6 +67,11 @@ test("live /sign-up loads the verified free-spot count on the server for Screen 
   assert.doesNotMatch(flow, /setFreeSpots\(null\)/);
 });
 
+const verificationActions = {
+  onResend: () => {},
+  onChangeEmail: () => {},
+};
+
 test("Verify and publish enables for a complete 6-digit code and stays off until then", () => {
   const empty = renderToStaticMarkup(
     <ParentSignupVerificationStep
@@ -71,10 +79,11 @@ test("Verify and publish enables for a complete 6-digit code and stays off until
       verifying={false}
       onCodeChange={() => {}}
       onVerify={() => {}}
+      {...verificationActions}
     />,
   );
   assert.match(empty, /Verify and publish/);
-  assert.match(empty, /disabled/);
+  assert.match(empty, /<button[^>]*disabled[^>]*>Verify and publish/);
 
   const partial = renderToStaticMarkup(
     <ParentSignupVerificationStep
@@ -82,9 +91,10 @@ test("Verify and publish enables for a complete 6-digit code and stays off until
       verifying={false}
       onCodeChange={() => {}}
       onVerify={() => {}}
+      {...verificationActions}
     />,
   );
-  assert.match(partial, /disabled/);
+  assert.match(partial, /<button[^>]*disabled[^>]*>Verify and publish/);
 
   const ready = renderToStaticMarkup(
     <ParentSignupVerificationStep
@@ -92,10 +102,11 @@ test("Verify and publish enables for a complete 6-digit code and stays off until
       verifying={false}
       onCodeChange={() => {}}
       onVerify={() => {}}
+      {...verificationActions}
     />,
   );
   assert.match(ready, /Verify and publish/);
-  assert.doesNotMatch(ready, /<button[^>]*disabled/);
+  assert.doesNotMatch(ready, /<button[^>]*disabled[^>]*>Verify and publish/);
 
   const pasted = renderToStaticMarkup(
     <ParentSignupVerificationStep
@@ -103,9 +114,53 @@ test("Verify and publish enables for a complete 6-digit code and stays off until
       verifying={false}
       onCodeChange={() => {}}
       onVerify={() => {}}
+      {...verificationActions}
     />,
   );
-  assert.doesNotMatch(pasted, /<button[^>]*disabled/);
+  assert.doesNotMatch(pasted, /<button[^>]*disabled[^>]*>Verify and publish/);
+});
+
+test("verification step offers resend, change email, and spam-folder help", () => {
+  const html = renderToStaticMarkup(
+    <ParentSignupVerificationStep
+      code=""
+      verifying={false}
+      onCodeChange={() => {}}
+      onVerify={() => {}}
+      {...verificationActions}
+    />,
+  );
+  assert.match(html, /Enter the 6-digit code from your email/);
+  assert.match(html, /check your spam or promotions folder/);
+  assert.match(html, /Resend code/);
+  assert.match(html, /Change email/);
+  assert.doesNotMatch(html, /magic link/i);
+
+  const cooling = renderToStaticMarkup(
+    <ParentSignupVerificationStep
+      code=""
+      verifying={false}
+      resendSentAt={1_000}
+      now={1_000}
+      onCodeChange={() => {}}
+      onVerify={() => {}}
+      {...verificationActions}
+    />,
+  );
+  assert.match(cooling, /Resend code in 30s/);
+  assert.match(cooling, /<button[^>]*disabled[^>]*>Resend code in 30s/);
+
+  const resent = renderToStaticMarkup(
+    <ParentSignupVerificationStep
+      code=""
+      verifying={false}
+      resent
+      onCodeChange={() => {}}
+      onVerify={() => {}}
+      {...verificationActions}
+    />,
+  );
+  assert.match(resent, /We sent a new code/);
 });
 
 test("Screen 3 does not disable Verify and publish from Clerk fetchStatus", () => {
@@ -119,4 +174,38 @@ test("Screen 3 does not disable Verify and publish from Clerk fetchStatus", () =
   assert.match(screen3, /signUp\.reset\(\)/);
   assert.doesNotMatch(screen3, /fetchStatus/);
   assert.doesNotMatch(screen3, /disabled=\{busy\}/);
+});
+
+test("Screen 3 sends only a 6-digit email code and keeps the saved draft on change email", () => {
+  assert.match(screen3, /sendEmailCode/);
+  assert.match(screen3, /verifyEmailCode/);
+  assert.doesNotMatch(screen3, /sendEmailLink/);
+  assert.doesNotMatch(screen3, /waitForEmailLinkVerification/);
+  assert.match(screen3, /Email me a code/);
+  assert.match(screen3, /6-digit verification code/);
+  assert.match(screen3, /No password required/);
+  assert.match(screen3, /saveParentSignupEmailDraft/);
+  assert.match(screen3, /rescueOptIn: draft\.rescueOptIn/);
+  assert.match(screen3, /function changeEmail/);
+  assert.match(screen3, /onChangeEmail=\{changeEmail\}/);
+  assert.doesNotMatch(screen3, /clearParentDraftScreen1/);
+  assert.doesNotMatch(screen3, /magic link/i);
+  assert.doesNotMatch(screen3, /oauth_google|Continue with Google/);
+});
+
+test("sign-up verify handles leftover Clerk email links and never loops on a magic-link prompt", () => {
+  assert.match(verifyPage, /handleEmailLinkVerification/);
+  assert.match(verifyPage, /parentSignupResumeHref/);
+  assert.match(verifyPage, /Back to sign-up to enter a fresh code/);
+  assert.doesNotMatch(verifyPage, /Open the magic link/);
+  assert.doesNotMatch(verifyPage, /magic link/i);
+});
+
+test("privacy and terms describe parent sign-up as a 6-digit email code", () => {
+  assert.match(privacy, /6-digit verification code/);
+  assert.match(terms, /6-digit email verification code/);
+  assert.doesNotMatch(privacy, /magic link/i);
+  assert.doesNotMatch(terms, /magic link/i);
+  assert.match(privacy, /Parent sign-up does not offer Google/);
+  assert.match(terms, /does not offer Google/);
 });

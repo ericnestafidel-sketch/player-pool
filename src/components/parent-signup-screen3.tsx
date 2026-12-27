@@ -1,11 +1,12 @@
 "use client";
 
 import { useSignUp } from "@clerk/nextjs";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ParentSignupVerificationStep } from "@/components/parent-signup-verification-step";
 import { SCREEN3_HEADLINE, SCREEN3_PROGRESS, type ParentDraftScreen1 } from "@/lib/parent-draft-screen1";
 import {
   normalizeSignupVerificationCode,
+  signupCodeResendReady,
   signupVerificationCodeReady,
 } from "@/lib/parent-signup-code";
 import { saveParentSignupEmailDraft } from "@/app/(private)/sign-up/actions";
@@ -70,7 +71,17 @@ function ClerkScreen3({
   const [token, setToken] = useState(draft.draftToken);
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resent, setResent] = useState(false);
+  const [resendSentAt, setResendSentAt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   const published = useRef(false);
+
+  useEffect(() => {
+    if (!sent) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [sent]);
 
   async function finishPublish(nextToken: string) {
     if (published.current) return;
@@ -78,10 +89,13 @@ function ClerkScreen3({
     await onVerified(nextToken);
   }
 
-  async function sendLinks() {
-    if (sending) return;
-    setSending(true);
+  async function sendCode(options?: { resend?: boolean }) {
+    if (sending || resending) return;
+    if (options?.resend && !signupCodeResendReady(resendSentAt)) return;
+    if (options?.resend) setResending(true);
+    else setSending(true);
     setError(null);
+    setResent(false);
     try {
       const saved = await saveParentSignupEmailDraft({
         draft,
@@ -98,38 +112,36 @@ function ClerkScreen3({
         setError("Sign-up is not ready yet. Try again in a moment.");
         return;
       }
-      if (signUp.id) await signUp.reset();
-      const created = await signUp.create({
-        emailAddress: draft.email,
-        unsafeMetadata: { signupIntent: "parent" },
-      });
-      if (created.error) {
-        setError(clerkErrorMessage(created.error, "Could not start email sign-up."));
-        return;
-      }
-      if (signUp.missingFields?.includes("protect_check")) {
-        setError("Complete the bot check, then try again.");
-        return;
-      }
-      const verificationUrl = `${window.location.origin}/sign-up/verify?draft=${encodeURIComponent(saved.token)}`;
-      const link = await signUp.verifications.sendEmailLink({ verificationUrl });
-      const codeSend = await signUp.verifications.sendEmailCode();
-      if (link.error && codeSend.error) {
-        setError(clerkErrorMessage(link.error, "") || clerkErrorMessage(codeSend.error, "Could not send the email."));
-        return;
-      }
-      setSent(true);
-      void signUp.verifications.waitForEmailLinkVerification().then(async (result) => {
-        if (result.error) return;
-        if (signUp.status === "complete") {
-          await signUp.finalize();
-          await finishPublish(saved.token);
+      if (!options?.resend || !signUp.id) {
+        if (signUp.id) await signUp.reset();
+        const created = await signUp.create({
+          emailAddress: draft.email,
+          unsafeMetadata: { signupIntent: "parent" },
+        });
+        if (created.error) {
+          setError(clerkErrorMessage(created.error, "Could not start email sign-up."));
+          return;
         }
-      });
+        if (signUp.missingFields?.includes("protect_check")) {
+          setError("Complete the bot check, then try again.");
+          return;
+        }
+      }
+      const codeSend = await signUp.verifications.sendEmailCode();
+      if (codeSend.error) {
+        setError(clerkErrorMessage(codeSend.error, "Could not send the email."));
+        return;
+      }
+      const sentAt = Date.now();
+      setResendSentAt(sentAt);
+      setNow(sentAt);
+      setSent(true);
+      if (options?.resend) setResent(true);
     } catch {
       setError("Could not send the email. Try again.");
     } finally {
       setSending(false);
+      setResending(false);
     }
   }
 
@@ -153,7 +165,7 @@ function ClerkScreen3({
         await finishPublish(token);
         return;
       }
-      setError("Enter the code from the email, or open the magic link.");
+      setError("Enter the 6-digit code from the email.");
     } catch {
       setError("That code did not work. Try again.");
     } finally {
@@ -161,12 +173,21 @@ function ClerkScreen3({
     }
   }
 
+  function changeEmail() {
+    setSent(false);
+    setCode("");
+    setError(null);
+    setResent(false);
+    setResendSentAt(0);
+    if (signUp?.id) void signUp.reset();
+  }
+
   return (
     <main className="draft-preview">
       <h1>{SCREEN3_HEADLINE}</h1>
       <p className="draft-preview-progress">{SCREEN3_PROGRESS}</p>
       <p className="draft-preview-lead">
-        We&apos;ll email a magic link and a verification code. No password to invent. You can add a password
+        We&apos;ll email a 6-digit verification code. No password required. You can add a password
         later in your account if you want one.
       </p>
       <label htmlFor="signup-email">Email</label>
@@ -175,6 +196,7 @@ function ClerkScreen3({
         type="email"
         autoComplete="email"
         value={draft.email}
+        readOnly={sent}
         onChange={(event) => onDraftChange({ email: event.target.value })}
       />
       <label className="check">
@@ -194,8 +216,14 @@ function ClerkScreen3({
           code={code}
           verifying={verifying}
           error={error}
+          resending={resending}
+          resent={resent}
+          resendSentAt={resendSentAt}
+          now={now}
           onCodeChange={setCode}
           onVerify={() => void verifyCode()}
+          onResend={() => void sendCode({ resend: true })}
+          onChangeEmail={changeEmail}
         />
       ) : (
         <>
@@ -203,9 +231,9 @@ function ClerkScreen3({
             type="button"
             className="btn gold draft-preview-cta"
             disabled={sending}
-            onClick={() => void sendLinks()}
+            onClick={() => void sendCode()}
           >
-            Email me a link and code
+            Email me a code
           </button>
           {error ? <p className="field-error">{error}</p> : null}
         </>
