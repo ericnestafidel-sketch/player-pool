@@ -188,7 +188,7 @@ This program does not change the price a Parent pays, and it is not an endorseme
 
 If you arrive with campaign tags (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, or `utm_term`), we store those tags, the landing page, and the time of the first visit for 60 days. The first tagged visit wins. A later tagged visit does not replace it. If you finish a player listing or a coach application, we copy that attribution onto the listing or the coach account so we can count sign-ups by campaign, ad angle, and city. These tags are not a child's name or contact information. Creator affiliate links in Section 8B are stored separately and still decide creator payouts.
 
-If you arrive with `ref=michael-cooperstown`, we store that first-party referral tag for 30 days and may save it on the Parent account. It is used only to count Cooperstown Pickup sign-ups. It never includes a child's name, email, phone, town, or Player #, and it is not sent to Meta.
+If you arrive with ref=michael-cooperstown, we store that first-party referral tag for 30 days and may save it on the Parent account. It is used only to count Cooperstown Pickup sign-ups. It never includes a child's name, email, phone, town, or Player #, and it is not sent to Meta.
 
 When a Meta Pixel ID is configured, we may load Meta's advertising measurement pixel on signed-out public marketing pages only. We do not load it on sign-up, player profiles, messages, reports, the Request Your Metro page, or signed-in pages, and we do not send player age group, county, or state to Meta. Campaign tags stay first-party and do not include child details. A Request Your Metro email or metro is not sent to Meta.
 

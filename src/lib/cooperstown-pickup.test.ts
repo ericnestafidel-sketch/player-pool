@@ -211,7 +211,7 @@ test("admin counts, migration, and legal pages cover Cooperstown Pickup", () => 
   const terms = read("src/content/legal/terms.md");
   assert.equal(LEGAL_VERSION, "2026-12-27");
   assert.match(privacy, /Cooperstown Pickup/);
-  assert.match(privacy, /michael-cooperstown/);
+  assert.match(privacy, /ref=michael-cooperstown/);
   assert.match(privacy, /Danville, IN 46122/);
   assert.match(terms, /Cooperstown Pickup/);
   assert.match(terms, /ref=michael-cooperstown/);
