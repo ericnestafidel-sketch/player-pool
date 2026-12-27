@@ -5,6 +5,7 @@ import {
   isSlimReferenceRole,
   platformListingError,
 } from "@/lib/coach-proof";
+import { canonicalCounty } from "@/lib/counties";
 import { isLaunchState, launchStateMessage } from "@/lib/launch";
 import { httpUrlError, locationError } from "@/lib/safety";
 import { isUsState } from "@/lib/states";
@@ -109,7 +110,10 @@ export function valuesFromFormData(formData: FormData): CoachApplicationValues {
   };
 }
 
-export function parseCoachApplication(formData: FormData): ParsedCoachApplication {
+export function parseCoachApplication(
+  formData: FormData,
+  options: { pickupCoach?: boolean } = {},
+): ParsedCoachApplication {
   const values = valuesFromFormData(formData);
   const fieldErrors: FieldErrors = {};
 
@@ -139,11 +143,14 @@ export function parseCoachApplication(formData: FormData): ParsedCoachApplicatio
 
   if (!isUsState(values.state)) {
     fieldErrors.state = "Choose a state.";
-  } else if (!isLaunchState(values.state)) {
+  } else if (!options.pickupCoach && !isLaunchState(values.state)) {
     fieldErrors.state = launchStateMessage();
   } else {
     const countyProblem = locationError(values.state, values.county);
     if (countyProblem) fieldErrors.county = countyProblem;
+    else if (options.pickupCoach && !canonicalCounty(values.state, values.county)) {
+      fieldErrors.county = "Choose a county from the list. County only, no town or address.";
+    }
   }
 
   const proofs = [
@@ -238,6 +245,7 @@ function httpsUrlError(value: string): string | null {
 export function parseSlimCoachApplication(
   formData: FormData,
   accountEmail = "",
+  options: { pickupCoach?: boolean } = {},
 ): ParsedCoachApplication {
   const fullName = text(formData.get("fullName"));
   const teamName = text(formData.get("teamName"));
@@ -279,10 +287,13 @@ export function parseSlimCoachApplication(
   if (fullName.length < 2) fieldErrors.fullName = "Enter your full name.";
   if (teamName.length < 2) fieldErrors.teamName = "Enter your team name.";
   if (!isUsState(state)) fieldErrors.state = "Choose a state.";
-  else if (!isLaunchState(state)) fieldErrors.state = launchStateMessage();
+  else if (!options.pickupCoach && !isLaunchState(state)) fieldErrors.state = launchStateMessage();
   else {
     const countyProblem = locationError(state, county);
     if (countyProblem) fieldErrors.county = countyProblem;
+    else if (options.pickupCoach && !canonicalCounty(state, county)) {
+      fieldErrors.county = "Choose a county from the list. County only, no town or address.";
+    }
   }
 
   const linkError = proofUrl ? httpsUrlError(proofUrl) : null;

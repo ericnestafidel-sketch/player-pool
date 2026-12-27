@@ -9,7 +9,8 @@ import { LISTED_BY_NUMBER } from "@/lib/safety-copy";
 import { PlayerSignupUnavailable } from "@/components/player-signup-gate";
 import { countOpenNeeds } from "@/lib/board";
 import { loadParentSignupDraft } from "@/app/(private)/sign-up/actions";
-import { attributionFromSearch } from "@/lib/parent-draft-screen1";
+import { attributionFromSearch, listingFromSearch } from "@/lib/parent-draft-screen1";
+import { PICKUP_EVENT } from "@/lib/cooperstown-pickup";
 import { playerSignupStatus } from "@/lib/signup-access";
 import { countParentPlayers } from "@/lib/player-store";
 import { freeSeasonSpotsRemaining } from "@/lib/stripe-billing";
@@ -72,6 +73,7 @@ async function ParentSignUp({ searchParams }: { searchParams: Promise<SignUpSear
         openNeeds={openNeeds}
         initialFreeSpots={initialFreeSpots}
         initialAttribution={attributionFromSearch(query)}
+        initialListing={listingFromSearch(query) || (serverDraft?.listing === PICKUP_EVENT ? PICKUP_EVENT : "")}
         clerkReady={clerkConfigured()}
         signedIn={Boolean(viewer)}
         serverDraft={serverDraft}

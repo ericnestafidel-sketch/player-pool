@@ -26,14 +26,22 @@ export function countiesForState(state: string): string[] {
   return names.sort((a, b) => a.localeCompare(b));
 }
 
-/** Every county name across the three states, lowercase, for note checks. */
+/** Every county name across the three launch states, lowercase, for note checks. */
 export function allCountyNames(): string[] {
   const seen = new Set<string>();
   for (const line of COUNTY_CENTER_DATA.split("\n")) {
-    const name = line.split("|")[1];
-    if (name) seen.add(name.toLowerCase());
+    const [state, name] = line.split("|");
+    if (state && isBoardState(state) && name) seen.add(name.toLowerCase());
   }
   return [...seen];
+}
+
+/** Dropdown label. Parish, Borough, Census Area, and city names already include their kind. */
+export function countyOptionLabel(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return "";
+  if (/\b(parish|borough|census area|city and borough|municipality|city)\b/i.test(trimmed)) return trimmed;
+  return `${trimmed} County`;
 }
 
 /**

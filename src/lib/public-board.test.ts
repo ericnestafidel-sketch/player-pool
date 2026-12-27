@@ -118,7 +118,7 @@ test("an 8U and a 17U Need post, and a 7U or 18U Need is rejected", () => {
   assert.deepEqual([...BOARD_AGE_GROUPS].slice(-1), ["17U"]);
 });
 
-test("the public Need has the nine fields and nothing else", () => {
+test("the public Need has the public fields and nothing else", () => {
   const need = toPublicNeed({
     ageGroup: "12U",
     positions: ["Pitcher"],
@@ -133,7 +133,7 @@ test("the public Need has the nine fields and nothing else", () => {
     ...({ id: "x", coachId: "c", teamName: "Storm", eventName: "Secret Open" } as object),
   });
   assert.deepEqual(Object.keys(need).sort(), [
-    "ageGroup", "county", "endsOn", "note", "playersNeeded", "positions", "season", "skillLevels", "startsOn", "state",
+    "ageGroup", "county", "endsOn", "note", "pickupEvent", "playersNeeded", "positions", "season", "skillLevels", "startsOn", "state",
   ]);
   assert.equal(need.season, "Spring 2027");
   assert.equal(need.note, "Need a pitcher for a weekend tournament.");

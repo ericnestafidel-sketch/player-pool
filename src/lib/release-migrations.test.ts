@@ -56,8 +56,8 @@ test("production release migrations apply 0025 and record it after 0024", () => 
   const recorded31 = script.indexOf('recordJournal("0031_metro_requests")');
   assert.ok(metro > recorded30);
   assert.ok(recorded31 > metro);
-  assert.match(script, /Release migrations through 0031 are applied/);
-  assert.doesNotMatch(script, /through 0030 are applied/);
+  assert.match(script, /Release migrations through 0032 are applied/);
+  assert.doesNotMatch(script, /through 0031 are applied/);
 });
 
 test("0026 filled-check and reply-nudge SQL is idempotent", () => {

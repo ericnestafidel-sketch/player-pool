@@ -23,6 +23,7 @@ import {
   SIGNUP_SOURCE_COOKIE,
   SOURCE_COOKIE_MAX_AGE,
 } from "@/lib/signup-source";
+import { PICKUP_INVITE_COOKIE, isPickupInvite } from "@/lib/cooperstown-pickup";
 import { clerkConfigured, clerkSaysAdmin, resolveViewer, type Viewer } from "@/lib/viewer";
 import { coachExtendPath } from "@/lib/redirects";
 import { pathRequiresVerifiedEmail, VERIFY_EMAIL_PATH } from "@/lib/verified-email";
@@ -75,6 +76,7 @@ const isPublic = createRouteMatcher([
   "/chicago-12u(.*)",
   "/cincinnati-12u(.*)",
   "/guest-players(.*)",
+  "/pickup(.*)",
 ]);
 
 function stamp(response: NextResponse, request: NextRequest) {
@@ -264,6 +266,15 @@ function rememberSignupSource<T>(response: T, request: NextRequest): T {
   return response;
 }
 
+/** Remember /coach/apply?pickup=michael through Clerk account creation. */
+function rememberPickupInvite<T>(response: T, request: NextRequest): T {
+  if (!(response instanceof NextResponse)) return response;
+  if (!request.nextUrl.pathname.startsWith("/coach/apply")) return response;
+  if (!isPickupInvite(request.nextUrl.searchParams.get("pickup"))) return response;
+  response.cookies.set(PICKUP_INVITE_COOKIE, "michael", cookieOptions(SOURCE_COOKIE_MAX_AGE));
+  return response;
+}
+
 function utmCookieOptions() {
   return {
     httpOnly: false,
@@ -314,7 +325,10 @@ function rememberFunnelSession<T>(response: T, request: NextRequest): T {
 
 function rememberVisits<T>(response: T, request: NextRequest): T {
   return rememberFunnelSession(
-    rememberUtm(rememberAffiliate(rememberSignupSource(response, request), request), request),
+    rememberPickupInvite(
+      rememberUtm(rememberAffiliate(rememberSignupSource(response, request), request), request),
+      request,
+    ),
     request,
   );
 }

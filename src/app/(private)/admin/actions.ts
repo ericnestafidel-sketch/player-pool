@@ -247,6 +247,8 @@ export async function postNeedOnBehalfAction(formData: FormData) {
       notes: field(formData, "notes"),
       neededBy: field(formData, "neededBy"),
       fillIn: field(formData, "fillIn") === "on",
+      pickupEvent: field(formData, "pickupEvent"),
+      spotsFilled: field(formData, "spotsFilled"),
     },
   );
   revalidatePath("/admin");

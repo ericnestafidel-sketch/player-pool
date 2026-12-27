@@ -10,6 +10,8 @@ import { getDb } from "@/db";
 import { coachProfileAgeOptions, ORGANIZATIONS } from "@/lib/coach-options";
 import { selectedAges } from "@/lib/coach-profile";
 import { parseSlimCoachApplication } from "@/lib/coach-application";
+import { canonicalCounty } from "@/lib/counties";
+import { PICKUP_INVITE_COOKIE, isPickupInvite } from "@/lib/cooperstown-pickup";
 import { planAdminClaim } from "@/lib/admin-record";
 import { playerSignupStatus, SIGNUP_FULL_MESSAGE } from "@/lib/signup-access";
 import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
@@ -29,6 +31,16 @@ import { recordFunnelEvent } from "@/lib/funnel-store";
 
 function text(value: FormDataEntryValue | null): string {
   return typeof value === "string" ? value.trim() : "";
+}
+
+async function pickupCoachFromRequest(formData: FormData): Promise<boolean> {
+  if (isPickupInvite(formData.get("pickup"))) return true;
+  try {
+    const store = await cookies();
+    return isPickupInvite(store.get(PICKUP_INVITE_COOKIE)?.value);
+  } catch {
+    return false;
+  }
 }
 
 /** Allowlisted ?ref= source saved in a first-party cookie before sign-up. */
@@ -421,7 +433,8 @@ export async function submitCoachApplication(
     if (existingCoach) return { ok: true };
   }
 
-  const parsed = parseSlimCoachApplication(formData, email);
+  const pickupCoach = await pickupCoachFromRequest(formData);
+  const parsed = parseSlimCoachApplication(formData, email, { pickupCoach });
   if (Object.keys(parsed.fieldErrors).length) return { ok: false, fieldErrors: parsed.fieldErrors };
   const {
     values,
@@ -474,7 +487,9 @@ export async function submitCoachApplication(
         agesCoached: values.agesCoached,
         yearsExperience,
         state: values.state,
-        county: values.county,
+        county: pickupCoach ? (canonicalCounty(values.state, values.county) ?? values.county) : values.county,
+        pickupCoach,
+        pickupInvite: pickupCoach ? "michael" : null,
         verifyUrl,
         proofKind,
         proofPlatform,

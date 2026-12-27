@@ -9,6 +9,7 @@ import { parents, players } from "@/db/schema";
 import { getDb } from "@/db";
 import { LEGAL_VERSION } from "@/lib/legal";
 import { notifyCoachesOfNewPlayer } from "@/lib/new-player-alert";
+import { notifyPickupCoachOfListing } from "@/lib/pickup-alert";
 import { notifyParentOfMatchingOpenNeeds } from "@/lib/parent-need-alert";
 import { sendParentWelcomeOnce } from "@/lib/parent-welcome";
 import { draftFromFormData, parsePlayerForm, type PlayerDraft } from "@/lib/player-rules";
@@ -150,6 +151,7 @@ export async function savePlayer(
     const newPlayerId = result.id;
     after(async () => {
       await notifyCoachesOfNewPlayer(newPlayerId);
+      await notifyPickupCoachOfListing(newPlayerId);
       await notifyParentOfMatchingOpenNeeds(newPlayerId);
     });
     // One-time parent welcome, after the response. It sends only if this parent has a real player and

@@ -8,7 +8,14 @@ export const SIGNUP_SOURCE_COOKIE = "pp_ref";
 export const SOURCE_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
 /** pg: Perfect Game link. seo-indy12u, seo-chicago12u, seo-cincinnati12u, and seo-guest: public landing pages. */
-export const SIGNUP_SOURCES = ["pg", "seo-indy12u", "seo-chicago12u", "seo-cincinnati12u", "seo-guest"] as const;
+export const SIGNUP_SOURCES = [
+  "pg",
+  "seo-indy12u",
+  "seo-chicago12u",
+  "seo-cincinnati12u",
+  "seo-guest",
+  "michael-cooperstown",
+] as const;
 export type SignupSource = (typeof SIGNUP_SOURCES)[number];
 
 export const HEARD_ABOUT_OPTIONS = [
@@ -38,6 +45,7 @@ export function signupSourceLabel(code: string | null): string {
   if (code === "seo-chicago12u") return "Chicago 12U page (/chicago-12u)";
   if (code === "seo-cincinnati12u") return "Cincinnati 12U page (/cincinnati-12u)";
   if (code === "seo-guest") return "Guest players page (/guest-players)";
+  if (code === "michael-cooperstown") return "Cooperstown Pickup (ref=michael-cooperstown)";
   return "Direct or other";
 }
 

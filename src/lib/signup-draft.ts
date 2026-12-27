@@ -51,6 +51,7 @@ export type ParentDraftPayload = {
   skillLevels: string[];
   state: string;
   county: string;
+  pickupEvent: string;
   status: string;
   travelMiles: string;
   note: string;
@@ -123,6 +124,7 @@ export function parentDraftPayload(value: unknown): ParentDraftPayload {
     skillLevels: stringList(raw.skillLevels, 4),
     state: text(raw.state, 2).toUpperCase(),
     county: text(raw.county, 60),
+    pickupEvent: text(raw.pickupEvent, 40),
     status: text(raw.status, 20),
     travelMiles: text(raw.travelMiles, 4),
     note: text(raw.note, 280),
@@ -213,6 +215,7 @@ export function parentDraftFromForm(formData: FormData): ParentDraftPayload {
     ],
     state: formData.get("state"),
     county: formData.get("county"),
+    pickupEvent: formData.get("pickupEvent"),
     status: formData.get("status"),
     travelMiles: formData.get("travelMiles"),
     note: formData.get("note"),

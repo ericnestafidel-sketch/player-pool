@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Last updated December 26, 2026**
+**Last updated December 27, 2026**
 
 **Effective December 24, 2026**
 
@@ -13,6 +13,8 @@ By creating an account, checking the agreement box, or using Player Pool, you ag
 ## 1. What Player Pool is (and isn't)
 
 Player Pool is an online listing and search tool launching in Indiana, Illinois, and Ohio. Parents list their youth baseball player by number, without showing a name, contact information, or address, and travel coaches we have approved by hand search those listings and message Parents through the site. A listing is not anonymous. A highlight video can identify the child. An unlisted link can be forwarded, and removing it from Player Pool does not remove the video.
+
+**Cooperstown Pickup.** A Parent may choose the special listing "Cooperstown Pickup Team July 14-20" for the July 14–20, 2027 12U Cooperstown event. That pickup listing may use any U.S. state and county. Regular listings stay in Indiana, Illinois, and Ohio. A coach who uses the pickup invite [/coach/apply?pickup=michael](/coach/apply?pickup=michael) may apply from any U.S. state. We still approve coaches by hand. Pickup pages and alerts never show a child's name, photo, email, or phone. Contact stays in the in-app relay.
 
 Player Pool **is not** a team, league, club, recruiter, agent, or tournament organizer. We don't run tryouts, games, practices, or travel. We aren't a party to any arrangement between a Parent and a Coach or team.
 
@@ -28,7 +30,7 @@ Player Pool **is not** a team, league, club, recruiter, agent, or tournament org
 - **Parents** must be the parent or legal guardian of every player they list and have the legal right to make decisions about sharing the player's information. If a listed player is **18 or older**, the Parent must have the player's permission, and we'll remove the profile if the player asks.
 - **Coaches** must be an active coach or official of a youth baseball team or organization, must be approved by us, and must follow the Coach Code of Conduct at all times.
 - You must live in the United States.
-- **During this launch, a player may be listed only if the county and state on the profile are in Indiana, Illinois, or Ohio.** We may approve a Coach who lives in the United States and coaches a team that plays in or near those states. We may expand or close this area later; if we do, we will update these Terms and the pricing page. A Request Your Metro waitlist entry does not change this launch area and does not promise that a metro will open on any date.
+- **During this launch, a regular player listing may be listed only if the county and state on the profile are in Indiana, Illinois, or Ohio.** A Cooperstown Pickup Team July 14-20 listing may use any U.S. state and county. We may approve a Coach who lives in the United States and coaches a team that plays in or near those states. A pickup coach invite may also let a coach apply from any U.S. state, still with hand approval. We may expand or close this area later; if we do, we will update these Terms and the pricing page. A Request Your Metro waitlist entry does not change this launch area and does not promise that a metro will open on any date.
 - You can't use Player Pool if we've previously removed you, or if you're barred from working with minors by law, a court, SafeSport, or any sports organization.
 
 ---
@@ -185,6 +187,8 @@ This program does not change the price a Parent pays, and it is not an endorseme
 ## 8C. Campaign attribution
 
 If you arrive with campaign tags (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, or `utm_term`), we store those tags, the landing page, and the time of the first visit for 60 days. The first tagged visit wins. A later tagged visit does not replace it. If you finish a player listing or a coach application, we copy that attribution onto the listing or the coach account so we can count sign-ups by campaign, ad angle, and city. These tags are not a child's name or contact information. Creator affiliate links in Section 8B are stored separately and still decide creator payouts.
+
+If you arrive with `ref=michael-cooperstown`, we store that first-party referral tag for 30 days and may save it on the Parent account. It is used only to count Cooperstown Pickup sign-ups. It never includes a child's name, email, phone, town, or Player #, and it is not sent to Meta.
 
 When a Meta Pixel ID is configured, we may load Meta's advertising measurement pixel on signed-out public marketing pages only. We do not load it on sign-up, player profiles, messages, reports, the Request Your Metro page, or signed-in pages, and we do not send player age group, county, or state to Meta. Campaign tags stay first-party and do not include child details. A Request Your Metro email or metro is not sent to Meta.
 

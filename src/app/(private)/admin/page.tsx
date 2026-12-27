@@ -28,6 +28,8 @@ import { formatLocation } from "@/lib/location";
 import { clerkSaysAdmin, getRequestViewer } from "@/lib/viewer";
 import { heardAboutLabel, signupSourceLabel } from "@/lib/signup-source";
 import { approvalReferralNotes } from "@/lib/referral";
+import { loadPickupAdminCounts } from "@/lib/cooperstown-pickup-store";
+import { PICKUP_COACH_APPLY_PATH, PICKUP_LANDING_PATH } from "@/lib/cooperstown-pickup";
 
 export const metadata: Metadata = {
   title: "Coach approvals",
@@ -180,6 +182,8 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
         callRequested: coaches.callRequested,
         foundingCoach: coaches.foundingCoach,
         foundingNumber: coaches.foundingNumber,
+        pickupCoach: coaches.pickupCoach,
+        pickupInvite: coaches.pickupInvite,
         conductAgreedAt: coaches.conductAgreedAt,
         eligibilityAttestedAt: coaches.eligibilityAttestedAt,
         safetyRulesAgreedAt: coaches.safetyRulesAgreedAt,
@@ -411,6 +415,11 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
               <p className="meta">
                 {formatLocation(coach.county, coach.state)} · submitted {formatWhen(coach.createdAt)}
               </p>
+              {coach.pickupCoach ? (
+                <p className="status-badge badge-pend">
+                  Pickup coach{coach.pickupInvite ? ` · invite ${coach.pickupInvite}` : ""} · hand-approve only
+                </p>
+              ) : null}
               {coach.approvedAt ? (
                 <p className="meta">
                   Approved {formatWhen(coach.approvedAt)}
@@ -568,7 +577,31 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
         })}
       </div>
       <SignupSources />
+      <PickupAdminSection />
     </main>
+  );
+}
+
+async function PickupAdminSection() {
+  const counts = await loadPickupAdminCounts();
+  return (
+    <div className="reports" id="cooperstown-pickup">
+      <h3>Cooperstown Pickup</h3>
+      <p className="meta">
+        Invite: <Link href={PICKUP_COACH_APPLY_PATH}>{PICKUP_COACH_APPLY_PATH}</Link>
+        {" · "}
+        Landing: <Link href={PICKUP_LANDING_PATH}>{PICKUP_LANDING_PATH}</Link>
+      </p>
+      <ul>
+        <li>Pickup coach applies: {counts.coachApplies}</li>
+        <li>Sign-up starts: {counts.signupStarts}</li>
+        <li>Published pickup listings: {counts.publishedListings}</li>
+        <li>
+          Spots: {counts.spotsFilled} filled of {counts.spotsTotal} · {counts.spotsLeft} left
+        </li>
+      </ul>
+      <p className="meta">Counts only. No player names or parent contact details.</p>
+    </div>
   );
 }
 
@@ -658,14 +691,21 @@ function OnBehalfNeedForm({ params }: { params: AdminParams }) {
           ))}
         </fieldset>
         <p className="meta">Optional. Leave unchecked if this Need is not limited to a USSSA level.</p>
+        <label className="check">
+          <input type="checkbox" name="pickupEvent" value="cooperstown-july14" />
+          <span>Cooperstown Pickup Need (July 14–20, 2027). Use NY and Otsego. The coach must be the approved pickup coach.</span>
+        </label>
         <label htmlFor="ob-state">State</label>
         <select id="ob-state" name="state" required defaultValue="IN">
           {ON_BEHALF_STATES.map((state) => (
             <option key={state} value={state}>{state}</option>
           ))}
+          <option value="NY">NY</option>
         </select>
         <label htmlFor="ob-county">County</label>
         <input id="ob-county" name="county" required />
+        <label htmlFor="ob-spots">Spots filled (Cooperstown Pickup only)</label>
+        <input id="ob-spots" name="spotsFilled" type="number" min={0} max={99} defaultValue={0} />
         <label htmlFor="ob-event">Tournament or tryout name (optional)</label>
         <input id="ob-event" name="eventName" maxLength={80} />
         <label htmlFor="ob-start">Start date</label>

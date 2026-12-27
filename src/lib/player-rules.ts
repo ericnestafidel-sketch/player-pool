@@ -1,4 +1,6 @@
 import { playerAgeOptions } from "@/lib/coach-options";
+import { canonicalCounty } from "@/lib/counties";
+import { PICKUP_EVENT, normalizePickupListing } from "@/lib/cooperstown-pickup";
 import { isLaunchState, launchStateMessage } from "@/lib/launch";
 import { locationError, PLAYER_STATUS_LABEL } from "@/lib/safety";
 import { isUsState } from "@/lib/states";
@@ -30,6 +32,7 @@ export type PlayerDraft = {
   skillLevels: string[];
   state: string;
   county: string;
+  pickupEvent: string;
   status: string;
   travelMiles: string;
   note: string;
@@ -47,6 +50,7 @@ export type PlayerInput = {
   skillLevels: string[];
   state: string;
   county: string;
+  pickupEvent?: string | null;
   status: PlayerStatus;
   travelMiles: number | null;
   note: string | null;
@@ -119,6 +123,7 @@ export function emptyDraft(sport: string): PlayerDraft {
     skillLevels: [],
     state: "",
     county: "",
+    pickupEvent: "",
     status: "",
     travelMiles: "",
     note: "",
@@ -443,6 +448,7 @@ export function draftFromFormData(
     skillLevels,
     state: formText(formData.get("state")).toUpperCase(),
     county: formText(formData.get("county")),
+    pickupEvent: formText(formData.get("pickupEvent")),
     status: formText(formData.get("status")),
     travelMiles: formText(formData.get("travelMiles")),
     note: typeof formData.get("note") === "string" ? String(formData.get("note")) : "",
@@ -512,15 +518,20 @@ export function parsePlayerForm(
     fieldErrors.skillLevel = `Choose two different ${levelNoun}s.`;
   }
 
+  const pickupEvent = normalizePickupListing(formData.get("pickupEvent"));
+  const pickup = pickupEvent === PICKUP_EVENT;
   const state = formText(formData.get("state")).toUpperCase();
   const county = normalizeCounty(formText(formData.get("county")));
   if (!isUsState(state)) {
     fieldErrors.state = "Choose a state.";
-  } else if (!isLaunchState(state)) {
+  } else if (!pickup && !isLaunchState(state)) {
     fieldErrors.state = launchStateMessage();
   } else {
     const countyProblem = locationError(state, county);
     if (countyProblem) fieldErrors.county = countyProblem;
+    else if (pickup && !canonicalCounty(state, county)) {
+      fieldErrors.county = "Choose a county from the list. County only, no town or address.";
+    }
   }
 
   const statusText = formText(formData.get("status"));
@@ -655,6 +666,7 @@ export function parsePlayerForm(
       skillLevels,
       state,
       county,
+      pickupEvent: pickup ? PICKUP_EVENT : null,
       status,
       travelMiles,
       note,

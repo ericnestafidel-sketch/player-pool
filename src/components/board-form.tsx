@@ -5,7 +5,18 @@ import { createBoardPost, updateBoardPost } from "@/app/(private)/board/actions"
 import { boardCloseWarning } from "@/lib/board-rules";
 import { BASEBALL_LEVELS, BASEBALL_POSITIONS, boardAgeOptions, isLegacyBoardAge } from "@/lib/coach-options";
 import { formatPositionOption } from "@/lib/positions";
-import { BOARD_STATES, BOARD_STATE_NAMES, countiesForState } from "@/lib/counties";
+import { BOARD_STATES, BOARD_STATE_NAMES, countiesForState, countyOptionLabel } from "@/lib/counties";
+import {
+  PICKUP_AGE,
+  PICKUP_COUNTY,
+  PICKUP_ENDS_ON,
+  PICKUP_EVENT,
+  PICKUP_EVENT_NAME,
+  PICKUP_SPOTS,
+  PICKUP_STARTS_ON,
+  PICKUP_STATE,
+} from "@/lib/cooperstown-pickup";
+import { US_STATES } from "@/lib/states";
 
 export type KeptNeed = {
   teamName: string;
@@ -22,6 +33,8 @@ export type KeptNeed = {
   notes: string;
   neededBy: string;
   fillIn: boolean;
+  pickupEvent?: string;
+  spotsFilled?: string;
 };
 
 export type BoardFormState = {
@@ -34,8 +47,10 @@ export type BoardFormState = {
 export function BoardForm({
   action,
   post,
+  pickupCoach = false,
 }: {
   action: "create" | "edit";
+  pickupCoach?: boolean;
   post?: {
     id: string;
     teamName: string;
@@ -52,6 +67,8 @@ export function BoardForm({
     notes: string | null;
     neededBy: string | null;
     fillIn: boolean;
+    pickupEvent?: string | null;
+    spotsFilled?: number;
   };
 }) {
   const [state, formAction, pending] = useActionState<BoardFormState, FormData>(
@@ -66,6 +83,7 @@ export function BoardForm({
       pending={pending}
       action={action}
       post={post}
+      pickupCoach={pickupCoach}
       values={state.values}
     />
   );
@@ -77,6 +95,7 @@ function BoardFields({
   pending,
   action,
   post,
+  pickupCoach,
   values,
 }: {
   state: BoardFormState;
@@ -99,7 +118,10 @@ function BoardFields({
     notes: string | null;
     neededBy: string | null;
     fillIn: boolean;
+    pickupEvent?: string | null;
+    spotsFilled?: number;
   };
+  pickupCoach: boolean;
   values?: KeptNeed;
 }) {
   const [startsOn, setStartsOn] = useState(values?.startsOn ?? post?.startsOn ?? "");
@@ -107,6 +129,13 @@ function BoardFields({
   const [closesOn, setClosesOn] = useState(values?.closesOn ?? post?.closesOn ?? "");
   const [stateCode, setStateCode] = useState(values?.state ?? post?.state ?? "");
   const [county, setCounty] = useState(values?.county ?? post?.county ?? "");
+  const [pickupNeed, setPickupNeed] = useState(
+    (values?.pickupEvent ?? post?.pickupEvent ?? "") === PICKUP_EVENT,
+  );
+  const [playersNeeded, setPlayersNeeded] = useState(
+    values?.playersNeeded ?? String(post?.playersNeeded ?? (pickupNeed ? PICKUP_SPOTS : 1)),
+  );
+  const stateChoices = pickupNeed ? US_STATES : BOARD_STATES;
   const positions = values?.positions ?? post?.positions ?? [];
   const skillLevels = values?.skillLevels ?? post?.skillLevels ?? [];
   const countyOptions = countiesForState(stateCode);
@@ -128,6 +157,28 @@ function BoardFields({
         <p className="field-error">That could not be saved. Fix the fields marked below.</p>
       ) : null}
       {post ? <input type="hidden" name="postId" value={post.id} /> : null}
+      {pickupCoach ? (
+        <label className="check">
+          <input
+            type="checkbox"
+            name="pickupEvent"
+            value={PICKUP_EVENT}
+            checked={pickupNeed}
+            onChange={(event) => {
+              const on = event.target.checked;
+              setPickupNeed(on);
+              if (on) {
+                setStateCode(PICKUP_STATE);
+                setCounty(PICKUP_COUNTY);
+                setPlayersNeeded(String(PICKUP_SPOTS));
+                if (!startsOn) setStartsOn(PICKUP_STARTS_ON);
+                if (!endsOn) setEndsOn(PICKUP_ENDS_ON);
+              }
+            }}
+          />
+          <span>Cooperstown Pickup Need (July 14–20, 2027, {PICKUP_AGE}, {PICKUP_SPOTS} spots)</span>
+        </label>
+      ) : null}
       <label htmlFor="teamName">Team name</label>
       <input id="teamName" name="teamName" required defaultValue={values?.teamName ?? post?.teamName ?? ""} />
       {fieldError("teamName")}
@@ -175,7 +226,11 @@ function BoardFields({
       </fieldset>
       <p className="meta">Optional. Leave unchecked if this Need is not limited to a USSSA level.</p>
       {fieldError("skillLevels")}
-      <p className="meta">Needs are for Indiana, Illinois, and Ohio. Location is county only.</p>
+      <p className="meta">
+        {pickupNeed
+          ? "Cooperstown Pickup Needs can use any U.S. state. Location is county only."
+          : "Needs are for Indiana, Illinois, and Ohio. Location is county only."}
+      </p>
       <label htmlFor="state">State</label>
       <select
         id="state"
@@ -188,9 +243,9 @@ function BoardFields({
         }}
       >
         <option value="">Choose</option>
-        {BOARD_STATES.map((code) => (
+        {stateChoices.map((code) => (
           <option key={code} value={code}>
-            {BOARD_STATE_NAMES[code]}
+            {pickupNeed ? code : BOARD_STATE_NAMES[code as keyof typeof BOARD_STATE_NAMES]}
           </option>
         ))}
       </select>
@@ -207,7 +262,7 @@ function BoardFields({
         <option value="">{stateCode ? "Choose a county" : "Choose a state first"}</option>
         {countyOptions.map((name) => (
           <option key={name} value={name}>
-            {name} County
+            {countyOptionLabel(name)}
           </option>
         ))}
       </select>
@@ -215,9 +270,15 @@ function BoardFields({
       {post && county && !countyValue ? (
         <p className="meta">The county saved on this post is not on the list. Choose a county to save changes.</p>
       ) : null}
-      <label htmlFor="eventName">Tournament or tryout name (optional, no town or city name)</label>
-      <input id="eventName" name="eventName" maxLength={80} defaultValue={values?.eventName ?? post?.eventName ?? ""} />
-      {fieldError("eventName")}
+      {pickupNeed ? (
+        <input type="hidden" name="eventName" value={PICKUP_EVENT_NAME} />
+      ) : (
+        <>
+          <label htmlFor="eventName">Tournament or tryout name (optional, no town or city name)</label>
+          <input id="eventName" name="eventName" maxLength={80} defaultValue={values?.eventName ?? post?.eventName ?? ""} />
+          {fieldError("eventName")}
+        </>
+      )}
       <label htmlFor="startsOn">Event start</label>
       <input
         id="startsOn"
@@ -255,9 +316,24 @@ function BoardFields({
         min={1}
         max={99}
         step={1}
-        defaultValue={values?.playersNeeded ?? post?.playersNeeded ?? 1}
+        value={playersNeeded}
+        onChange={(event) => setPlayersNeeded(event.target.value)}
       />
       {fieldError("playersNeeded")}
+      {pickupNeed ? (
+        <>
+          <label htmlFor="spotsFilled">Spots filled</label>
+          <input
+            id="spotsFilled"
+            name="spotsFilled"
+            type="number"
+            min={0}
+            max={99}
+            defaultValue={values?.spotsFilled ?? post?.spotsFilled ?? 0}
+          />
+          {fieldError("spotsFilled")}
+        </>
+      ) : null}
       <label htmlFor="closesOn">Close date</label>
       <input
         id="closesOn"

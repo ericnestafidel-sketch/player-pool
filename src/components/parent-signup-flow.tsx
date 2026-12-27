@@ -13,6 +13,7 @@ import {
   attributionFromSearch,
   clearParentDraftScreen1,
   emptyParentDraftScreen1,
+  listingFromSearch,
   mergeAttribution,
   readParentDraftScreen1,
   screen1IsComplete,
@@ -22,6 +23,7 @@ import {
   type ParentDraftScreen1,
 } from "@/lib/parent-draft-screen1";
 import { attributionFromUtmTouch, parseUtmTouch } from "@/lib/utm";
+import { PICKUP_EVENT, PICKUP_FUNNEL_STEP, normalizePickupListing } from "@/lib/cooperstown-pickup";
 
 function browserStorage(): Storage | null {
   try {
@@ -35,13 +37,19 @@ function emptySubscribe() {
   return () => {};
 }
 
-function restoredDraft(initialAttribution: DraftAttribution, serverDraft: ParentDraftScreen1 | null): ParentDraftScreen1 {
+function restoredDraft(
+  initialAttribution: DraftAttribution,
+  serverDraft: ParentDraftScreen1 | null,
+  initialListing: ParentDraftScreen1["listing"] = "",
+): ParentDraftScreen1 {
   const stored = readParentDraftScreen1(browserStorage());
   const fromUrl = attributionFromSearch(window.location.search);
+  const listingFromUrl = listingFromSearch(window.location.search) || initialListing;
   const fromStore = attributionFromUtmTouch(parseUtmTouch(readStoredUtmJson()));
   const base = screen1IsComplete(stored) || stored.ageGroup ? stored : (serverDraft ?? stored);
   const next = {
     ...base,
+    listing: normalizePickupListing(listingFromUrl || base.listing || serverDraft?.listing || ""),
     attribution: mergeAttribution(
       mergeAttribution(mergeAttribution(base.attribution, fromStore), initialAttribution),
       fromUrl,
@@ -61,6 +69,7 @@ export function ParentSignupFlow({
   openNeeds,
   initialFreeSpots = null,
   initialAttribution = {},
+  initialListing = "",
   clerkReady,
   signedIn,
   serverDraft = null,
@@ -68,6 +77,7 @@ export function ParentSignupFlow({
   openNeeds: number;
   initialFreeSpots?: number | null;
   initialAttribution?: DraftAttribution;
+  initialListing?: ParentDraftScreen1["listing"];
   clerkReady: boolean;
   signedIn: boolean;
   serverDraft?: ParentDraftScreen1 | null;
@@ -79,7 +89,7 @@ export function ParentSignupFlow({
         openNeeds={openNeeds}
         live
         initialAttribution={initialAttribution}
-        draft={{ ...emptyParentDraftScreen1(), attribution: initialAttribution }}
+        draft={{ ...emptyParentDraftScreen1(), listing: initialListing, attribution: initialAttribution }}
         onDraftChange={() => {}}
       />
     );
@@ -89,6 +99,7 @@ export function ParentSignupFlow({
       openNeeds={openNeeds}
       initialFreeSpots={initialFreeSpots}
       initialAttribution={initialAttribution}
+      initialListing={initialListing}
       clerkReady={clerkReady}
       signedIn={signedIn}
       serverDraft={serverDraft}
@@ -100,6 +111,7 @@ function HydratedFlow({
   openNeeds,
   initialFreeSpots,
   initialAttribution,
+  initialListing,
   clerkReady,
   signedIn,
   serverDraft,
@@ -107,12 +119,13 @@ function HydratedFlow({
   openNeeds: number;
   initialFreeSpots: number | null;
   initialAttribution: DraftAttribution;
+  initialListing: ParentDraftScreen1["listing"];
   clerkReady: boolean;
   signedIn: boolean;
   serverDraft: ParentDraftScreen1 | null;
 }) {
   const router = useRouter();
-  const [draft, setDraft] = useState(() => restoredDraft(initialAttribution, serverDraft));
+  const [draft, setDraft] = useState(() => restoredDraft(initialAttribution, serverDraft, initialListing));
   const [nearbyNeeds, setNearbyNeeds] = useState<number | null>(null);
   const [freeSpots, setFreeSpots] = useState<number | null>(() => verifiedFreeSpots(initialFreeSpots));
   const [error, setError] = useState<string | null>(null);
@@ -203,7 +216,11 @@ function HydratedFlow({
     <>
       {draft.step === 1 ? (
         <>
-          <FunnelBeacon audience="parent" event="start" />
+          <FunnelBeacon
+            audience="parent"
+            event="start"
+            step={draft.listing === PICKUP_EVENT ? PICKUP_FUNNEL_STEP : ""}
+          />
           <FunnelBeacon audience="parent" event="draft_start" />
           <ParentDraftScreen1Form
             openNeeds={openNeeds}

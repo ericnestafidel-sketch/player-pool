@@ -9,6 +9,8 @@ import { FunnelBeacon } from "@/components/funnel-beacon";
 import { draftResumeToken, loadSignupDraft } from "@/lib/draft-store";
 import { ALREADY_ON_PLAYER_POOL } from "@/lib/referral-rules";
 import { clerkConfigured, getRequestViewer } from "@/lib/viewer";
+import { cookies } from "next/headers";
+import { PICKUP_INVITE_COOKIE, isPickupInvite } from "@/lib/cooperstown-pickup";
 
 export const metadata: Metadata = {
   title: "Coach application",
@@ -16,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 type ApplyParams = { apply?: string[] };
-type ApplySearch = { invite?: string; draft?: string; notice?: string };
+type ApplySearch = { invite?: string; draft?: string; notice?: string; pickup?: string };
 
 export default function CoachApplyPage({
   params,
@@ -44,6 +46,9 @@ async function CoachApply({
   const steps = route.apply ?? [];
   const atStart = steps.length === 0;
   const fromInvite = query.invite === "1";
+  const pickupInvite =
+    isPickupInvite(query.pickup) || isPickupInvite((await cookies()).get(PICKUP_INVITE_COOKIE)?.value);
+  const applyPath = pickupInvite ? "/coach/apply?pickup=michael" : "/coach/apply";
   if (!clerkConfigured()) {
     return (
       <main className="coach-signup">
@@ -101,7 +106,7 @@ async function CoachApply({
             routing="path"
             path="/coach/apply"
             signInUrl="/sign-in"
-            forceRedirectUrl="/coach/apply"
+            forceRedirectUrl={applyPath}
             unsafeMetadata={{ signupIntent: "coach" }}
           />
         </div>
@@ -127,9 +132,12 @@ async function CoachApply({
       <h1>Coach application</h1>
       <p className="lead">
         Name, team, county, and at least one verifiable proof. We email you either way, usually within 24–48 hours.
+        {pickupInvite
+          ? " This Cooperstown Pickup invite lets a coach apply from any U.S. state. Approval is still by hand."
+          : ""}
       </p>
       {notice ? <p className="meta">{notice}</p> : null}
-      <CoachApplyForm draft={saved?.coach} />
+      <CoachApplyForm draft={saved?.coach} pickupCoach={pickupInvite} />
     </main>
   );
 }

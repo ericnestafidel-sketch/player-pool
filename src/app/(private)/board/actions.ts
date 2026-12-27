@@ -31,6 +31,8 @@ function inputFrom(formData: FormData): BoardInput {
     notes: text(formData.get("notes")),
     neededBy: text(formData.get("neededBy")),
     fillIn: parseFillIn(formData.get("fillIn")),
+    pickupEvent: text(formData.get("pickupEvent")),
+    spotsFilled: text(formData.get("spotsFilled")),
   };
 }
 

@@ -25,6 +25,7 @@ export function PublicNeedCard({
       startsOn={need.startsOn}
       endsOn={need.endsOn}
       playersNeeded={need.playersNeeded}
+      pickupEvent={need.pickupEvent}
       note={need.note}
       actions={
         <>

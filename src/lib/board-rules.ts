@@ -1,5 +1,6 @@
 import { boardOnBehalfNoteError, privateTextError } from "@/lib/player-rules";
 import { canonicalCounty, isBoardState } from "@/lib/counties";
+import { isUsState } from "@/lib/states";
 import { formatLocation } from "@/lib/location";
 import { formatPositions } from "@/lib/positions";
 import { boardTownError } from "@/lib/town-detect";
@@ -31,6 +32,7 @@ export function boardFieldError(input: {
   ageLabels: string[];
   levelLabels: string[];
   positionLabels: string[];
+  allowAnyUsState?: boolean;
 }): Record<string, string> {
   const errors: Record<string, string> = {};
   if (input.teamName.trim().length < 2) errors.teamName = "Enter the team name.";
@@ -39,7 +41,13 @@ export function boardFieldError(input: {
   if (positions.length === 0) errors.positions = "Choose at least one position.";
   const levelError = needSkillLevelError(input.skillLevels, input.levelLabels);
   if (levelError) errors.skillLevels = levelError;
-  if (!isBoardState(input.state.trim().toUpperCase())) errors.state = "Choose Indiana, Illinois, or Ohio.";
+  const state = input.state.trim().toUpperCase();
+  if (input.allowAnyUsState) {
+    if (!isUsState(state)) errors.state = "Choose a state.";
+    else if (!canonicalCounty(state, input.county)) {
+      errors.county = "Choose a county from the list. County only, no town or address.";
+    }
+  } else if (!isBoardState(state)) errors.state = "Choose Indiana, Illinois, or Ohio.";
   else if (!canonicalCounty(input.state, input.county)) errors.county = "Choose a county from the list. County only, no town or address.";
   const note = boardNoteError(input.notes);
   if (note) errors.notes = note;

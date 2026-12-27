@@ -1,21 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { saveCoachDraft, submitCoachApplicationForm, type CoachApplyState } from "@/app/(private)/coach/apply/actions";
 import { PROOF_PLATFORMS, SLIM_REFERENCE_ROLES } from "@/lib/coach-proof";
 import { COACH_APPROVAL_WORDING, COACH_PROOF_REQUIREMENT } from "@/lib/coach-approval-copy";
+import { countiesForState, countyOptionLabel } from "@/lib/counties";
+import { PICKUP_COACH_INVITE } from "@/lib/cooperstown-pickup";
+import { US_STATES } from "@/lib/states";
 import type { CoachDraftPayload } from "@/lib/signup-draft";
 import { UtmHiddenFields } from "@/components/utm-hidden-fields";
 
 const initial: CoachApplyState = { fieldErrors: {} };
 
-export function CoachApplyForm({ draft }: { draft?: CoachDraftPayload | null }) {
+export function CoachApplyForm({
+  draft,
+  pickupCoach = false,
+}: {
+  draft?: CoachDraftPayload | null;
+  pickupCoach?: boolean;
+}) {
   const [state, action, pending] = useActionState(submitCoachApplicationForm, initial);
   const values = state.values ?? draft ?? null;
+  const [stateCode, setStateCode] = useState(values?.state ?? "");
+  const [county, setCounty] = useState(values?.county ?? "");
+  const countyOptions = countiesForState(stateCode);
   return (
     <form action={action}>
       <input type="hidden" name="application" value="slim" />
+      {pickupCoach ? <input type="hidden" name="pickup" value={PICKUP_COACH_INVITE} /> : null}
       <UtmHiddenFields />
       {state.error ? <p className="field-error">{state.error}</p> : null}
       <p className="meta">
@@ -29,16 +42,58 @@ export function CoachApplyForm({ draft }: { draft?: CoachDraftPayload | null }) 
       <input id="teamName" name="teamName" required defaultValue={values?.teamName ?? ""} />
       <FieldError message={state.fieldErrors.teamName} />
       <label htmlFor="state">State</label>
-      <select id="state" name="state" required defaultValue={values?.state ?? ""}>
-        <option value="">Select…</option>
-        <option value="IN">Indiana</option>
-        <option value="IL">Illinois</option>
-        <option value="OH">Ohio</option>
-      </select>
+      {pickupCoach ? (
+        <select
+          id="state"
+          name="state"
+          required
+          value={stateCode}
+          onChange={(event) => {
+            setStateCode(event.target.value);
+            setCounty("");
+          }}
+        >
+          <option value="">Select…</option>
+          {US_STATES.map((code) => (
+            <option key={code} value={code}>
+              {code}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <select id="state" name="state" required defaultValue={values?.state ?? ""}>
+          <option value="">Select…</option>
+          <option value="IN">Indiana</option>
+          <option value="IL">Illinois</option>
+          <option value="OH">Ohio</option>
+        </select>
+      )}
       <FieldError message={state.fieldErrors.state} />
       <label htmlFor="county">County</label>
-      <input id="county" name="county" required defaultValue={values?.county ?? ""} />
-      <p className="meta">County and state only. We don&apos;t ask for a town.</p>
+      {pickupCoach ? (
+        <select
+          id="county"
+          name="county"
+          required
+          disabled={!stateCode}
+          value={county}
+          onChange={(event) => setCounty(event.target.value)}
+        >
+          <option value="">{stateCode ? "Choose a county" : "Choose a state first"}</option>
+          {countyOptions.map((name) => (
+            <option key={name} value={name}>
+              {countyOptionLabel(name)}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <input id="county" name="county" required defaultValue={values?.county ?? ""} />
+      )}
+      <p className="meta">
+        {pickupCoach
+          ? "Cooperstown Pickup coach invite. Any U.S. state. County and state only. Approval is still by hand."
+          : "County and state only. We don't ask for a town."}
+      </p>
       <FieldError message={state.fieldErrors.county} />
       <fieldset>
         <legend>Proof: at least one verifiable item</legend>

@@ -5,6 +5,13 @@
 
 import { BASEBALL_LEVELS, BASEBALL_POSITIONS, PLAYER_AGE_GROUPS } from "@/lib/coach-options";
 import { BOARD_STATES, canonicalCounty, isBoardState } from "@/lib/counties";
+import {
+  PICKUP_EVENT,
+  isPickupEvent,
+  normalizePickupListing,
+  pickupListingFromSearch,
+} from "@/lib/cooperstown-pickup";
+import { isUsState } from "@/lib/states";
 
 export const PARENT_DRAFT_STORAGE_KEY = "pp_parent_signup_draft";
 export const PARENT_DRAFT_VERSION = 1;
@@ -45,6 +52,7 @@ export type DraftAttribution = Partial<Record<AttributionKey, string>> & {
 
 export type ParentDraftScreen1 = {
   version: typeof PARENT_DRAFT_VERSION;
+  listing: "" | typeof PICKUP_EVENT;
   ageGroup: string;
   state: string;
   county: string;
@@ -65,7 +73,7 @@ export type ParentDraftScreen1 = {
 };
 
 export type Screen1FieldErrors = Partial<
-  Record<"ageGroup" | "state" | "county" | "primaryPosition" | "lookingFor", string>
+  Record<"listing" | "ageGroup" | "state" | "county" | "primaryPosition" | "lookingFor", string>
 >;
 
 const TOKEN_RE = /^[A-Za-z0-9._~-]{1,80}$/;
@@ -75,6 +83,7 @@ const PHONE_RE = /(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]\d{4}/;
 export function emptyParentDraftScreen1(now = new Date()): ParentDraftScreen1 {
   return {
     version: PARENT_DRAFT_VERSION,
+    listing: "",
     ageGroup: "",
     state: "",
     county: "",
@@ -134,6 +143,12 @@ export function attributionFromSearch(
   return attribution;
 }
 
+export function listingFromSearch(
+  search: string | URLSearchParams | Record<string, string | string[] | undefined>,
+): "" | typeof PICKUP_EVENT {
+  return pickupListingFromSearch(search) ? PICKUP_EVENT : "";
+}
+
 function cleanLandingPage(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const path = value.trim().split("?")[0]?.split("#")[0] ?? "";
@@ -161,9 +176,10 @@ function allowedAge(value: unknown): string {
   return typeof value === "string" && PLAYER_AGE_GROUPS.includes(value) ? value : "";
 }
 
-function allowedState(value: unknown): string {
+function allowedState(value: unknown, pickup: boolean): string {
   if (typeof value !== "string") return "";
   const code = value.trim().toUpperCase();
+  if (pickup) return isUsState(code) ? code : "";
   return isBoardState(code) ? code : "";
 }
 
@@ -212,10 +228,13 @@ function allowedAttribution(value: unknown): DraftAttribution {
 
 export function parseParentDraftScreen1(value: unknown, now = new Date()): ParentDraftScreen1 {
   const raw = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
-  const state = allowedState(raw.state);
+  const listing = normalizePickupListing(raw.listing) || (isPickupEvent(raw.pickupEvent) ? PICKUP_EVENT : "");
+  const pickup = listing === PICKUP_EVENT;
+  const state = allowedState(raw.state, pickup);
   const primaryPosition = allowedPosition(raw.primaryPosition);
   return {
     version: PARENT_DRAFT_VERSION,
+    listing,
     ageGroup: allowedAge(raw.ageGroup),
     state,
     county: allowedCounty(state, raw.county),
@@ -294,7 +313,10 @@ export function writeParentDraftScreen1(
 export function screen1FieldErrors(draft: ParentDraftScreen1): Screen1FieldErrors {
   const errors: Screen1FieldErrors = {};
   if (!allowedAge(draft.ageGroup)) errors.ageGroup = "Choose an age group.";
-  if (!allowedState(draft.state)) errors.state = "Choose Indiana, Illinois, or Ohio.";
+  const pickup = draft.listing === PICKUP_EVENT;
+  if (!allowedState(draft.state, pickup)) {
+    errors.state = pickup ? "Choose a state." : "Choose Indiana, Illinois, or Ohio.";
+  }
   if (!allowedCounty(draft.state, draft.county)) errors.county = "Choose a county.";
   if (!allowedPosition(draft.primaryPosition)) errors.primaryPosition = "Choose a primary position.";
   if (!allowedLookingFor(draft.lookingFor)) errors.lookingFor = "Choose what this player is looking for.";

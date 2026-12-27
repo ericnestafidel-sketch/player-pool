@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
-import { BOARD_STATE_NAMES, countiesForState } from "@/lib/counties";
+import { BOARD_STATE_NAMES, countiesForState, countyOptionLabel } from "@/lib/counties";
+import {
+  PICKUP_EVENT,
+  PICKUP_LISTING_LABEL,
+  PICKUP_LISTING_REGULAR,
+} from "@/lib/cooperstown-pickup";
+import { US_STATES } from "@/lib/states";
 import { formatPosition, formatPositionOption } from "@/lib/positions";
 import {
   BASEBALL_POSITIONS,
@@ -13,6 +19,7 @@ import {
   SCREEN1_SUBHEAD,
   attributionFromSearch,
   emptyParentDraftScreen1,
+  listingFromSearch,
   lookingForLabel,
   mergeAttribution,
   readParentDraftScreen1,
@@ -44,9 +51,11 @@ function emptySubscribe() {
 function restoredDraft(initialAttribution: DraftAttribution): ParentDraftScreen1 {
   const stored = readParentDraftScreen1(browserStorage());
   const fromUrl = attributionFromSearch(window.location.search);
+  const listingFromUrl = listingFromSearch(window.location.search);
   const fromStore = attributionFromUtmTouch(parseUtmTouch(readStoredUtmJson()));
   const next = {
     ...stored,
+    listing: listingFromUrl || stored.listing,
     attribution: mergeAttribution(
       mergeAttribution(mergeAttribution(stored.attribution, fromStore), initialAttribution),
       fromUrl,
@@ -150,7 +159,9 @@ function Screen1View({
   const [confirmed, setConfirmed] = useState(false);
   const alsoPlaysSkipped = draft.alsoPlaysSkipped;
   const levelSkipped = draft.levelSkipped;
+  const pickup = draft.listing === PICKUP_EVENT;
   const countyOptions = useMemo(() => countiesForState(draft.state), [draft.state]);
+  const stateChoices = pickup ? US_STATES : BOARD_STATES;
   const alsoPlayOptions = BASEBALL_POSITIONS.filter((position) => position !== draft.primaryPosition);
 
   function clearError(field: keyof Screen1FieldErrors) {
@@ -164,6 +175,7 @@ function Screen1View({
 
   function update(patch: Partial<ParentDraftScreen1>) {
     setConfirmed(false);
+    if (patch.listing !== undefined) clearError("listing");
     if (patch.ageGroup) clearError("ageGroup");
     if (patch.state) {
       clearError("state");
@@ -174,6 +186,13 @@ function Screen1View({
     if (patch.lookingFor) clearError("lookingFor");
     onDraftChange((current) => {
       const next = { ...current, ...patch };
+      if (patch.listing !== undefined && patch.listing !== current.listing) {
+        const stillPickup = patch.listing === PICKUP_EVENT;
+        if (!stillPickup && next.state && !(BOARD_STATES as readonly string[]).includes(next.state)) {
+          next.state = "";
+          next.county = "";
+        }
+      }
       if (patch.state && patch.state !== current.state) next.county = "";
       if (patch.primaryPosition) {
         next.alsoPlays = current.alsoPlays.filter((position) => position !== patch.primaryPosition);
@@ -239,6 +258,25 @@ function Screen1View({
         </section>
       ) : (
         <form className="draft-preview-form" onSubmit={onSubmit} noValidate>
+          <label htmlFor="draft-listing">Listing</label>
+          <select
+            id="draft-listing"
+            name="listing"
+            value={draft.listing || PICKUP_LISTING_REGULAR}
+            onChange={(event) =>
+              update({ listing: event.target.value === PICKUP_EVENT ? PICKUP_EVENT : "" })
+            }
+          >
+            <option value={PICKUP_LISTING_REGULAR}>Regular Player Pool listing</option>
+            <option value={PICKUP_EVENT}>{PICKUP_LISTING_LABEL}</option>
+          </select>
+          {pickup ? (
+            <p className="meta">
+              Cooperstown Pickup listings can use any U.S. state and county. Regular listings stay in
+              Indiana, Illinois, and Ohio.
+            </p>
+          ) : null}
+
           <fieldset>
             <legend>Age group</legend>
             <div className="draft-chip-row" role="group" aria-label="Age group">
@@ -259,20 +297,36 @@ function Screen1View({
 
           <fieldset>
             <legend>State</legend>
-            <div className="draft-chip-row draft-chip-row-3" role="group" aria-label="State">
-              {BOARD_STATES.map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  className={draft.state === code ? "draft-chip is-on" : "draft-chip"}
-                  aria-pressed={draft.state === code}
-                  onClick={() => update({ state: code })}
-                >
-                  {code}
-                  <span className="draft-chip-sub">{BOARD_STATE_NAMES[code]}</span>
-                </button>
-              ))}
-            </div>
+            {pickup ? (
+              <select
+                id="draft-state"
+                name="state"
+                value={draft.state}
+                onChange={(event) => update({ state: event.target.value })}
+              >
+                <option value="">Choose a state</option>
+                {stateChoices.map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div className="draft-chip-row draft-chip-row-3" role="group" aria-label="State">
+                {BOARD_STATES.map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    className={draft.state === code ? "draft-chip is-on" : "draft-chip"}
+                    aria-pressed={draft.state === code}
+                    onClick={() => update({ state: code })}
+                  >
+                    {code}
+                    <span className="draft-chip-sub">{BOARD_STATE_NAMES[code]}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             {errors.state ? <p className="field-error">{errors.state}</p> : null}
           </fieldset>
 
@@ -287,7 +341,7 @@ function Screen1View({
             <option value="">{draft.state ? "Choose a county" : "Choose a state first"}</option>
             {countyOptions.map((name) => (
               <option key={name} value={name}>
-                {name} County
+                {countyOptionLabel(name)}
               </option>
             ))}
           </select>

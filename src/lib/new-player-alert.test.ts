@@ -55,7 +55,8 @@ test("county text is matched exactly after light cleanup, never guessed", () => 
   assert.equal(findCounty("IN", "Indianapolis"), null);
   assert.equal(findCounty("IN", "Mario"), null);
   assert.equal(findCounty("IN", ""), null);
-  assert.equal(findCounty("KY", "Jefferson"), null);
+  assert.equal(findCounty("KY", "Jefferson")?.name, "Jefferson");
+  assert.equal(findCounty("ZZ", "Jefferson"), null);
   // Same name, different state, different county.
   assert.notEqual(findCounty("IN", "Lake")?.lat, findCounty("IL", "Lake")?.lat);
 });

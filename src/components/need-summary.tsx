@@ -4,6 +4,7 @@ import {
   boardNeedTitle,
   type NeedState,
 } from "@/lib/board-rules";
+import { PICKUP_BADGE, isPickupEvent } from "@/lib/cooperstown-pickup";
 
 export type NeedSummaryData = {
   ageGroup: string;
@@ -17,6 +18,7 @@ export type NeedSummaryData = {
   playersNeeded: number;
   closesOn: string;
   needState: NeedState;
+  pickupEvent?: string | null;
 };
 
 /** Title text for a Need. Card and detail page both use this one helper. */
@@ -32,6 +34,7 @@ export function NeedSummary({ need }: { need: NeedSummaryData }) {
   const facts = boardNeedFacts(need);
   return (
     <>
+      {isPickupEvent(need.pickupEvent) ? <p className="pickup-badge">{PICKUP_BADGE}</p> : null}
       <ul className="need-chips" aria-label="Level and location">
         {STATE_LABEL[need.needState] ? (
           <li className="need-chip need-chip-state">{STATE_LABEL[need.needState]}</li>
