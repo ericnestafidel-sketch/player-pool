@@ -11,6 +11,7 @@ import { closePost, extendPost, messageCoach, reportPost } from "@/app/(private)
 import { players } from "@/db/schema";
 import { getDb } from "@/db";
 import { boardGate, canPostBoard, loadBoardPost } from "@/lib/board";
+import { viewerIsPickupCoach } from "@/lib/cooperstown-pickup-store";
 import { SafetyNotice } from "@/components/safety-notice";
 import { loadInviteCard } from "@/lib/referral";
 import { coachReferralsEnabled, NEED_POSTED_INVITE_LINE } from "@/lib/referral-rules";
@@ -127,7 +128,7 @@ async function Post({
       {post.notes ? <p className="need-note">{post.notes}</p> : null}
       <p className="meta">Coach contact details are not shown. Messages stay in Player Pool.</p>
       {mine && query.edit === "1" ? (
-        <BoardForm action="edit" post={post} />
+        <BoardForm action="edit" post={post} pickupCoach={Boolean(post.pickupEvent) || (await viewerIsPickupCoach(viewer.userId))} />
       ) : null}
       {mine ? (
         <div className="roster-actions">

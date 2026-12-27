@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { BoardForm } from "@/components/board-form";
 import { BoardStatus } from "@/components/board-status";
 import { canPostBoard } from "@/lib/board";
+import { viewerIsPickupCoach } from "@/lib/cooperstown-pickup-store";
 import { NEARBY_MILES } from "@/lib/county-distance";
 import { getRequestViewer } from "@/lib/viewer";
 
@@ -27,6 +28,7 @@ async function NewPost() {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
   if (!canPostBoard(viewer)) return <BoardStatus viewer={viewer} />;
+  const pickupCoach = await viewerIsPickupCoach(viewer.userId);
   return (
     <main className="form-wrap">
       <p className="meta">
@@ -39,7 +41,7 @@ async function NewPost() {
         {NEARBY_MILES} miles matches this open Need on age group and position, and on skill level if you set one.
         You can turn those emails off in your coach profile.
       </p>
-      <BoardForm action="create" />
+      <BoardForm action="create" pickupCoach={pickupCoach} />
     </main>
   );
 }

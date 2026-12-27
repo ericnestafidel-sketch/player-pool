@@ -251,8 +251,19 @@ try {
   }
   await recordJournal("0031_metro_requests");
 
+  // 0032: Cooperstown Pickup coach flag, player listing tag, and Need spots.
+  // Guarded, so a second run is a no-op.
+  const pickupSql = readFileSync("drizzle/0032_cooperstown_pickup.sql", "utf8");
+  for (const statement of pickupSql
+    .split("--> statement-breakpoint")
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    await client.query(statement);
+  }
+  await recordJournal("0032_cooperstown_pickup");
+
   await client.query("commit");
-  console.log("[migrate] Release migrations through 0031 are applied.");
+  console.log("[migrate] Release migrations through 0032 are applied.");
 } catch (error) {
   await client.query("rollback").catch(() => {});
   console.error("[migrate] Migration failed:", error instanceof Error ? error.message : "unknown error");

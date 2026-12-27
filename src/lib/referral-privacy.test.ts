@@ -9,9 +9,9 @@ import { LEGAL_VERSION } from "@/lib/legal";
 const privacy = readFileSync(path.join(process.cwd(), "src/content/legal/privacy.md"), "utf8");
 const DAY = 24 * 60 * 60 * 1000;
 
-test("privacy policy is dated December 26, 2026 and matches the stored legal version", () => {
-  assert.match(privacy, /\*\*Last updated December 26, 2026\*\*/);
-  assert.equal(LEGAL_VERSION, "2026-12-26");
+test("privacy policy is dated December 27, 2026 and matches the stored legal version", () => {
+  assert.match(privacy, /\*\*Last updated December 27, 2026\*\*/);
+  assert.equal(LEGAL_VERSION, "2026-12-27");
 });
 
 test("privacy policy describes the invite cookie with its real name and 30-day life", () => {

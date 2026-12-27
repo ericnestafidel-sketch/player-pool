@@ -16,6 +16,13 @@ import { playerAgeOptions } from "@/lib/coach-options";
 import { formatPositionOption } from "@/lib/positions";
 import { PLAYER_STATUS_LABEL } from "@/lib/safety";
 import { LISTED_BY_NUMBER, VIDEO_IDENTIFY_WARNING } from "@/lib/safety-copy";
+import { BOARD_STATES, BOARD_STATE_NAMES, countiesForState, countyOptionLabel } from "@/lib/counties";
+import {
+  PICKUP_EVENT,
+  PICKUP_LISTING_LABEL,
+  PICKUP_LISTING_REGULAR,
+  normalizePickupListing,
+} from "@/lib/cooperstown-pickup";
 import { US_STATES } from "@/lib/states";
 
 const initialState: PlayerFormState = { fieldErrors: {} };
@@ -89,6 +96,12 @@ function PlayerFormFields({
   const [stats, setStats] = useState(draft.stats);
   const [highlights, setHighlights] = useState(draft.highlights);
   const [birthYear, setBirthYear] = useState(draft.birthYear);
+  const [listing, setListing] = useState(normalizePickupListing(draft.pickupEvent));
+  const [stateCode, setStateCode] = useState(draft.state);
+  const [county, setCounty] = useState(draft.county);
+  const pickup = listing === PICKUP_EVENT;
+  const stateChoices = pickup ? US_STATES : BOARD_STATES;
+  const countyOptions = countiesForState(stateCode);
   const sport = sports.find((item) => item.slug === sportSlug) ?? sports[0];
   const ageChoices = playerAgeOptions(draft.playerId ? savedAgeGroup : null);
   const ageValue = ageChoices.includes(ageGroup) ? ageGroup : "";
@@ -275,27 +288,76 @@ function PlayerFormFields({
 
       <section className="section-card">
         <h3>Location</h3>
-        <p className="meta">Launching in Indiana, Illinois, and Ohio. Enter the county name only — not a town or street.</p>
+        <label htmlFor="pickupEvent">Listing</label>
+        <select
+          id="pickupEvent"
+          name="pickupEvent"
+          value={listing || PICKUP_LISTING_REGULAR}
+          onChange={(event) => {
+            const next = normalizePickupListing(event.target.value);
+            setListing(next);
+            if (!next && stateCode && !(BOARD_STATES as readonly string[]).includes(stateCode)) {
+              setStateCode("");
+              setCounty("");
+            }
+          }}
+        >
+          <option value={PICKUP_LISTING_REGULAR}>Regular Player Pool listing</option>
+          <option value={PICKUP_EVENT}>{PICKUP_LISTING_LABEL}</option>
+        </select>
+        <p className="meta">
+          {pickup
+            ? "Cooperstown Pickup listings can use any U.S. state and county. County only — not a town or street."
+            : "Launching in Indiana, Illinois, and Ohio. Enter the county name only — not a town or street."}
+        </p>
         <label htmlFor="state">State</label>
-        <select id="state" name="state" required defaultValue={draft.state}>
+        <select
+          id="state"
+          name="state"
+          required
+          value={stateCode}
+          onChange={(event) => {
+            setStateCode(event.target.value);
+            setCounty("");
+          }}
+        >
           <option value="">Choose a state</option>
-          {US_STATES.map((code) => (
+          {stateChoices.map((code) => (
             <option key={code} value={code}>
-              {code}
+              {pickup ? code : BOARD_STATE_NAMES[code as keyof typeof BOARD_STATE_NAMES] ?? code}
             </option>
           ))}
         </select>
         <FieldError id="state-error" message={state.fieldErrors.state} />
         <label htmlFor="county">County</label>
-        <input
-          id="county"
-          name="county"
-          required
-          autoComplete="off"
-          maxLength={60}
-          defaultValue={draft.county}
-          placeholder="County name"
-        />
+        {pickup ? (
+          <select
+            id="county"
+            name="county"
+            required
+            disabled={!stateCode}
+            value={county}
+            onChange={(event) => setCounty(event.target.value)}
+          >
+            <option value="">{stateCode ? "Choose a county" : "Choose a state first"}</option>
+            {countyOptions.map((name) => (
+              <option key={name} value={name}>
+                {countyOptionLabel(name)}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            id="county"
+            name="county"
+            required
+            autoComplete="off"
+            maxLength={60}
+            value={county}
+            onChange={(event) => setCounty(event.target.value)}
+            placeholder="County name"
+          />
+        )}
         <FieldError id="county-error" message={state.fieldErrors.county} />
       </section>
 

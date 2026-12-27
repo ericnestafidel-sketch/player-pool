@@ -20,6 +20,7 @@ export function draftFirstPayload(draft: ParentDraftScreen1): ParentDraftPayload
     skillLevels: draftSkillLevels(draft),
     state: draft.state,
     county: draft.county,
+    pickupEvent: draft.listing,
     status: statusFromLookingFor(draft.lookingFor),
     lookingFor: draft.lookingFor,
     primaryPosition: draft.primaryPosition,
@@ -39,6 +40,7 @@ export function draftFirstPayload(draft: ParentDraftScreen1): ParentDraftPayload
 export function screen1FromPayload(payload: ParentDraftPayload | null | undefined): ParentDraftScreen1 {
   const lookingFor = payload?.lookingFor || (payload?.status === "pickup" ? "fill-in" : payload?.status === "full" ? "roster" : "");
   return parseParentDraftScreen1({
+    listing: payload?.pickupEvent,
     ageGroup: payload?.ageGroup,
     state: payload?.state,
     county: payload?.county,
@@ -63,6 +65,7 @@ export function playerInputFromDraft(draft: ParentDraftScreen1): PlayerInput | n
     skillLevels: draftSkillLevels(draft),
     state: draft.state,
     county: draft.county,
+    pickupEvent: draft.listing || null,
     status: statusFromLookingFor(draft.lookingFor),
     lookingFor: draft.lookingFor || null,
     travelMiles: null,

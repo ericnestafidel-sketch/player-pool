@@ -11,6 +11,7 @@ import { loadFunnelSummary } from "@/lib/funnel-store";
 import type { FunnelAudienceTotals } from "@/lib/funnel";
 import { clerkSaysAdmin, getRequestViewer } from "@/lib/viewer";
 import { sendRescueEmails } from "./actions";
+import { loadPickupAdminCounts } from "@/lib/cooperstown-pickup-store";
 
 export const metadata: Metadata = {
   title: "Signup funnel",
@@ -92,11 +93,23 @@ async function Funnel({
       </main>
     );
   }
-  const summary = await loadFunnelSummary();
+  const [summary, pickup] = await Promise.all([loadFunnelSummary(), loadPickupAdminCounts()]);
   return (
     <main className="admin">
       <AdminNav />
       <h1>Signup funnel</h1>
+      <section className="section-card" id="cooperstown-pickup">
+        <h2>Cooperstown Pickup</h2>
+        <ul>
+          <li>Pickup coach applies: {pickup.coachApplies}</li>
+          <li>Sign-up starts: {pickup.signupStarts}</li>
+          <li>Published pickup listings: {pickup.publishedListings}</li>
+          <li>
+            Spots: {pickup.spotsFilled} filled of {pickup.spotsTotal} · {pickup.spotsLeft} left
+          </li>
+        </ul>
+        <p className="meta">Counts only. No player names or parent contact details.</p>
+      </section>
       <p className="lead">
         Counts are anonymous and split by parent and coach. TEST profiles are excluded. Activation is a
         visible listing for a parent, and the first search after approval for a coach. Parent

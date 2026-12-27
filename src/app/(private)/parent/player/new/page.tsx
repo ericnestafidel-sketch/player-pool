@@ -17,6 +17,7 @@ import { listSports, preferredSport } from "@/lib/sport";
 import { claimParent, ensureParentProfile } from "@/lib/accounts";
 import { getRequestViewer, usesParentArea } from "@/lib/viewer";
 import { LISTED_BY_NUMBER } from "@/lib/safety-copy";
+import { PICKUP_EVENT, pickupListingFromSearch } from "@/lib/cooperstown-pickup";
 
 export const metadata: Metadata = {
   title: "Add a player",
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
 export default function NewPlayerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ draft?: string; notice?: string }>;
+  searchParams: Promise<{ draft?: string; notice?: string; pickup?: string }>;
 }) {
   return (
     <Suspense fallback={<main className="parent-panel">Loading…</main>}>
@@ -46,6 +47,7 @@ function withSavedDraft(sport: string, saved: ParentDraftPayload): PlayerDraft {
     skillLevels: saved.skillLevels,
     state: saved.state,
     county: saved.county,
+    pickupEvent: saved.pickupEvent,
     status: saved.status,
     travelMiles: saved.travelMiles,
     note: saved.note,
@@ -58,7 +60,7 @@ function withSavedDraft(sport: string, saved: ParentDraftPayload): PlayerDraft {
 async function NewPlayer({
   searchParams,
 }: {
-  searchParams: Promise<{ draft?: string; notice?: string }>;
+  searchParams: Promise<{ draft?: string; notice?: string; pickup?: string }>;
 }) {
   await connection();
   const query = await searchParams;
@@ -109,6 +111,7 @@ async function NewPlayer({
     userId: viewer.userId,
   });
   const draft = savedDraft?.parent ? withSavedDraft(sport.slug, savedDraft.parent) : emptyDraft(sport.slug);
+  if (pickupListingFromSearch(query) && !draft.pickupEvent) draft.pickupEvent = PICKUP_EVENT;
   const notice =
     query.notice === "emailed"
       ? "We saved this draft and emailed you a private link to it."

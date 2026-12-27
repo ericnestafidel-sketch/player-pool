@@ -3,6 +3,7 @@ import { formatNeedDay, formatNeedRange, needSkillLevelLabels, type NeedState } 
 import { BOARD_STATE_NAMES, isBoardState } from "@/lib/counties";
 import { formatLocation } from "@/lib/location";
 import { formatPosition } from "@/lib/positions";
+import { PICKUP_BADGE, isPickupEvent } from "@/lib/cooperstown-pickup";
 
 /**
  * One Coach Needs Board card in the night-game layout. County and state only: this component has no
@@ -47,6 +48,7 @@ export function NightNeedCard({
   endsOn,
   closesOn,
   playersNeeded,
+  pickupEvent,
   note,
   needState = "open",
   mine = false,
@@ -64,6 +66,7 @@ export function NightNeedCard({
   endsOn: string;
   closesOn?: string | null;
   playersNeeded: number;
+  pickupEvent?: string | null;
   note?: string | null;
   needState?: NeedState;
   mine?: boolean;
@@ -95,6 +98,7 @@ export function NightNeedCard({
         <div className="c-card-main">
           <div className="c-row">
             <span className="c-badge">{playersNeededBadge(playersNeeded)}</span>
+            {isPickupEvent(pickupEvent) ? <span className="pickup-badge">{PICKUP_BADGE}</span> : null}
             <strong className="c-loc">{place}</strong>
           </div>
           <ChipList chips={chips} />

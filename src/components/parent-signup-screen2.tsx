@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { formatLocation } from "@/lib/location";
 import { formatPosition } from "@/lib/positions";
+import { PICKUP_EVENT, PICKUP_LISTING_LABEL } from "@/lib/cooperstown-pickup";
 import { LISTED_BY_NUMBER, VIDEO_IDENTIFY_WARNING } from "@/lib/safety-copy";
 import {
   PLAYER_NUMBER_PLACEHOLDER,
@@ -51,7 +53,8 @@ export function ParentSignupScreen2({
           {draft.level && draft.level !== "Not sure" ? ` · ${draft.level}` : ""}
         </p>
         <p className="meta">
-          {draft.county} County, {draft.state}
+          {formatLocation(draft.county, draft.state)}
+          {draft.listing === PICKUP_EVENT ? ` · ${PICKUP_LISTING_LABEL}` : ""}
         </p>
         <div className="tags">
           {positions.map((position) => (

@@ -102,6 +102,10 @@ export const coaches = pgTable(
     callRequested: boolean("call_requested").notNull().default(false),
     foundingCoach: boolean("founding_coach").notNull().default(false),
     foundingNumber: integer("founding_number"),
+    /** True when this coach applied through a pickup invite such as /coach/apply?pickup=michael. */
+    pickupCoach: boolean("pickup_coach").notNull().default(false),
+    /** Invite tag stored with a pickup coach application, for example "michael". */
+    pickupInvite: text("pickup_invite"),
     /** Email this coach when a new player within about 45 miles matches an open Need. On by default. */
     newPlayerAlerts: boolean("new_player_alerts").notNull().default(true),
     /** Random token for the one-click unsubscribe link in those emails. Never shown to anyone else. */
@@ -153,6 +157,7 @@ export const coaches = pgTable(
     uniqueIndex("coaches_alert_token_unique").on(table.alertToken),
     uniqueIndex("coaches_invite_code_unique").on(table.inviteCode),
     index("coaches_referred_by_idx").on(table.referredByCoachId),
+    index("coaches_pickup_coach_idx").on(table.pickupCoach),
   ],
 );
 
@@ -207,6 +212,8 @@ export const players = pgTable(
     paused: boolean("paused").notNull().default(false),
     /** Profiles Eric creates while testing. Hidden from real coaches and excluded from FIRST100. */
     adminTest: boolean("admin_test").notNull().default(false),
+    /** Special pickup event slug, for example "cooperstown-july14". Null on a regular listing. */
+    pickupEvent: text("pickup_event"),
     /** First-touch campaign tags. No name, email, phone, town, or Player #. */
     utmSource: text("utm_source"),
     utmMedium: text("utm_medium"),
@@ -223,6 +230,7 @@ export const players = pgTable(
   (table) => [
     uniqueIndex("players_public_number_unique").on(table.publicNumber),
     index("players_parent_idx").on(table.parentId),
+    index("players_pickup_event_idx").on(table.pickupEvent),
     index("players_visible_idx")
       .on(table.sport, table.state, table.county, table.ageGroup, table.status)
       .where(sql`${table.paused} = false AND ${table.deletedAt} IS NULL`),
@@ -443,6 +451,10 @@ export const boardPosts = pgTable(
     neededBy: date("needed_by"),
     /** Optional fill-in / guest weekend flag. False when the coach left it unchecked. */
     fillIn: boolean("fill_in").notNull().default(false),
+    /** Special pickup event slug. Null on a core IN/IL/OH Need. Pickup Needs stay out of the core count. */
+    pickupEvent: text("pickup_event"),
+    /** Spots already filled on a pickup Need. Live spots left = playersNeeded - spotsFilled. */
+    spotsFilled: integer("spots_filled").notNull().default(0),
     /**
      * Close date the expiry reminder was sent for. A new close date (after an extend) can be reminded once.
      */
@@ -457,7 +469,10 @@ export const boardPosts = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("board_posts_open_idx").on(table.expiresAt, table.coachId)],
+  (table) => [
+    index("board_posts_open_idx").on(table.expiresAt, table.coachId),
+    index("board_posts_pickup_event_idx").on(table.pickupEvent),
+  ],
 );
 
 /**

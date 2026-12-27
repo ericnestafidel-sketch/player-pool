@@ -13,6 +13,7 @@ export const PUBLIC_PATHS = [
   "/chicago-12u",
   "/cincinnati-12u",
   "/guest-players",
+  "/pickup/cooperstown-july14",
   "/privacy",
   "/terms",
   "/conduct",
@@ -169,6 +170,10 @@ const BREADCRUMBS: Record<Exclude<PublicPath, "/">, readonly Crumb[]> = {
   "/guest-players": [
     { name: "Home", path: "/" },
     { name: "Guest players", path: "/guest-players" },
+  ],
+  "/pickup/cooperstown-july14": [
+    { name: "Home", path: "/" },
+    { name: "Cooperstown Pickup", path: "/pickup/cooperstown-july14" },
   ],
   "/privacy": [
     { name: "Home", path: "/" },

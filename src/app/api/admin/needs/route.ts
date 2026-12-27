@@ -69,6 +69,8 @@ export async function POST(request: Request) {
     notes: str(body.notes),
     neededBy: str(body.neededBy),
     fillIn: parseFillIn(body.fillIn),
+    pickupEvent: str(body.pickupEvent),
+    spotsFilled: str(body.spotsFilled),
   };
   const result = await postNeedOnBehalf(
     { coachEmail: str(body.coachEmail), coachId: str(body.coachId) },
@@ -140,6 +142,7 @@ export async function PATCH(request: Request) {
   if (present(body, "state")) patch.state = str(body.state);
   if (present(body, "neededBy")) patch.neededBy = body.neededBy === null ? null : str(body.neededBy);
   if (present(body, "fillIn")) patch.fillIn = parseFillIn(body.fillIn);
+  if (present(body, "spotsFilled")) patch.spotsFilled = str(body.spotsFilled);
   const result = await updateNeedForAdmin(id, patch);
   if (!result.ok) {
     return Response.json(

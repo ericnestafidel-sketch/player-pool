@@ -205,6 +205,7 @@ function stored(overrides: Partial<NeedEditSource> = {}): NeedEditSource {
     neededBy: null,
     fillIn: false,
     ...overrides,
+    pickupEvent: overrides.pickupEvent ?? null,
   };
 }
 

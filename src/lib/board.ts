@@ -47,6 +47,8 @@ export type BoardPostView = {
   closesOn: string;
   neededBy: string | null;
   fillIn: boolean;
+  pickupEvent: string | null;
+  spotsFilled: number;
   summary: string;
   /** open, or filled (coach closed it) or closed (past its close or end date). Not open = greyed out. */
   needState: NeedState;
@@ -74,6 +76,8 @@ type PostRow = {
   closesOn: string;
   neededBy: string | null;
   fillIn: boolean;
+  pickupEvent: string | null;
+  spotsFilled: number;
   notes: string | null;
   expiresAt: Date;
   createdAt: Date;
@@ -103,6 +107,8 @@ const columns = {
   closesOn: boardPosts.closesOn,
   neededBy: boardPosts.neededBy,
   fillIn: boardPosts.fillIn,
+  pickupEvent: boardPosts.pickupEvent,
+  spotsFilled: boardPosts.spotsFilled,
   notes: boardPosts.notes,
   expiresAt: boardPosts.expiresAt,
   createdAt: boardPosts.createdAt,
@@ -160,6 +166,11 @@ function openConditions(now: Date) {
   );
 }
 
+/** Core IN/IL/OH Needs only. Pickup Needs stay on the board with a badge and out of the core count. */
+function coreNeedOnly() {
+  return isNull(boardPosts.pickupEvent);
+}
+
 /**
  * Filled or past-close Needs from the last INACTIVE_NEED_DAYS days. Same privacy rules as an open Need:
  * hidden, removed, and not-approved-coach posts never show.
@@ -210,7 +221,7 @@ export async function countOpenNeeds(now = new Date()): Promise<number> {
     .from(boardPosts)
     .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
     .innerJoin(users, eq(users.id, coaches.userId))
-    .where(and(openConditions(now), inArray(boardPosts.state, states)));
+    .where(and(openConditions(now), coreNeedOnly(), inArray(boardPosts.state, states)));
   return Number(row?.total ?? 0);
 }
 
@@ -253,7 +264,7 @@ export async function countNearbyMatchingNeeds(
     .from(boardPosts)
     .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
     .innerJoin(users, eq(users.id, coaches.userId))
-    .where(and(openConditions(now), inArray(boardPosts.state, states)));
+    .where(and(openConditions(now), coreNeedOnly(), inArray(boardPosts.state, states)));
   const teams = new Set<string>();
   for (const row of rows) {
     const matched = openNeedMatchesPlayer(
@@ -310,6 +321,7 @@ export type PublicNeed = {
   season: string;
   /** The coach's note, or null when there is none or it fails today's note check (older Needs). */
   note: string | null;
+  pickupEvent?: string | null;
 };
 
 /** Spring is Nov 1 to May 31, Summer Jun 1 to Aug 31, Fall Sep 1 to Oct 31, same as the site's seasons. */
@@ -332,6 +344,7 @@ export function toPublicNeed(row: {
   endsOn: string;
   playersNeeded: number;
   notes: string | null;
+  pickupEvent?: string | null;
 }): PublicNeed {
   const note = row.notes?.trim() ?? "";
   return {
@@ -345,6 +358,7 @@ export function toPublicNeed(row: {
     playersNeeded: row.playersNeeded,
     season: seasonLabelForDate(row.startsOn),
     note: note && boardNoteError(note) === null ? note : null,
+    pickupEvent: row.pickupEvent ?? null,
   };
 }
 
@@ -369,11 +383,19 @@ export async function listPublicNeeds(filter: PublicStateFilter, now = new Date(
       endsOn: boardPosts.endsOn,
       playersNeeded: boardPosts.playersNeeded,
       notes: boardPosts.notes,
+      pickupEvent: boardPosts.pickupEvent,
     })
     .from(boardPosts)
     .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
     .innerJoin(users, eq(users.id, coaches.userId))
-    .where(and(openConditions(now), inArray(boardPosts.state, states)))
+    .where(
+      and(
+        openConditions(now),
+        filter
+          ? and(coreNeedOnly(), inArray(boardPosts.state, states))
+          : or(and(coreNeedOnly(), inArray(boardPosts.state, states)), eq(boardPosts.pickupEvent, "cooperstown-july14")),
+      ),
+    )
     .orderBy(desc(boardPosts.createdAt));
   return rows.map(toPublicNeed);
 }
@@ -415,7 +437,7 @@ export async function listOpenNeedHighlights(now = new Date()): Promise<OpenNeed
     .from(boardPosts)
     .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
     .innerJoin(users, eq(users.id, coaches.userId))
-    .where(and(openConditions(now), inArray(boardPosts.state, states)))
+    .where(and(openConditions(now), coreNeedOnly(), inArray(boardPosts.state, states)))
     .orderBy(desc(boardPosts.createdAt));
   return rows.map((row) => ({
     id: row.id,
@@ -503,6 +525,8 @@ function toView(row: PostRow, viewerId: string, now: Date): BoardPostView {
     closesOn: row.closesOn,
     neededBy: row.neededBy,
     fillIn: Boolean(row.fillIn),
+    pickupEvent: row.pickupEvent ?? null,
+    spotsFilled: row.spotsFilled ?? 0,
     summary: boardNeedLine(row),
     needState: boardNeedState(row, now),
     notes: row.notes,
@@ -537,6 +561,8 @@ export type BoardInput = {
   notes: string;
   neededBy: string;
   fillIn: boolean;
+  pickupEvent?: string;
+  spotsFilled?: string;
 };
 
 export async function saveBoardPost(
@@ -562,13 +588,27 @@ export async function saveBoardPost(
     if (!existing) return { ok: false, error: "That post is not available.", fieldErrors: {} };
     existingAge = existing.ageGroup;
   }
+  const pickupEvent = input.pickupEvent?.trim() === "cooperstown-july14" ? "cooperstown-july14" : "";
+  let pickupCoach = false;
+  if (pickupEvent && db) {
+    const [coachRow] = await db
+      .select({ pickupCoach: coaches.pickupCoach })
+      .from(coaches)
+      .where(eq(coaches.userId, viewer.userId))
+      .limit(1);
+    pickupCoach = Boolean(coachRow?.pickupCoach);
+  }
+  if (pickupEvent && !pickupCoach) {
+    return { ok: false, error: "Only the approved Cooperstown Pickup coach can post that Need.", fieldErrors: {} };
+  }
   const errors = boardFieldError({
     ...input,
     ageLabels: boardAgeOptions(existingAge),
     levelLabels: [...BASEBALL_LEVELS],
     positionLabels: [...BASEBALL_POSITIONS],
+    allowAnyUsState: Boolean(pickupEvent),
   });
-  if (!isLaunchState(input.state)) errors.state = launchStateMessage();
+  if (!pickupEvent && !isLaunchState(input.state)) errors.state = launchStateMessage();
   const schedule = boardSchedule(input);
   Object.assign(errors, schedule.errors);
   const neededByProblem = neededByError(input.neededBy);
@@ -589,6 +629,8 @@ export async function saveBoardPost(
     closesOn: schedule.closesOn,
     neededBy: input.neededBy.trim() || null,
     fillIn: Boolean(input.fillIn),
+    pickupEvent: pickupEvent || null,
+    spotsFilled: pickupEvent ? Math.max(0, Math.trunc(Number(input.spotsFilled ?? "0") || 0)) : 0,
     neededThrough: input.endsOn.trim(),
     notes: input.notes.trim() || null,
     expiresAt: closeInstant(schedule.closesOn),

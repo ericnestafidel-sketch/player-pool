@@ -679,3 +679,15 @@ footer .tournament-links a{margin:0 0 0 8px}
 @media(max-width:520px){
   .needed-soon-grid{grid-template-columns:1fr}
 }
+.pickup-card-wrap{padding-top:8px;padding-bottom:8px}
+.pickup-card{display:flex;gap:20px;align-items:center;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:20px}
+.pickup-card-logo{width:168px;height:auto;flex:none;border-radius:12px;background:#000}
+.pickup-card-copy h2{text-align:left;margin:0 0 8px;font-size:1.45rem}
+.pickup-kicker{font-family:var(--font-display);font-weight:800;color:var(--navy);letter-spacing:.04em;text-transform:uppercase;font-size:.8rem;margin:0 0 6px}
+.pickup-landing{max-width:720px;padding:32px 16px 48px;text-align:center}
+.pickup-landing-logo{display:block;width:min(280px,80vw);height:auto;margin:0 auto 18px;border-radius:16px;background:#000}
+.pickup-landing h1{margin-bottom:12px}
+.pickup-badge{display:inline-block;margin:0 0 8px;padding:3px 8px;border-radius:999px;background:#10243f;color:#fff;font-size:.75rem;font-weight:800;letter-spacing:.03em}
+@media(max-width:700px){
+  .pickup-card{flex-direction:column;align-items:flex-start}
+}

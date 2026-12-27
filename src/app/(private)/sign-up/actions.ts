@@ -15,6 +15,7 @@ import { completeSignupDraft, draftResumeToken, loadSignupDraft, saveSignupDraft
 import { recordFunnelEvent } from "@/lib/funnel-store";
 import { LEGAL_VERSION } from "@/lib/legal";
 import { notifyCoachesOfNewPlayer } from "@/lib/new-player-alert";
+import { notifyPickupCoachOfListing } from "@/lib/pickup-alert";
 import {
   affiliateTouchFromDraft,
   draftFirstPayload,
@@ -281,6 +282,7 @@ export async function publishParentSignup(input: {
   const newPlayerId = created.id;
   after(async () => {
     await notifyCoachesOfNewPlayer(newPlayerId);
+    await notifyPickupCoachOfListing(newPlayerId);
     await notifyParentOfMatchingOpenNeeds(newPlayerId);
     await sendParentWelcomeOnce(viewer.userId);
   });

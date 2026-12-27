@@ -68,9 +68,10 @@ export type OnBehalfResult =
   | { ok: true; id: string; title: string; url: string }
   | { ok: false; status: number; error?: string; fieldErrors: Record<string, string> };
 
-export function onBehalfLimitErrors(input: { state: string; ageGroup: string }): Record<string, string> {
+export function onBehalfLimitErrors(input: { state: string; ageGroup: string; pickupEvent?: string }): Record<string, string> {
   const errors: Record<string, string> = {};
-  if (!(ON_BEHALF_STATES as readonly string[]).includes(input.state.trim().toUpperCase())) {
+  const pickup = input.pickupEvent?.trim() === "cooperstown-july14";
+  if (!pickup && !(ON_BEHALF_STATES as readonly string[]).includes(input.state.trim().toUpperCase())) {
     errors.state = "Needs posted on a coach's behalf are for Indiana, Illinois, or Ohio only.";
   }
   if (!(ON_BEHALF_AGES as readonly string[]).includes(input.ageGroup.trim())) {
@@ -92,7 +93,7 @@ type Rejection = Extract<OnBehalfResult, { ok: false }>;
 /** Pure checks before saving: state/age limits, note filter, and the coach must exist and be approved. */
 export function onBehalfRejection(
   coach: CoachLookup | { error: string },
-  input: { state: string; ageGroup: string; notes: string },
+  input: { state: string; ageGroup: string; notes: string; pickupEvent?: string },
 ): Rejection | null {
   const limits = onBehalfLimitErrors(input);
   const noteProblem = boardOnBehalfNoteError(input.notes ?? "");
@@ -184,6 +185,8 @@ const needColumns = {
   notes: boardPosts.notes,
   neededBy: boardPosts.neededBy,
   fillIn: boardPosts.fillIn,
+  pickupEvent: boardPosts.pickupEvent,
+  spotsFilled: boardPosts.spotsFilled,
   closedAt: boardPosts.closedAt,
   hiddenAt: boardPosts.hiddenAt,
   removedAt: boardPosts.removedAt,
@@ -208,6 +211,8 @@ type NeedRow = {
   notes: string | null;
   neededBy: string | null;
   fillIn: boolean;
+  pickupEvent: string | null;
+  spotsFilled: number;
   closedAt: Date | null;
   hiddenAt: Date | null;
   removedAt: Date | null;
@@ -468,6 +473,7 @@ export type NeedPatch = {
   state?: string;
   neededBy?: string | null;
   fillIn?: boolean;
+  spotsFilled?: string;
 };
 
 /** The stored post the coach edit form would load, including fields this PATCH cannot change. */
@@ -486,6 +492,7 @@ export type NeedEditSource = {
   notes: string | null;
   neededBy: string | null;
   fillIn: boolean;
+  pickupEvent: string | null;
 };
 
 /** Columns written for a valid patch. Derived columns travel with the field that owns them. */
@@ -504,6 +511,7 @@ export type NeedEditWrite = {
   notes?: string | null;
   neededBy?: string | null;
   fillIn?: boolean;
+  spotsFilled?: number;
 };
 
 const NEED_PATCH_KEYS = [
@@ -519,6 +527,7 @@ const NEED_PATCH_KEYS = [
   "state",
   "neededBy",
   "fillIn",
+  "spotsFilled",
 ] as const satisfies readonly (keyof NeedPatch)[];
 
 export function needPatchIsEmpty(patch: NeedPatch): boolean {
@@ -552,14 +561,16 @@ export function planNeedEdit(
     notes: patch.notes ?? source.notes ?? "",
     neededBy: patch.neededBy === undefined ? (source.neededBy ?? "") : (patch.neededBy ?? ""),
     fillIn: patch.fillIn ?? source.fillIn,
+    pickupEvent: source.pickupEvent ?? "",
   };
   const errors = boardFieldError({
     ...input,
     ageLabels: boardAgeOptions(source.ageGroup),
     levelLabels: [...BASEBALL_LEVELS],
     positionLabels: [...BASEBALL_POSITIONS],
+    allowAnyUsState: source.pickupEvent === "cooperstown-july14",
   });
-  if (!isLaunchState(input.state)) errors.state = launchStateMessage();
+  if (source.pickupEvent !== "cooperstown-july14" && !isLaunchState(input.state)) errors.state = launchStateMessage();
   const schedule = boardSchedule(input);
   Object.assign(errors, schedule.errors);
   const neededByProblem = neededByError(input.neededBy);
@@ -584,6 +595,13 @@ export function planNeedEdit(
   if (patch.notes !== undefined) set.notes = input.notes.trim() || null;
   if (patch.neededBy !== undefined) set.neededBy = input.neededBy.trim() || null;
   if (patch.fillIn !== undefined) set.fillIn = Boolean(input.fillIn);
+  if (patch.spotsFilled !== undefined) {
+    const filled = Math.trunc(Number(patch.spotsFilled));
+    if (!Number.isInteger(filled) || filled < 0 || filled > 99) {
+      return { ok: false, fieldErrors: { spotsFilled: "Enter filled spots as a whole number from 0 to 99." } };
+    }
+    set.spotsFilled = filled;
+  }
   return { ok: true, set };
 }
 
@@ -620,6 +638,7 @@ export async function updateNeedForAdmin(id: string, patch: NeedPatch, now = new
       notes: boardPosts.notes,
       neededBy: boardPosts.neededBy,
       fillIn: boardPosts.fillIn,
+      pickupEvent: boardPosts.pickupEvent,
       removedAt: boardPosts.removedAt,
     })
     .from(boardPosts)

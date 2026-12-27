@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated December 26, 2026**
+**Last updated December 27, 2026**
 
 **Effective November 20, 2026**
 
@@ -17,6 +17,7 @@ This policy explains what Player Pool collects, why, who can see it, how long we
 - **Profiles are private.** Only signed-in, hand-approved Coaches can see player profiles. Profiles are not public and are blocked from search engines.
 - **The Coach Needs Board is public and search engines may index it.** That page shows the count of open Needs and each open Need's age group, positions, county, and state. It does not show a team name, a coach's name, a town, or contact details. Player profiles stay off that page.
 - **Request Your Metro is a waitlist, not an account.** If you are outside Indiana, Illinois, and Ohio, you can leave an email, a metro (city and state), and whether you are a coach or a parent. We use that to see where demand stacks and to email you when that metro opens. We do not ask for a child's name, age, or other child information. Public pages show metro counts only, never emails or names. We do not promise a date.
+- **Cooperstown Pickup is a special listing, not a change to the core pool.** Regular player listings stay in Indiana, Illinois, and Ohio. A Parent who chooses "Cooperstown Pickup Team July 14-20" may list a player from any U.S. state and county for that event only. The public pages for that event show dates, spots left, and the Dreaming Dawgs logo. They never show a player's name, photo, email, or phone. A pickup coach invite can let a coach apply from any U.S. state. Approval is still by hand. If you arrive with ref=michael-cooperstown, that first-party referral tag is used only to count Cooperstown Pickup sign-ups.
 - **Messages stay inside Player Pool.** Coaches and Parents message each other in the app. Neither side ever sees the other's email address or phone number.
 - **We don't sell personal information.** We store first-touch campaign tags (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, the landing page, and the time of the first visit) so we can see where sign-ups come from. Those tags stay first-party and never include a child's name, email, phone, town, or Player #, and they never include a child's age, county, or state. When a Meta Pixel ID is configured, we may load Meta's advertising measurement pixel on signed-out public marketing pages only. We do not load it on sign-up, player profiles, messages, reports, or any signed-in page. We do not send player age group, county, or state to Meta. A masked product-analytics tool (Microsoft Clarity) may run on public marketing pages for signed-out visitors only, and only after a legal review. It never runs on player, profile, sign-up, or signed-in pages.
 - **You're in control.** Parents can edit, pause, or delete a profile in one click and see which Coaches viewed it.
@@ -52,7 +53,7 @@ We do not rely on the child for this consent. This notice is intended to follow 
 - **Player profile information you choose to enter:**
   - sport, age group, and birth year if you add it later (sign-up does not ask for birth year)
   - positions, USSSA (or similar) skill level, and whether the player is looking for a roster spot, fill-in weekends, both, or neither
-  - **county and state only** (we don't ask for a town or street address)
+  - **county and state only** (we don't ask for a town or street address). Regular listings stay in Indiana, Illinois, and Ohio. A Cooperstown Pickup listing may use any U.S. state and county.
   - how many miles you'll travel for a weekend (optional)
   - stats you choose to add
   - a short note for Coaches
@@ -94,7 +95,8 @@ Profile fields and messages are automatically checked so they can't contain an e
 - **Basic technical data:** IP address, browser type, and pages requested. Our hosting and sign-in providers record this for security, fraud prevention, and fixing errors.
 - **Cookies:** besides the cookies needed to keep you signed in and secure (set by Clerk), we set a few first-party cookies of our own:
   - **`pp_coach_invite`:** set when someone opens a Coach's invite link (`/join?ref=coach-...`). It holds the invite code and the time of the visit, lasts **30 days**, and is HTTP-only (page scripts can't read it). We use it only to record which Coach invited someone who then requests Coach access within 30 days. The first invite link wins.
-  - **`pp_ref`:** set when you arrive from one of our links with a source tag (`?ref=` such as `pg`, `seo-indy12u`, `seo-chicago12u`, `seo-cincinnati12u`, or `seo-guest`). It holds only that short tag, lasts 30 days, is HTTP-only, and is saved on your Parent account when you sign up.
+  - **`pp_ref`:** set when you arrive from one of our links with a source tag (`?ref=` such as `pg`, `seo-indy12u`, `seo-chicago12u`, `seo-cincinnati12u`, `seo-guest`, or ref=michael-cooperstown). It holds only that short tag, lasts 30 days, is HTTP-only, and is saved on your Parent account when you sign up. The Cooperstown Pickup tag is first-party referral attribution only. It never includes a child's name, email, phone, town, or Player #.
+  - **pp_pickup_invite:** set when a coach opens [/coach/apply?pickup=michael](/coach/apply?pickup=michael). It holds only that invite tag, lasts 30 days, is HTTP-only, and is used to mark the coach application as a pickup-coach application. Approval is still by hand.
   - **`pp_aff`:** set on the first visit that includes `utm_source` and `utm_medium=affiliate`. It holds the source, medium, campaign, and first-touch time. It lasts **90 days**, is HTTP-only, and is not replaced by a later creator link. If there is no creator link, this cookie is not set, and the sign-up is unattributed.
   - **`pp_utm`:** set on the first visit that includes any of `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, or `utm_term`. It holds those tags, the landing page path, and the first-touch time. It lasts **60 days** and is not replaced by a later tagged visit. The same first-touch values are also kept in this browser's `localStorage` so they can survive the sign-up flow. If you finish a player listing or a coach application, we copy them onto that record.
   - **`pp_funnel`:** a random id, set when you open parent sign-up, the coach application, or the add-a-player form. It lasts **90 days**, is HTTP-only, and ties anonymous step counts together. It is not a name or a contact detail.
@@ -305,7 +307,7 @@ We protect information with encrypted connections (HTTPS), sign-in protections, 
 
 ### State privacy and breach notice
 
-We operate in Indiana, Illinois, and Ohio. If a security breach affects your information, we will notify affected account holders by email at the address on the account, promptly and consistent with applicable state law. This section is a general description, not a determination of which statutes apply to Player Pool.
+We operate the core Player Pool in Indiana, Illinois, and Ohio. A Cooperstown Pickup listing may come from any U.S. state. If a security breach affects your information, we will notify affected account holders by email at the address on the account, promptly and consistent with applicable state law. This section is a general description, not a determination of which statutes apply to Player Pool.
 
 ---
 

@@ -2,11 +2,13 @@ import { connection } from "next/server";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { CooperstownPickupCard } from "@/components/cooperstown-pickup-card";
 import { HomeHero } from "@/components/home-hero";
 import { NeededSoon } from "@/components/needed-soon";
 import { NeedsTicker } from "@/components/needs-ticker";
 import { FaqJsonLd } from "@/components/site-jsonld";
 import { countOpenNeeds } from "@/lib/board";
+import { livePickupSpotsLeft } from "@/lib/cooperstown-pickup-store";
 import { openNeedsCopy } from "@/lib/board-rules";
 import { homeFaqItems } from "@/lib/home-faq";
 import { PlayerSignupCallToAction } from "@/components/player-signup-gate";
@@ -34,10 +36,11 @@ export default async function HomePage({
 }) {
   await connection();
   const accountDeleted = (await searchParams)["account-deleted"] === "1";
-  const [spotsLeft, openNeeds, signupStatus] = await Promise.all([
+  const [spotsLeft, openNeeds, signupStatus, pickupSpotsLeft] = await Promise.all([
     freeSeasonSpotsRemaining(),
     countOpenNeeds(),
     playerSignupStatus(),
+    livePickupSpotsLeft(),
   ]);
   const faq = homeFaqItems();
   return (
@@ -57,6 +60,7 @@ export default async function HomePage({
           : `Launch offer: the first ${LAUNCH_FREE_SEASON_SPOTS} players in ${launchStates().join("/")} get their first season, Spring 2027, free through May 31, 2027, no payment needed — ${spotsLeft} of ${LAUNCH_FREE_SEASON_SPOTS} spots left.`}
       </Link>
       <HomeHero openNeeds={openNeeds} states={launchStates()} signupStatus={signupStatus} />
+      <CooperstownPickupCard spotsLeft={pickupSpotsLeft} />
       <Suspense fallback={null}>
         <NeededSoon />
       </Suspense>

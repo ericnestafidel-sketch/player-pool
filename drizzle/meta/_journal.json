@@ -225,6 +225,13 @@
       "when": 1798600000000,
       "tag": "0031_metro_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798700000000,
+      "tag": "0032_cooperstown_pickup",
+      "breakpoints": true
     }
   ]
 }

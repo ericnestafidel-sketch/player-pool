@@ -36,6 +36,7 @@ export function NeedCard({
       endsOn={need.endsOn}
       closesOn={need.closesOn}
       playersNeeded={need.playersNeeded}
+      pickupEvent={need.pickupEvent}
       note={notes}
       needState={need.needState}
       mine={mine}

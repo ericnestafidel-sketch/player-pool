@@ -89,6 +89,7 @@ function needSummary(post: BoardPostView): NeedSummaryData {
     playersNeeded: post.playersNeeded,
     closesOn: post.closesOn,
     needState: post.needState,
+    pickupEvent: post.pickupEvent,
   };
 }
 
@@ -126,7 +127,7 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
   return (
     <BoardFrame>
     <NightBoard
-      openCount={openPosts.length}
+      openCount={openPosts.filter((post) => !post.pickupEvent).length}
       canPost={canPostBoard(viewer)}
       openNeeds={openPosts}
       footer={<HowApplyingWorks />}
@@ -184,7 +185,11 @@ async function PublicBoard({ searchParams }: { searchParams: SearchParams }) {
   const needs = await listPublicNeeds(filter);
   return (
     <BoardFrame>
-    <NightBoard openCount={needs.length} canPost={false} openNeeds={needs}>
+    <NightBoard
+      openCount={needs.filter((need) => !need.pickupEvent).length}
+      canPost={false}
+      openNeeds={needs}
+    >
       <p className="board-hints">
         New here? <Link href="/indianapolis-12u">Indianapolis 12U</Link>,{" "}
         <Link href="/chicago-12u">Chicago 12U</Link>, or <Link href="/cincinnati-12u">Cincinnati 12U</Link>.{" "}
