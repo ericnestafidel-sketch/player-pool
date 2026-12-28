@@ -201,6 +201,40 @@ test("sign-up verify handles leftover Clerk email links and never loops on a mag
   assert.doesNotMatch(verifyPage, /magic link/i);
 });
 
+test("Cooperstown preview still comes before the email code, and regular Screen 2 is unchanged", () => {
+  const pickupDraft = {
+    ...emptyParentDraftScreen1(),
+    listing: "cooperstown-july14" as const,
+    ageGroup: "12U",
+    state: "CA",
+    county: "Los Angeles",
+    primaryPosition: "Pitcher",
+    lookingFor: "guest" as const,
+    step: 2 as const,
+  };
+  const html = renderToStaticMarkup(
+    <ParentSignupScreen2
+      draft={pickupDraft}
+      nearbyNeeds={0}
+      freeSpots={88}
+      onEdit={() => {}}
+      onGuardian={() => {}}
+      onReview={() => {}}
+      onContinue={() => {}}
+    />,
+  );
+  assert.match(html, /Player #___/);
+  assert.match(html, /Cooperstown Pickup Team July 14-20/);
+  assert.match(html, /Cooperstown Pickup Team July 14–20 \(guest\)/);
+  const previewAt = flow.indexOf("draft.step === 2");
+  const emailAt = flow.indexOf("draft.step === 3");
+  assert.ok(previewAt >= 0 && emailAt > previewAt);
+  assert.match(flow, /ParentSignupScreen2/);
+  assert.match(flow, /ParentSignupScreen3/);
+  assert.match(flow, /preview_view/);
+  assert.doesNotMatch(screen3, /oauth_google|Continue with Google|Continue with Apple/);
+});
+
 test("privacy and terms describe parent sign-up as a 6-digit email code", () => {
   assert.match(privacy, /6-digit verification code/);
   assert.match(terms, /6-digit email verification code/);

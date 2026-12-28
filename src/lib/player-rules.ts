@@ -44,7 +44,7 @@ export type PlayerDraft = {
 export type PlayerInput = {
   sport: string;
   birthYear: number | null;
-  lookingFor?: "roster" | "fill-in" | "both" | null;
+  lookingFor?: "roster" | "fill-in" | "both" | "sub" | "guest" | null;
   ageGroup: string;
   positions: string[];
   skillLevels: string[];

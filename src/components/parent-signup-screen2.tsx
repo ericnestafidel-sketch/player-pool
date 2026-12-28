@@ -47,7 +47,18 @@ export function ParentSignupScreen2({
       <p className="draft-preview-progress">{SCREEN2_PROGRESS}</p>
       <article className="card draft-coach-card">
         <h3>{PLAYER_NUMBER_PLACEHOLDER}</h3>
-        <span className="status-badge status-full">{lookingForLabel(draft.lookingFor)}</span>
+        <span
+          className={
+            draft.listing === PICKUP_EVENT &&
+            (draft.lookingFor === "fill-in" ||
+              draft.lookingFor === "sub" ||
+              draft.lookingFor === "guest")
+              ? "status-badge status-pickup"
+              : "status-badge status-full"
+          }
+        >
+          {lookingForLabel(draft.lookingFor)}
+        </span>
         <p className="meta">
           {draft.ageGroup}
           {draft.level && draft.level !== "Not sure" ? ` · ${draft.level}` : ""}

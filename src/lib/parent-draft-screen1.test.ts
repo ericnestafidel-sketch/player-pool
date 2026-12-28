@@ -14,8 +14,10 @@ import {
   readParentDraftScreen1,
   screen1FieldErrors,
   screen1IsComplete,
+  statusFromLookingFor,
   teamsNeedPlayersHeadline,
   verifiedFreeSpots,
+  withPickupSignupDefaults,
   writeParentDraftScreen1,
 } from "@/lib/parent-draft-screen1";
 
@@ -47,6 +49,36 @@ test("age groups stay 8U through 17U and level stays optional with Not sure", ()
   assert.deepEqual([...PLAYER_AGE_GROUPS], ["8U", "9U", "10U", "11U", "12U", "13U", "14U", "15U", "16U", "17U"]);
   assert.equal(SCREEN1_LEVELS.includes("Not sure"), true);
   assert.equal(SCREEN1_LEVELS.includes("Major"), true);
+});
+
+test("Cooperstown Screen 1 prefills 12U and July 14–20 guest and accepts 50-state availability", () => {
+  const pickup = withPickupSignupDefaults({
+    ...emptyParentDraftScreen1(),
+    listing: "cooperstown-july14",
+  });
+  assert.equal(pickup.ageGroup, "12U");
+  assert.equal(pickup.lookingFor, "guest");
+  const complete = parseParentDraftScreen1({
+    listing: "cooperstown-july14",
+    ageGroup: "12U",
+    state: "CA",
+    county: "Los Angeles",
+    primaryPosition: "Pitcher",
+    lookingFor: "guest",
+  });
+  assert.equal(screen1IsComplete(complete), true);
+  assert.equal(complete.lookingFor, "guest");
+  assert.equal(statusFromLookingFor("guest"), "pickup");
+  assert.equal(statusFromLookingFor("sub"), "pickup");
+  const regularSub = parseParentDraftScreen1({
+    listing: "",
+    ageGroup: "12U",
+    state: "IN",
+    county: "Hamilton",
+    primaryPosition: "Shortstop",
+    lookingFor: "guest",
+  });
+  assert.equal(regularSub.lookingFor, "");
 });
 
 test("required Screen 1 fields gate the card button; also-plays and level do not", () => {

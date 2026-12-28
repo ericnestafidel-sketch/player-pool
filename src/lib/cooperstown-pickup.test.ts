@@ -7,12 +7,12 @@ import {
   PICKUP_COACH_APPLY_PATH,
   PICKUP_EVENT,
   PICKUP_LANDING_PATH,
-  PICKUP_LISTING_LABEL,
   PICKUP_LOGO_SRC,
   PICKUP_REF,
   PICKUP_SIGNUP_PATH,
   PICKUP_SPOTS,
   pickupListingFromSearch,
+  pickupSignupFromSearch,
   pickupAlertCopy,
   pickupFitsPlayer,
   pickupSignupHref,
@@ -127,11 +127,17 @@ test("regular parent listings stay IN/IL/OH and pickup listings unlock 50 states
 
 test("landing query preselects Cooperstown Pickup and keeps ref=michael-cooperstown", () => {
   assert.equal(listingFromSearch("?pickup=cooperstown-july14&ref=michael-cooperstown"), PICKUP_EVENT);
+  assert.equal(listingFromSearch("?ref=michael-cooperstown"), PICKUP_EVENT);
   assert.equal(pickupListingFromSearch({ pickup: "cooperstown-july14" }), true);
+  assert.equal(pickupSignupFromSearch({ ref: "michael-cooperstown" }), true);
+  assert.equal(pickupSignupFromSearch({ ref: "pg" }), false);
   assert.equal(pickupSignupHref(), PICKUP_SIGNUP_PATH);
   assert.equal(normalizeSignupSource(PICKUP_REF), "michael-cooperstown");
   assert.match(read("src/app/(private)/sign-up/[[...sign-up]]/page.tsx"), /listingFromSearch/);
   assert.match(read("src/components/parent-draft-screen1.tsx"), /PICKUP_LISTING_LABEL/);
+  assert.match(read("src/components/parent-draft-screen1.tsx"), /PickupScreen1Fields/);
+  assert.match(read("src/components/parent-signup-flow.tsx"), /withPickupSignupDefaults/);
+  assert.match(read("src/app/(private)/sign-up/listed/page.tsx"), /birth year, extra positions, skill level/);
 });
 
 test("pickup coach invite lets a California coach apply and regular apply stays locked", () => {
