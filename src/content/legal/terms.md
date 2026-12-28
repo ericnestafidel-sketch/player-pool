@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Last updated December 27, 2026**
+**Last updated December 28, 2026**
 
 **Effective December 24, 2026**
 
@@ -242,6 +242,8 @@ We'll remove or disable the material if appropriate and may notify the person wh
 ## 13. Your responsibility for activities off the site (assumption of risk)
 
 Tryouts, practices, games, tournaments, and travel aren't run by Player Pool. Baseball and travel involve risks, including injury. Parents decide whether to respond to any Coach and whether their child takes part in anything, and they are responsible for supervising their child. Anyone who meets another user or takes part in a team activity does so at their own risk and judgment. Player Pool isn't responsible for the conduct of any user, team, or organization.
+
+**Insurance.** A Coach, or that Coach's team or organization, is solely responsible for maintaining appropriate insurance coverage, such as general liability and/or team or participant accident insurance, for any tryouts, practices, games, or other activities arranged after connecting through Player Pool. Player Pool doesn't provide, verify, or guarantee any Coach's or team's insurance coverage.
 
 ---
 
