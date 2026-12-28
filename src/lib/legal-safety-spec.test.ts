@@ -41,7 +41,7 @@ test("coach approval wording is the same on every required surface", () => {
 });
 
 test("legal pages match the shipped safety, pixel, pricing, and sharing rules", () => {
-  assert.equal(LEGAL_VERSION, "2026-12-27");
+  assert.equal(LEGAL_VERSION, "2026-12-28");
   for (const doc of [privacy, terms, conduct]) {
     assert.match(doc, /1-800-800-5556/);
     assert.match(doc, /1-800-252-2873/);
@@ -58,7 +58,13 @@ test("legal pages match the shipped safety, pixel, pricing, and sharing rules", 
   assert.match(privacy, /do not send player age group, county, or state to Meta/);
   assert.match(privacy, /Coach approval log \(admins only\)/);
   assert.match(privacy, /not a background check/);
-  assert.match(terms, /\*\*Last updated December 27, 2026\*\*/);
+  assert.match(terms, /\*\*Last updated December 28, 2026\*\*/);
+  assert.match(terms, /## 13\. Your responsibility for activities off the site/);
+  assert.match(
+    terms,
+    /A Coach, or that Coach's team or organization, is solely responsible for maintaining appropriate insurance coverage, such as general liability and\/or team or participant accident insurance, for any tryouts, practices, games, or other activities arranged after connecting through Player Pool\. Player Pool doesn't provide, verify, or guarantee any Coach's or team's insurance coverage\./,
+  );
+  assert.doesNotMatch(terms, /Player Pool (verifies|audits|checks) (a |any )?(Coach|coach|team).*insurance/i);
   assert.match(terms, /\*\*Effective December 24, 2026\*\*/);
   assert.match(terms, /Eric O'Hair/);
   assert.match(terms, /52 E Main St Ste 3 #2172, Danville, IN 46122/);

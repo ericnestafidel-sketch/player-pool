@@ -20,8 +20,8 @@ test("terms disclose optional Continue with Google and keep eligibility rules", 
   assert.match(terms, /Continue with Google/);
   assert.match(terms, /Google's own terms/);
   assert.match(terms, /Parents must be 18 or older, and Coaches must be approved by us/);
-  assert.match(terms, /\*\*Last updated December 27, 2026\*\*/);
-  assert.equal(LEGAL_VERSION, "2026-12-27");
+  assert.match(terms, /\*\*Last updated December 28, 2026\*\*/);
+  assert.equal(LEGAL_VERSION, "2026-12-28");
 });
 
 test("Google sign-in wording never names a person or gives a street address", () => {
