@@ -47,19 +47,31 @@ export function normalizePickupListing(value: unknown): typeof PICKUP_EVENT | ""
   return "";
 }
 
+function searchValue(
+  search: string | URLSearchParams | Record<string, string | string[] | undefined>,
+  key: string,
+): unknown {
+  if (typeof search === "string") {
+    return new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get(key);
+  }
+  if (search instanceof URLSearchParams) return search.get(key);
+  const value = search[key];
+  return Array.isArray(value) ? value[0] : value;
+}
+
 export function pickupListingFromSearch(
   search: string | URLSearchParams | Record<string, string | string[] | undefined>,
 ): boolean {
-  let raw: unknown;
-  if (typeof search === "string") {
-    raw = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get("pickup");
-  } else if (search instanceof URLSearchParams) {
-    raw = search.get("pickup");
-  } else {
-    const value = search.pickup;
-    raw = Array.isArray(value) ? value[0] : value;
-  }
-  return isPickupEvent(raw);
+  return isPickupEvent(searchValue(search, "pickup"));
+}
+
+/** Cooperstown parent sign-up: landing query, pickup flag, or first-party ref. */
+export function pickupSignupFromSearch(
+  search: string | URLSearchParams | Record<string, string | string[] | undefined>,
+): boolean {
+  if (pickupListingFromSearch(search)) return true;
+  const ref = searchValue(search, "ref");
+  return typeof ref === "string" && ref.trim().toLowerCase() === PICKUP_REF;
 }
 
 export function pickupSignupHref(): string {

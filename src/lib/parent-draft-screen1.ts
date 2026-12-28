@@ -6,10 +6,11 @@
 import { BASEBALL_LEVELS, BASEBALL_POSITIONS, PLAYER_AGE_GROUPS } from "@/lib/coach-options";
 import { BOARD_STATES, canonicalCounty, isBoardState } from "@/lib/counties";
 import {
+  PICKUP_AGE,
   PICKUP_EVENT,
   isPickupEvent,
   normalizePickupListing,
-  pickupListingFromSearch,
+  pickupSignupFromSearch,
 } from "@/lib/cooperstown-pickup";
 import { isUsState } from "@/lib/states";
 
@@ -30,7 +31,17 @@ export const LOOKING_FOR_OPTIONS = [
   { value: "both", label: "Both" },
 ] as const;
 
-export type LookingFor = (typeof LOOKING_FOR_OPTIONS)[number]["value"];
+export const PICKUP_LOOKING_FOR_OPTIONS = [
+  { value: "roster", label: "Roster" },
+  { value: "sub", label: "Sub" },
+  { value: "guest", label: "Cooperstown Pickup Team July 14–20 (guest)" },
+] as const;
+
+export const PICKUP_DEFAULT_LOOKING_FOR = "guest" as const;
+
+export type RegularLookingFor = (typeof LOOKING_FOR_OPTIONS)[number]["value"];
+export type PickupLookingFor = (typeof PICKUP_LOOKING_FOR_OPTIONS)[number]["value"];
+export type LookingFor = RegularLookingFor | PickupLookingFor;
 
 export const LEVEL_NOT_SURE = "Not sure";
 export const SCREEN1_LEVELS = [...BASEBALL_LEVELS, LEVEL_NOT_SURE] as const;
@@ -146,7 +157,24 @@ export function attributionFromSearch(
 export function listingFromSearch(
   search: string | URLSearchParams | Record<string, string | string[] | undefined>,
 ): "" | typeof PICKUP_EVENT {
-  return pickupListingFromSearch(search) ? PICKUP_EVENT : "";
+  return pickupSignupFromSearch(search) ? PICKUP_EVENT : "";
+}
+
+/** Prefill Cooperstown Screen 1 so the parent can confirm 12U and July 14–20 guest. */
+function pickupAvailability(value: LookingFor | ""): LookingFor {
+  if (value === "roster" || value === "sub" || value === "guest") return value;
+  if (value === "fill-in" || value === "both") return PICKUP_DEFAULT_LOOKING_FOR;
+  return PICKUP_DEFAULT_LOOKING_FOR;
+}
+
+export function withPickupSignupDefaults(draft: ParentDraftScreen1): ParentDraftScreen1 {
+  if (draft.listing !== PICKUP_EVENT) return draft;
+  return {
+    ...draft,
+    listing: PICKUP_EVENT,
+    ageGroup: draft.ageGroup || PICKUP_AGE,
+    lookingFor: pickupAvailability(draft.lookingFor),
+  };
 }
 
 function cleanLandingPage(value: unknown): string | undefined {
@@ -205,8 +233,12 @@ function allowedAlsoPlays(primary: string, value: unknown): string[] {
   return next;
 }
 
-function allowedLookingFor(value: unknown): LookingFor | "" {
-  return LOOKING_FOR_OPTIONS.some((option) => option.value === value) ? (value as LookingFor) : "";
+function allowedLookingFor(value: unknown, pickup = false): LookingFor | "" {
+  if (LOOKING_FOR_OPTIONS.some((option) => option.value === value)) return value as RegularLookingFor;
+  if (pickup && PICKUP_LOOKING_FOR_OPTIONS.some((option) => option.value === value)) {
+    return value as PickupLookingFor;
+  }
+  return "";
 }
 
 function allowedLevel(value: unknown): string {
@@ -240,7 +272,7 @@ export function parseParentDraftScreen1(value: unknown, now = new Date()): Paren
     county: allowedCounty(state, raw.county),
     primaryPosition,
     alsoPlays: allowedAlsoPlays(primaryPosition, raw.alsoPlays),
-    lookingFor: allowedLookingFor(raw.lookingFor),
+    lookingFor: allowedLookingFor(raw.lookingFor, pickup),
     level: allowedLevel(raw.level),
     alsoPlaysSkipped: raw.alsoPlaysSkipped === true && allowedAlsoPlays(primaryPosition, raw.alsoPlays).length === 0,
     levelSkipped: raw.levelSkipped === true && allowedLevel(raw.level) === "",
@@ -319,7 +351,9 @@ export function screen1FieldErrors(draft: ParentDraftScreen1): Screen1FieldError
   }
   if (!allowedCounty(draft.state, draft.county)) errors.county = "Choose a county.";
   if (!allowedPosition(draft.primaryPosition)) errors.primaryPosition = "Choose a primary position.";
-  if (!allowedLookingFor(draft.lookingFor)) errors.lookingFor = "Choose what this player is looking for.";
+  if (!allowedLookingFor(draft.lookingFor, pickup)) {
+    errors.lookingFor = pickup ? "Choose availability." : "Choose what this player is looking for.";
+  }
   return errors;
 }
 
@@ -328,13 +362,23 @@ export function screen1IsComplete(draft: ParentDraftScreen1): boolean {
 }
 
 export function lookingForLabel(value: LookingFor | ""): string {
-  return LOOKING_FOR_OPTIONS.find((option) => option.value === value)?.label ?? "";
+  return (
+    LOOKING_FOR_OPTIONS.find((option) => option.value === value)?.label ??
+    PICKUP_LOOKING_FOR_OPTIONS.find((option) => option.value === value)?.label ??
+    ""
+  );
 }
 
 export function statusFromLookingFor(value: LookingFor | ""): "full" | "pickup" | "not" {
-  if (value === "fill-in") return "pickup";
+  if (value === "fill-in" || value === "sub" || value === "guest") return "pickup";
   if (value === "roster" || value === "both") return "full";
   return "not";
+}
+
+export function isKnownLookingFor(
+  value: string | null | undefined,
+): value is LookingFor {
+  return value === "roster" || value === "fill-in" || value === "both" || value === "sub" || value === "guest";
 }
 
 export function lookingForFromStatus(status: string): LookingFor | null {

@@ -45,8 +45,8 @@ async function Listed({ searchParams }: { searchParams: Promise<{ player?: strin
         <Link href="/parent">parent dashboard</Link>.
       </p>
       <p>
-        Optional next step: add highlight videos, stats, or notes on the{" "}
-        <Link href={`/parent/player/${player.id}`}>edit page</Link>.
+        Optional next step: add birth year, extra positions, skill level, highlight videos, stats, or notes
+        on the <Link href={`/parent/player/${player.id}`}>edit page</Link>.
       </p>
     </main>
   );

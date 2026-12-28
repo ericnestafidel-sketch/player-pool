@@ -18,6 +18,7 @@ import {
   readParentDraftScreen1,
   screen1IsComplete,
   verifiedFreeSpots,
+  withPickupSignupDefaults,
   writeParentDraftScreen1,
   type DraftAttribution,
   type ParentDraftScreen1,
@@ -47,7 +48,7 @@ function restoredDraft(
   const listingFromUrl = listingFromSearch(window.location.search) || initialListing;
   const fromStore = attributionFromUtmTouch(parseUtmTouch(readStoredUtmJson()));
   const base = screen1IsComplete(stored) || stored.ageGroup ? stored : (serverDraft ?? stored);
-  const next = {
+  const next = withPickupSignupDefaults({
     ...base,
     listing: normalizePickupListing(listingFromUrl || base.listing || serverDraft?.listing || ""),
     attribution: mergeAttribution(
@@ -58,8 +59,9 @@ function restoredDraft(
     draftToken: base.draftToken || serverDraft?.draftToken || "",
     guardianAgreed: base.guardianAgreed || serverDraft?.guardianAgreed === true,
     reviewAgreed: base.reviewAgreed || serverDraft?.reviewAgreed === true,
-    step: screen1IsComplete(base) ? base.step : 1,
-  };
+    step: 1,
+  });
+  next.step = screen1IsComplete(next) ? base.step : 1;
   if (next.step === 3 && !next.reviewAgreed) next.step = 2;
   if (!next.guardianAgreed) return next;
   return writeParentDraftScreen1(browserStorage(), next);
@@ -89,7 +91,11 @@ export function ParentSignupFlow({
         openNeeds={openNeeds}
         live
         initialAttribution={initialAttribution}
-        draft={{ ...emptyParentDraftScreen1(), listing: initialListing, attribution: initialAttribution }}
+        draft={withPickupSignupDefaults({
+          ...emptyParentDraftScreen1(),
+          listing: initialListing,
+          attribution: initialAttribution,
+        })}
         onDraftChange={() => {}}
       />
     );
@@ -150,6 +156,7 @@ function HydratedFlow({
   const previewStep = draft.step;
   const previewReady = screen1IsComplete({
     ...emptyParentDraftScreen1(),
+    listing: draft.listing,
     ageGroup: previewAgeGroup,
     state: previewState,
     county: previewCounty,

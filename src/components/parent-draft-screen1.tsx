@@ -13,6 +13,7 @@ import {
   BASEBALL_POSITIONS,
   BOARD_STATES,
   LOOKING_FOR_OPTIONS,
+  PICKUP_LOOKING_FOR_OPTIONS,
   PLAYER_AGE_GROUPS,
   SCREEN1_LEVELS,
   SCREEN1_PROGRESS,
@@ -26,6 +27,7 @@ import {
   screen1FieldErrors,
   screen1IsComplete,
   teamsNeedPlayersHeadline,
+  withPickupSignupDefaults,
   writeParentDraftScreen1,
   GUARDIAN_CONFIRMATION,
   type DraftAttribution,
@@ -53,14 +55,14 @@ function restoredDraft(initialAttribution: DraftAttribution): ParentDraftScreen1
   const fromUrl = attributionFromSearch(window.location.search);
   const listingFromUrl = listingFromSearch(window.location.search);
   const fromStore = attributionFromUtmTouch(parseUtmTouch(readStoredUtmJson()));
-  const next = {
+  const next = withPickupSignupDefaults({
     ...stored,
     listing: listingFromUrl || stored.listing,
     attribution: mergeAttribution(
       mergeAttribution(mergeAttribution(stored.attribution, fromStore), initialAttribution),
       fromUrl,
     ),
-  };
+  });
   if (!next.guardianAgreed) return next;
   return writeParentDraftScreen1(browserStorage(), next);
 }
@@ -86,7 +88,10 @@ export function ParentDraftScreen1Form({
       <Screen1View
         openNeeds={openNeeds}
         live={live}
-        draft={controlledDraft ?? { ...emptyParentDraftScreen1(), attribution: initialAttribution }}
+        draft={
+          controlledDraft ??
+          withPickupSignupDefaults({ ...emptyParentDraftScreen1(), attribution: initialAttribution })
+        }
         onDraftChange={() => {}}
         onContinue={onContinue}
       />
@@ -160,7 +165,8 @@ function Screen1View({
   const alsoPlaysSkipped = draft.alsoPlaysSkipped;
   const levelSkipped = draft.levelSkipped;
   const pickup = draft.listing === PICKUP_EVENT;
-  const countyOptions = useMemo(() => countiesForState(draft.state), [draft.state]);
+  const activeDraft = pickup ? withPickupSignupDefaults(draft) : draft;
+  const countyOptions = useMemo(() => countiesForState(activeDraft.state), [activeDraft.state]);
   const stateChoices = pickup ? US_STATES : BOARD_STATES;
   const alsoPlayOptions = BASEBALL_POSITIONS.filter((position) => position !== draft.primaryPosition);
 
@@ -192,6 +198,14 @@ function Screen1View({
           next.state = "";
           next.county = "";
         }
+        if (!stillPickup && (next.lookingFor === "sub" || next.lookingFor === "guest")) {
+          next.lookingFor = "";
+        }
+        if (stillPickup) {
+          const prefilled = withPickupSignupDefaults(next);
+          next.ageGroup = prefilled.ageGroup;
+          next.lookingFor = prefilled.lookingFor;
+        }
       }
       if (patch.state && patch.state !== current.state) next.county = "";
       if (patch.primaryPosition) {
@@ -215,17 +229,18 @@ function Screen1View({
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const nextErrors = screen1FieldErrors(draft);
+    const current = pickup ? withPickupSignupDefaults(draft) : draft;
+    const nextErrors = screen1FieldErrors(current);
     setErrors(nextErrors);
-    if (!screen1IsComplete(draft)) {
+    if (!screen1IsComplete(current)) {
       setConfirmed(false);
       return;
     }
-    if (!draft.guardianAgreed) {
+    if (!pickup && !current.guardianAgreed) {
       setConfirmed(false);
       return;
     }
-    const saved = writeParentDraftScreen1(browserStorage(), { ...draft, step: live ? 2 : draft.step });
+    const saved = writeParentDraftScreen1(browserStorage(), { ...current, step: live ? 2 : current.step });
     if (live) {
       onContinue?.(saved);
       return;
@@ -243,10 +258,10 @@ function Screen1View({
         <section className="draft-preview-confirm" role="status">
           <h2>Screen 1 is saved on this device</h2>
           <p>
-            {draft.ageGroup} · {draft.county} County, {draft.state} · {draft.primaryPosition}
-            {draft.alsoPlays.length ? ` · also ${draft.alsoPlays.join(", ")}` : ""} ·{" "}
-            {lookingForLabel(draft.lookingFor)}
-            {draft.level ? ` · ${draft.level}` : ""}
+            {activeDraft.ageGroup} · {activeDraft.county} County, {activeDraft.state} · {activeDraft.primaryPosition}
+            {activeDraft.alsoPlays.length ? ` · also ${activeDraft.alsoPlays.join(", ")}` : ""} ·{" "}
+            {lookingForLabel(activeDraft.lookingFor)}
+            {activeDraft.level ? ` · ${activeDraft.level}` : ""}
           </p>
           <p>
             Screen 2 preview is next once this first screen is approved. No account, email, or Player # is
@@ -258,203 +273,314 @@ function Screen1View({
         </section>
       ) : (
         <form className="draft-preview-form" onSubmit={onSubmit} noValidate>
-          <label htmlFor="draft-listing">Listing</label>
-          <select
-            id="draft-listing"
-            name="listing"
-            value={draft.listing || PICKUP_LISTING_REGULAR}
-            onChange={(event) =>
-              update({ listing: event.target.value === PICKUP_EVENT ? PICKUP_EVENT : "" })
-            }
-          >
-            <option value={PICKUP_LISTING_REGULAR}>Regular Player Pool listing</option>
-            <option value={PICKUP_EVENT}>{PICKUP_LISTING_LABEL}</option>
-          </select>
           {pickup ? (
-            <p className="meta">
-              Cooperstown Pickup listings can use any U.S. state and county. Regular listings stay in
-              Indiana, Illinois, and Ohio.
-            </p>
-          ) : null}
-
-          <fieldset>
-            <legend>Age group</legend>
-            <div className="draft-chip-row" role="group" aria-label="Age group">
-              {PLAYER_AGE_GROUPS.map((age) => (
-                <button
-                  key={age}
-                  type="button"
-                  className={draft.ageGroup === age ? "draft-chip is-on" : "draft-chip"}
-                  aria-pressed={draft.ageGroup === age}
-                  onClick={() => update({ ageGroup: age })}
-                >
-                  {age}
-                </button>
-              ))}
-            </div>
-            {errors.ageGroup ? <p className="field-error">{errors.ageGroup}</p> : null}
-          </fieldset>
-
-          <fieldset>
-            <legend>State</legend>
-            {pickup ? (
+            <PickupScreen1Fields
+              draft={activeDraft}
+              errors={errors}
+              countyOptions={countyOptions}
+              stateChoices={stateChoices}
+              onUpdate={update}
+            />
+          ) : (
+            <>
+              <label htmlFor="draft-listing">Listing</label>
               <select
-                id="draft-state"
-                name="state"
-                value={draft.state}
-                onChange={(event) => update({ state: event.target.value })}
+                id="draft-listing"
+                name="listing"
+                value={draft.listing || PICKUP_LISTING_REGULAR}
+                onChange={(event) =>
+                  update({ listing: event.target.value === PICKUP_EVENT ? PICKUP_EVENT : "" })
+                }
               >
-                <option value="">Choose a state</option>
-                {stateChoices.map((code) => (
-                  <option key={code} value={code}>
-                    {code}
+                <option value={PICKUP_LISTING_REGULAR}>Regular Player Pool listing</option>
+                <option value={PICKUP_EVENT}>{PICKUP_LISTING_LABEL}</option>
+              </select>
+
+              <fieldset>
+                <legend>Age group</legend>
+                <div className="draft-chip-row" role="group" aria-label="Age group">
+                  {PLAYER_AGE_GROUPS.map((age) => (
+                    <button
+                      key={age}
+                      type="button"
+                      className={draft.ageGroup === age ? "draft-chip is-on" : "draft-chip"}
+                      aria-pressed={draft.ageGroup === age}
+                      onClick={() => update({ ageGroup: age })}
+                    >
+                      {age}
+                    </button>
+                  ))}
+                </div>
+                {errors.ageGroup ? <p className="field-error">{errors.ageGroup}</p> : null}
+              </fieldset>
+
+              <fieldset>
+                <legend>State</legend>
+                <div className="draft-chip-row draft-chip-row-3" role="group" aria-label="State">
+                  {BOARD_STATES.map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      className={draft.state === code ? "draft-chip is-on" : "draft-chip"}
+                      aria-pressed={draft.state === code}
+                      onClick={() => update({ state: code })}
+                    >
+                      {code}
+                      <span className="draft-chip-sub">{BOARD_STATE_NAMES[code]}</span>
+                    </button>
+                  ))}
+                </div>
+                {errors.state ? <p className="field-error">{errors.state}</p> : null}
+              </fieldset>
+
+              <label htmlFor="draft-county">County</label>
+              <select
+                id="draft-county"
+                name="county"
+                value={draft.county}
+                disabled={!draft.state}
+                onChange={(event) => update({ county: event.target.value })}
+              >
+                <option value="">{draft.state ? "Choose a county" : "Choose a state first"}</option>
+                {countyOptions.map((name) => (
+                  <option key={name} value={name}>
+                    {countyOptionLabel(name)}
                   </option>
                 ))}
               </select>
-            ) : (
-              <div className="draft-chip-row draft-chip-row-3" role="group" aria-label="State">
-                {BOARD_STATES.map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    className={draft.state === code ? "draft-chip is-on" : "draft-chip"}
-                    aria-pressed={draft.state === code}
-                    onClick={() => update({ state: code })}
-                  >
-                    {code}
-                    <span className="draft-chip-sub">{BOARD_STATE_NAMES[code]}</span>
-                  </button>
+              {errors.county ? <p className="field-error">{errors.county}</p> : null}
+
+              <label htmlFor="draft-position">Primary position</label>
+              <select
+                id="draft-position"
+                name="primaryPosition"
+                value={draft.primaryPosition}
+                onChange={(event) => update({ primaryPosition: event.target.value })}
+              >
+                <option value="">Choose a position</option>
+                {BASEBALL_POSITIONS.map((position) => (
+                  <option key={position} value={position}>
+                    {formatPositionOption(position)}
+                  </option>
                 ))}
-              </div>
-            )}
-            {errors.state ? <p className="field-error">{errors.state}</p> : null}
-          </fieldset>
+              </select>
+              {errors.primaryPosition ? <p className="field-error">{errors.primaryPosition}</p> : null}
 
-          <label htmlFor="draft-county">County</label>
-          <select
-            id="draft-county"
-            name="county"
-            value={draft.county}
-            disabled={!draft.state}
-            onChange={(event) => update({ county: event.target.value })}
-          >
-            <option value="">{draft.state ? "Choose a county" : "Choose a state first"}</option>
-            {countyOptions.map((name) => (
-              <option key={name} value={name}>
-                {countyOptionLabel(name)}
-              </option>
-            ))}
-          </select>
-          {errors.county ? <p className="field-error">{errors.county}</p> : null}
+              <fieldset>
+                <div className="draft-legend-row">
+                  <legend>
+                    Also plays <span className="draft-optional">optional</span>
+                  </legend>
+                  <button
+                    type="button"
+                    className={alsoPlaysSkipped ? "draft-skip is-on" : "draft-skip"}
+                    aria-pressed={alsoPlaysSkipped}
+                    onClick={() => update({ alsoPlays: [] })}
+                  >
+                    Skip
+                  </button>
+                </div>
+                <div className="draft-chip-row" role="group" aria-label="Also plays">
+                  {alsoPlayOptions.map((position) => (
+                    <button
+                      key={position}
+                      type="button"
+                      className={draft.alsoPlays.includes(position) ? "draft-chip is-on" : "draft-chip"}
+                      aria-pressed={draft.alsoPlays.includes(position)}
+                      aria-label={position}
+                      onClick={() => toggleAlsoPlay(position)}
+                    >
+                      {formatPosition(position)}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
 
-          <label htmlFor="draft-position">Primary position</label>
-          <select
-            id="draft-position"
-            name="primaryPosition"
-            value={draft.primaryPosition}
-            onChange={(event) => update({ primaryPosition: event.target.value })}
-          >
-            <option value="">Choose a position</option>
-            {BASEBALL_POSITIONS.map((position) => (
-              <option key={position} value={position}>
-                {formatPositionOption(position)}
-              </option>
-            ))}
-          </select>
-          {errors.primaryPosition ? <p className="field-error">{errors.primaryPosition}</p> : null}
+              <fieldset>
+                <legend>Looking for</legend>
+                <div className="draft-chip-row draft-chip-row-3" role="group" aria-label="Looking for">
+                  {LOOKING_FOR_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      className={draft.lookingFor === option.value ? "draft-chip is-on" : "draft-chip"}
+                      aria-pressed={draft.lookingFor === option.value}
+                      onClick={() => update({ lookingFor: option.value })}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                {errors.lookingFor ? <p className="field-error">{errors.lookingFor}</p> : null}
+              </fieldset>
 
-          <fieldset>
-            <div className="draft-legend-row">
-              <legend>
-                Also plays <span className="draft-optional">optional</span>
-              </legend>
-              <button
-                type="button"
-                className={alsoPlaysSkipped ? "draft-skip is-on" : "draft-skip"}
-                aria-pressed={alsoPlaysSkipped}
-                onClick={() => update({ alsoPlays: [] })}
-              >
-                Skip
+              <fieldset>
+                <div className="draft-legend-row">
+                  <legend>
+                    Level <span className="draft-optional">optional</span>
+                  </legend>
+                  <button
+                    type="button"
+                    className={levelSkipped ? "draft-skip is-on" : "draft-skip"}
+                    aria-pressed={levelSkipped}
+                    onClick={() => update({ level: "" })}
+                  >
+                    Skip
+                  </button>
+                </div>
+                <div className="draft-chip-row" role="group" aria-label="Level">
+                  {SCREEN1_LEVELS.map((level) => (
+                    <button
+                      key={level}
+                      type="button"
+                      className={draft.level === level ? "draft-chip is-on" : "draft-chip"}
+                      aria-pressed={draft.level === level}
+                      onClick={() => update({ level: draft.level === level ? "" : level })}
+                    >
+                      {level}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
+              <p className="meta">{LISTED_BY_NUMBER}</p>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={draft.guardianAgreed}
+                  onChange={(event) => update({ guardianAgreed: event.target.checked })}
+                />
+                <span>{GUARDIAN_CONFIRMATION}</span>
+              </label>
+              <button type="submit" className="btn gold draft-preview-cta" disabled={!draft.guardianAgreed}>
+                See my player&apos;s card →
               </button>
-            </div>
-            <div className="draft-chip-row" role="group" aria-label="Also plays">
-              {alsoPlayOptions.map((position) => (
-                <button
-                  key={position}
-                  type="button"
-                  className={draft.alsoPlays.includes(position) ? "draft-chip is-on" : "draft-chip"}
-                  aria-pressed={draft.alsoPlays.includes(position)}
-                  aria-label={position}
-                  onClick={() => toggleAlsoPlay(position)}
-                >
-                  {formatPosition(position)}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
-          <fieldset>
-            <legend>Looking for</legend>
-            <div className="draft-chip-row draft-chip-row-3" role="group" aria-label="Looking for">
-              {LOOKING_FOR_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={draft.lookingFor === option.value ? "draft-chip is-on" : "draft-chip"}
-                  aria-pressed={draft.lookingFor === option.value}
-                  onClick={() => update({ lookingFor: option.value })}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            {errors.lookingFor ? <p className="field-error">{errors.lookingFor}</p> : null}
-          </fieldset>
-
-          <fieldset>
-            <div className="draft-legend-row">
-              <legend>
-                Level <span className="draft-optional">optional</span>
-              </legend>
-              <button
-                type="button"
-                className={levelSkipped ? "draft-skip is-on" : "draft-skip"}
-                aria-pressed={levelSkipped}
-                onClick={() => update({ level: "" })}
-              >
-                Skip
-              </button>
-            </div>
-            <div className="draft-chip-row" role="group" aria-label="Level">
-              {SCREEN1_LEVELS.map((level) => (
-                <button
-                  key={level}
-                  type="button"
-                  className={draft.level === level ? "draft-chip is-on" : "draft-chip"}
-                  aria-pressed={draft.level === level}
-                  onClick={() => update({ level: draft.level === level ? "" : level })}
-                >
-                  {level}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
-          <p className="meta">{LISTED_BY_NUMBER}</p>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={draft.guardianAgreed}
-              onChange={(event) => update({ guardianAgreed: event.target.checked })}
-            />
-            <span>{GUARDIAN_CONFIRMATION}</span>
-          </label>
-          <button type="submit" className="btn gold draft-preview-cta" disabled={!draft.guardianAgreed}>
-            See my player&apos;s card →
-          </button>
+            </>
+          )}
         </form>
       )}
       {live ? null : <p className="draft-preview-note">Preview only. Live parent sign-up is unchanged.</p>}
     </main>
+  );
+}
+
+function PickupScreen1Fields({
+  draft,
+  errors,
+  countyOptions,
+  stateChoices,
+  onUpdate,
+}: {
+  draft: ParentDraftScreen1;
+  errors: Screen1FieldErrors;
+  countyOptions: string[];
+  stateChoices: readonly string[];
+  onUpdate: (patch: Partial<ParentDraftScreen1>) => void;
+}) {
+  const ready = screen1IsComplete(draft);
+  return (
+    <>
+      <p className="meta">
+        Cooperstown Pickup Team July 14–20. Confirm the four fields below. Listings can use any U.S. state
+        and county. Regular listings stay in Indiana, Illinois, and Ohio.
+      </p>
+
+      <fieldset>
+        <legend>Age</legend>
+        <div className="draft-chip-row" role="group" aria-label="Age">
+          {PLAYER_AGE_GROUPS.map((age) => (
+            <button
+              key={age}
+              type="button"
+              className={draft.ageGroup === age ? "draft-chip is-on" : "draft-chip"}
+              aria-pressed={draft.ageGroup === age}
+              onClick={() => onUpdate({ ageGroup: age })}
+            >
+              {age}
+            </button>
+          ))}
+        </div>
+        {errors.ageGroup ? <p className="field-error">{errors.ageGroup}</p> : null}
+      </fieldset>
+
+      <fieldset>
+        <legend>State / County</legend>
+        <label htmlFor="draft-state">State</label>
+        <select
+          id="draft-state"
+          name="state"
+          value={draft.state}
+          onChange={(event) => onUpdate({ state: event.target.value })}
+        >
+          <option value="">Choose a state</option>
+          {stateChoices.map((code) => (
+            <option key={code} value={code}>
+              {code}
+            </option>
+          ))}
+        </select>
+        {errors.state ? <p className="field-error">{errors.state}</p> : null}
+
+        <label htmlFor="draft-county">County</label>
+        <select
+          id="draft-county"
+          name="county"
+          value={draft.county}
+          disabled={!draft.state}
+          onChange={(event) => onUpdate({ county: event.target.value })}
+        >
+          <option value="">{draft.state ? "Choose a county" : "Choose a state first"}</option>
+          {countyOptions.map((name) => (
+            <option key={name} value={name}>
+              {countyOptionLabel(name)}
+            </option>
+          ))}
+        </select>
+        {errors.county ? <p className="field-error">{errors.county}</p> : null}
+      </fieldset>
+
+      <label htmlFor="draft-position">Position</label>
+      <select
+        id="draft-position"
+        name="primaryPosition"
+        value={draft.primaryPosition}
+        onChange={(event) => onUpdate({ primaryPosition: event.target.value })}
+      >
+        <option value="">Choose a position</option>
+        {BASEBALL_POSITIONS.map((position) => (
+          <option key={position} value={position}>
+            {formatPositionOption(position)}
+          </option>
+        ))}
+      </select>
+      {errors.primaryPosition ? <p className="field-error">{errors.primaryPosition}</p> : null}
+
+      <fieldset>
+        <legend>Availability</legend>
+        <div className="draft-chip-row" role="group" aria-label="Availability">
+          {PICKUP_LOOKING_FOR_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={draft.lookingFor === option.value ? "draft-chip is-on" : "draft-chip"}
+              aria-pressed={draft.lookingFor === option.value}
+              onClick={() => onUpdate({ lookingFor: option.value })}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        {errors.lookingFor ? <p className="field-error">{errors.lookingFor}</p> : null}
+      </fieldset>
+
+      <p className="meta">{LISTED_BY_NUMBER}</p>
+      <p className="meta">
+        You can add birth year, extra positions, skill level, video, stats, and notes after you see the
+        Player # card.
+      </p>
+      <button type="submit" className="btn gold draft-preview-cta" disabled={!ready}>
+        See my player&apos;s card →
+      </button>
+    </>
   );
 }
