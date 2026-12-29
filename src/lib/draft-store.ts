@@ -1,10 +1,19 @@
 import { randomBytes } from "node:crypto";
-import { and, eq, isNull, lt } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lt } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { signupDrafts, users } from "@/db/schema";
 import { getDb } from "@/db";
 import { sendAlertsEmail } from "@/lib/alerts-mail";
+import {
+  canSendDraftResumeReminder,
+  draftDeleteUrl,
+  draftResumeReminderCopy,
+  draftResumeUrl,
+  signDraftDeleteToken,
+  signDraftResumeToken,
+} from "@/lib/draft-resume";
 import { siteOrigin } from "@/lib/launch";
+import { sendNotificationsEmail } from "@/lib/marketplace-mail";
 import { hashKeyPart, consumeRateLimits } from "@/lib/rate-limit";
 import {
   DRAFT_RESUME_COOKIE,
@@ -43,9 +52,11 @@ function unsubscribeUrl(token: string): string {
 }
 
 export type OpenDraft = {
+  id: string;
   token: string;
   audience: DraftAudience;
   step: string;
+  email: string | null;
   parent: ParentDraftPayload | null;
   coach: CoachDraftPayload | null;
 };
@@ -189,9 +200,11 @@ export async function loadSignupDraft(input: {
       await db.update(signupDrafts).set({ userId: input.userId }).where(eq(signupDrafts.id, row.id));
     }
     return {
+      id: row.id,
       token: row.token,
       audience: input.audience,
       step: row.step,
+      email: normalizeDraftEmail(row.email),
       parent: input.audience === "parent" ? parentDraftPayload(row.payload) : null,
       coach: input.audience === "coach" ? coachDraftPayload(row.payload) : null,
     };
@@ -285,6 +298,7 @@ export async function sendDueRescueEmails(now = new Date()): Promise<{ sent: num
           rescueOptIn: row.rescueOptIn,
           rescueOptInAt: row.rescueOptInAt,
           rescueSentAt: row.rescueSentAt,
+          resumeSentAt: row.resumeSentAt,
           unsubscribedAt: row.unsubscribedAt,
           completedAt: row.completedAt,
           updatedAt: row.updatedAt,
@@ -314,4 +328,116 @@ export async function sendDueRescueEmails(now = new Date()): Promise<{ sent: num
     console.error("Could not send rescue emails", error instanceof Error ? error.name : "");
   }
   return { sent, skipped };
+}
+
+function unsubscribeRescueUrl(token: string): string {
+  return `${siteOrigin()}/unsubscribe/rescue/${token}`;
+}
+
+/** Load one unfinished parent draft by its row id. Used only after a signed resume token checks out. */
+export async function loadSignupDraftById(draftId: string): Promise<OpenDraft | null> {
+  const db = getDb();
+  if (!db || !draftId) return null;
+  try {
+    const [row] = await db.select().from(signupDrafts).where(eq(signupDrafts.id, draftId)).limit(1);
+    if (!row || row.completedAt || row.audience !== "parent") return null;
+    if (Date.now() - row.updatedAt.getTime() > DRAFT_MAX_AGE_MS) return null;
+    return {
+      id: row.id,
+      token: row.token,
+      audience: "parent",
+      step: row.step,
+      email: normalizeDraftEmail(row.email),
+      parent: parentDraftPayload(row.payload),
+      coach: null,
+    };
+  } catch (error) {
+    console.error("Could not load a sign-up draft", error instanceof Error ? error.name : "");
+    return null;
+  }
+}
+
+/** Delete one unfinished draft. The signed delete link is the only public path. */
+export async function deleteSignupDraftById(draftId: string): Promise<boolean> {
+  const db = getDb();
+  if (!db || !draftId) return false;
+  try {
+    const rows = await db
+      .delete(signupDrafts)
+      .where(and(eq(signupDrafts.id, draftId), isNull(signupDrafts.completedAt)))
+      .returning({ id: signupDrafts.id });
+    return rows.length > 0;
+  } catch (error) {
+    console.error("Could not delete a sign-up draft", error instanceof Error ? error.name : "");
+    return false;
+  }
+}
+
+/**
+ * One reminder per unfinished parent draft, about an hour after the email is saved.
+ * Hobby Vercel plans allow two daily crons, so this piggybacks on those jobs.
+ */
+export async function sendDueDraftResumeReminders(now = new Date()): Promise<{ sent: number; skipped: number }> {
+  const db = getDb();
+  if (!db) return { sent: 0, skipped: 0 };
+  let sent = 0;
+  let skipped = 0;
+  try {
+    const rows = await db.select().from(signupDrafts).where(isNull(signupDrafts.completedAt));
+    for (const row of rows) {
+      const address = normalizeDraftEmail(row.email) ?? (row.userId ? await emailForUser(row.userId) : null);
+      const due = canSendDraftResumeReminder(
+        {
+          email: address,
+          resumeSentAt: row.resumeSentAt,
+          rescueSentAt: row.rescueSentAt,
+          unsubscribedAt: row.unsubscribedAt,
+          completedAt: row.completedAt,
+          updatedAt: row.updatedAt,
+          audience: row.audience,
+        },
+        now,
+      );
+      if (!due || !address) {
+        if (row.audience === "parent" && address && !row.resumeSentAt && !row.completedAt) skipped += 1;
+        continue;
+      }
+      const resumeToken = signDraftResumeToken(row.id, now);
+      const deleteToken = signDraftDeleteToken(row.id, now);
+      if (!resumeToken || !deleteToken) {
+        skipped += 1;
+        continue;
+      }
+      const copy = draftResumeReminderCopy({
+        resumeUrl: draftResumeUrl(resumeToken),
+        unsubscribeUrl: unsubscribeRescueUrl(row.unsubscribeToken),
+        deleteUrl: draftDeleteUrl(deleteToken),
+      });
+      const outcome = await sendNotificationsEmail(address, copy, unsubscribeRescueUrl(row.unsubscribeToken));
+      if (outcome !== "sent") {
+        skipped += 1;
+        continue;
+      }
+      await db.update(signupDrafts).set({ resumeSentAt: now }).where(eq(signupDrafts.id, row.id));
+      sent += 1;
+    }
+  } catch (error) {
+    console.error("Could not send draft resume reminders", error instanceof Error ? error.name : "");
+  }
+  return { sent, skipped };
+}
+
+export async function countDraftResumeReminders(): Promise<{ sent: number }> {
+  const db = getDb();
+  if (!db) return { sent: 0 };
+  try {
+    const rows = await db
+      .select({ id: signupDrafts.id })
+      .from(signupDrafts)
+      .where(and(eq(signupDrafts.audience, "parent"), isNotNull(signupDrafts.resumeSentAt)));
+    return { sent: rows.length };
+  } catch (error) {
+    console.error("Could not count draft resume reminders", error instanceof Error ? error.name : "");
+    return { sent: 0 };
+  }
 }

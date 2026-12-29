@@ -56,6 +56,8 @@ const isPrivate = createRouteMatcher([
   "/unsubscribe(.*)",
   "/verify-email(.*)",
   "/resume(.*)",
+  "/resume-draft(.*)",
+  "/draft/delete(.*)",
   "/need-check(.*)",
   "/contact-nudge(.*)",
   "/search-alert-unsubscribe(.*)",

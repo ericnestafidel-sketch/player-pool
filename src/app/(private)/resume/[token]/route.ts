@@ -37,12 +37,14 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
     return page("That sign-up link is no longer active", "Start again from the sign-up page, or sign in if you already have an account.", 404);
   }
   const viewer = await getRequestViewer();
-  const destination = !viewer
-    ? `/sign-in?redirect_url=${encodeURIComponent(`/resume/${token}`)}`
-    : row.audience === "coach"
-      ? `/coach/apply?draft=${encodeURIComponent(token)}`
-      : isDraftFirstPayload(parentDraftPayload(row.payload))
-        ? `/sign-up?draft=${encodeURIComponent(token)}`
+  const parentDraftFirst =
+    row.audience === "parent" && isDraftFirstPayload(parentDraftPayload(row.payload));
+  const destination = parentDraftFirst
+    ? `/sign-up?draft=${encodeURIComponent(token)}`
+    : !viewer
+      ? `/sign-in?redirect_url=${encodeURIComponent(`/resume/${token}`)}`
+      : row.audience === "coach"
+        ? `/coach/apply?draft=${encodeURIComponent(token)}`
         : `/parent/player/new?draft=${encodeURIComponent(token)}`;
   const response = NextResponse.redirect(new URL(destination, request.url), 303);
   response.cookies.set(DRAFT_RESUME_COOKIE, token, {

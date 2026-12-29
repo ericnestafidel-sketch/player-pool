@@ -41,13 +41,16 @@ export async function recordFunnelEvent(input: {
   step?: string;
   userId?: string | null;
   isTest?: boolean;
+  sessionKey?: string | null;
 }): Promise<void> {
   try {
     const db = getDb();
     if (!db) return;
-    const sessionKey = input.userId
-      ? await sessionForUser(input.userId, input.audience)
-      : await readFunnelSession();
+    const sessionKey = isFunnelSessionKey(input.sessionKey)
+      ? input.sessionKey
+      : input.userId
+        ? await sessionForUser(input.userId, input.audience)
+        : await readFunnelSession();
     if (!sessionKey) return;
     const step = (input.step ?? "").slice(0, 40);
     await db
@@ -103,7 +106,8 @@ export async function loadFunnelSummary(): Promise<FunnelSummary | null> {
       row.event !== "listing_published" &&
       row.event !== "coach_approved" &&
       row.event !== "first_search" &&
-      row.event !== "dropoff"
+      row.event !== "dropoff" &&
+      row.event !== "resume_link_clicked"
     ) {
       return [];
     }
@@ -118,4 +122,21 @@ export async function loadFunnelSummary(): Promise<FunnelSummary | null> {
     ];
   });
   return summarizeFunnel(events);
+}
+
+/** Anonymous count of signed resume-link opens. No email or child details. */
+export async function countResumeLinkClicks(): Promise<number> {
+  const db = getDb();
+  if (!db) return 0;
+  try {
+    const rows = await db
+      .select({ sessionKey: funnelEvents.sessionKey, isTest: funnelEvents.isTest })
+      .from(funnelEvents)
+      .where(and(eq(funnelEvents.audience, "parent"), eq(funnelEvents.event, "resume_link_clicked")));
+    const testSessions = new Set(rows.filter((row) => row.isTest).map((row) => row.sessionKey));
+    return new Set(rows.filter((row) => !testSessions.has(row.sessionKey)).map((row) => row.sessionKey)).size;
+  } catch (error) {
+    console.error("Could not count resume-link clicks", error instanceof Error ? error.name : "");
+    return 0;
+  }
 }

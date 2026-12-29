@@ -21,7 +21,7 @@ export const PLAYER_NUMBER_PLACEHOLDER = "Player #___";
 export const SCREEN2_PROGRESS = "Step 2 of 3 · Free · No card";
 export const SCREEN3_PROGRESS = "Step 3 of 3 · Free · No card";
 export const SCREEN3_HEADLINE = "Almost done — where do we send your Player # and team matches?";
-export const SCREEN2_CTA = "Save my player's spot →";
+export const SCREEN2_CTA = "Publish";
 export const GUARDIAN_CONFIRMATION =
   "I am 18 or older and this player's parent or legal guardian. I consent to Player Pool collecting, storing, and showing approved coaches the player information listed in the Privacy Policy (including birth year, county and state, stats, notes, and highlight-video links), and I agree to the Terms and Privacy Policy.";
 
@@ -396,11 +396,15 @@ export function draftSkillLevels(draft: Pick<ParentDraftScreen1, "level">): stri
   return [draft.level];
 }
 
-export function nearbyNeedsLine(count: number, ageGroup: string): string | null {
+export function nearbyNeedsLine(count: number, ageGroup: string, position = ""): string | null {
   const n = Number.isFinite(count) && count > 0 ? Math.trunc(count) : 0;
-  if (n <= 0 || !ageGroup) return null;
-  if (n === 1) return `1 team near you needs a ${ageGroup} player right now.`;
-  return `${n} teams near you need a ${ageGroup} player right now.`;
+  if (!ageGroup) return null;
+  if (n <= 0) {
+    return "No teams near you are looking for this player right now. Coaches get alerts when new players list.";
+  }
+  const role = position.trim() ? position.trim().toLowerCase() : "player";
+  if (n === 1) return `1 team near you is looking for a ${ageGroup} ${role}`;
+  return `${n} teams near you are looking for a ${ageGroup} ${role}`;
 }
 
 /** A live remaining-spot count. Null means unknown — never treat that as 0. */

@@ -64,7 +64,7 @@ async function ParentSignUp({ searchParams }: { searchParams: Promise<SignUpSear
   const draftToken = Array.isArray(query.draft) ? query.draft[0] : query.draft;
   const [openNeeds, serverDraft, initialFreeSpots] = await Promise.all([
     countOpenNeeds(),
-    draftToken ? loadParentSignupDraft(draftToken) : Promise.resolve(null),
+    loadParentSignupDraft(draftToken),
     freeSeasonSpotsRemaining(),
   ]);
   return (

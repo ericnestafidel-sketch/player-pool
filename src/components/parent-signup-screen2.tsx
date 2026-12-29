@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { formatLocation } from "@/lib/location";
 import { formatPosition } from "@/lib/positions";
@@ -12,17 +13,20 @@ import {
   draftPositions,
   freeSpotsLine,
   lookingForLabel,
-  nearbyNeedsLine,
   verifiedFreeSpots,
   type ParentDraftScreen1,
 } from "@/lib/parent-draft-screen1";
+import { PREVIEW_TRUST_LINE, previewCountLine } from "@/lib/preview-match";
 
 export function ParentSignupScreen2({
   draft,
   nearbyNeeds,
+  pickupSpots = null,
   freeSpots,
   error,
   busy,
+  showPublish = true,
+  emailStep = null,
   onEdit,
   onGuardian,
   onReview,
@@ -30,15 +34,24 @@ export function ParentSignupScreen2({
 }: {
   draft: ParentDraftScreen1;
   nearbyNeeds: number | null;
+  pickupSpots?: number | null;
   freeSpots: number | null;
   error?: string | null;
   busy?: boolean;
+  showPublish?: boolean;
+  emailStep?: ReactNode;
   onEdit: () => void;
   onGuardian: (agreed: boolean) => void;
   onReview: (agreed: boolean) => void;
   onContinue: () => void;
 }) {
-  const nearby = nearbyNeeds == null ? null : nearbyNeedsLine(nearbyNeeds, draft.ageGroup);
+  const nearby = previewCountLine({
+    listing: draft.listing,
+    nearbyNeeds,
+    pickupSpots,
+    ageGroup: draft.ageGroup,
+    position: draft.primaryPosition,
+  });
   const spotsLeft = verifiedFreeSpots(freeSpots);
   const positions = draftPositions(draft);
   return (
@@ -83,7 +96,7 @@ export function ParentSignupScreen2({
           Edit Screen 1
         </button>
       </p>
-      {nearby ? <p className="draft-preview-lead">{nearby}</p> : null}
+      {nearby ? <p className="draft-preview-lead draft-preview-match">{nearby}</p> : null}
       {spotsLeft == null ? null : <p className="draft-preview-lead">{freeSpotsLine(spotsLeft)}</p>}
       <label className="check">
         <input
@@ -110,14 +123,24 @@ export function ParentSignupScreen2({
         </span>
       </label>
       {error ? <p className="field-error">{error}</p> : null}
-      <button
-        type="button"
-        className="btn gold draft-preview-cta"
-        disabled={!draft.guardianAgreed || !draft.reviewAgreed || busy}
-        onClick={onContinue}
-      >
-        {SCREEN2_CTA}
-      </button>
+      {showPublish ? (
+        <div className="draft-preview-publish-bar">
+          <p className="draft-preview-trust">{PREVIEW_TRUST_LINE}</p>
+          <button
+            type="button"
+            className="btn gold draft-preview-cta draft-preview-publish"
+            disabled={!draft.guardianAgreed || !draft.reviewAgreed || busy}
+            onClick={onContinue}
+          >
+            {SCREEN2_CTA}
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="draft-preview-trust">{PREVIEW_TRUST_LINE}</p>
+          {emailStep}
+        </>
+      )}
     </main>
   );
 }

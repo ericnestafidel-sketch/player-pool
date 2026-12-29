@@ -6,6 +6,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ParentSignupScreen2 } from "@/components/parent-signup-screen2";
 import { ParentSignupVerificationStep } from "@/components/parent-signup-verification-step";
 import { emptyParentDraftScreen1, freeSpotsLine, verifiedFreeSpots } from "@/lib/parent-draft-screen1";
+import { PREVIEW_TRUST_LINE, PREVIEW_ZERO_NEEDS_LINE } from "@/lib/preview-match";
+import { ParentSignupVerificationStep as VerificationOnPreview } from "@/components/parent-signup-verification-step";
 
 const root = process.cwd();
 const liveSignup = readFileSync(path.join(root, "src/app/(private)/sign-up/[[...sign-up]]/page.tsx"), "utf8");
@@ -41,6 +43,10 @@ test("Screen 2 renders the live free-spot count and never treats unknown as 0", 
   assert.match(html, /I reviewed these details and any highlight video/);
   assert.match(html, /disabled/);
   assert.equal(html.includes("0 free spots left"), false);
+  assert.match(html, /Publish/);
+  assert.ok(html.includes(PREVIEW_TRUST_LINE));
+  assert.ok(html.includes(PREVIEW_ZERO_NEEDS_LINE));
+  assert.doesNotMatch(html, /background check/i);
 
   const unknown = renderToStaticMarkup(
     <ParentSignupScreen2
@@ -201,6 +207,38 @@ test("sign-up verify handles leftover Clerk email links and never loops on a mag
   assert.doesNotMatch(verifyPage, /magic link/i);
 });
 
+test("preview keeps the Player # card visible when the 6-digit code is entered inline", () => {
+  const html = renderToStaticMarkup(
+    <ParentSignupScreen2
+      draft={{ ...screen2Draft, guardianAgreed: true, reviewAgreed: true, step: 3 }}
+      nearbyNeeds={3}
+      freeSpots={88}
+      showPublish={false}
+      emailStep={
+        <VerificationOnPreview
+          code=""
+          verifying={false}
+          onCodeChange={() => {}}
+          onVerify={() => {}}
+          onResend={() => {}}
+          onChangeEmail={() => {}}
+        />
+      }
+      onEdit={() => {}}
+      onGuardian={() => {}}
+      onReview={() => {}}
+      onContinue={() => {}}
+    />,
+  );
+  assert.match(html, /Player #___/);
+  assert.match(html, /3 teams near you are looking for a 12U shortstop/);
+  assert.match(html, /Enter the 6-digit code from your email/);
+  assert.match(html, /Verify and publish/);
+  assert.match(html, /Resend code/);
+  assert.match(html, /Change email/);
+  assert.doesNotMatch(html, />Publish</);
+});
+
 test("Cooperstown preview still comes before the email code, and regular Screen 2 is unchanged", () => {
   const pickupDraft = {
     ...emptyParentDraftScreen1(),
@@ -216,6 +254,7 @@ test("Cooperstown preview still comes before the email code, and regular Screen 
     <ParentSignupScreen2
       draft={pickupDraft}
       nearbyNeeds={0}
+      pickupSpots={6}
       freeSpots={88}
       onEdit={() => {}}
       onGuardian={() => {}}
@@ -226,12 +265,16 @@ test("Cooperstown preview still comes before the email code, and regular Screen 
   assert.match(html, /Player #___/);
   assert.match(html, /Cooperstown Pickup Team July 14-20/);
   assert.match(html, /Cooperstown Pickup Team July 14–20 \(guest\)/);
+  assert.match(html, /6 Cooperstown pickup spots are open/);
+  assert.match(html, /Publish/);
   const previewAt = flow.indexOf("draft.step === 2");
   const emailAt = flow.indexOf("draft.step === 3");
   assert.ok(previewAt >= 0 && emailAt > previewAt);
   assert.match(flow, /ParentSignupScreen2/);
   assert.match(flow, /ParentSignupScreen3/);
+  assert.match(flow, /embedded/);
   assert.match(flow, /preview_view/);
+  assert.match(flow, /draft.step === 2 \|\| draft.step === 3/);
   assert.doesNotMatch(screen3, /oauth_google|Continue with Google|Continue with Apple/);
 });
 
@@ -242,4 +285,9 @@ test("privacy and terms describe parent sign-up as a 6-digit email code", () => 
   assert.doesNotMatch(terms, /magic link/i);
   assert.match(privacy, /Parent sign-up does not offer Google/);
   assert.match(terms, /does not offer Google/);
+  assert.match(privacy, /Your Player Pool listing is almost done/);
+  assert.match(privacy, /notifications@player-pool.net/);
+  assert.match(privacy, /does not include a child's name, birth year, team, town/);
+  assert.match(terms, /signed link expires in 7 days/);
+  assert.doesNotMatch(privacy, /lawyer reviewed|attorney reviewed/i);
 });

@@ -87,6 +87,7 @@ test("rescue sends once, only with a logged opt-in, and stops after unsubscribe 
   assert.equal(canSendRescue(draft(), NOW), true);
   assert.equal(canSendRescue(draft({ rescueOptIn: false, rescueOptInAt: null }), NOW), false);
   assert.equal(canSendRescue(draft({ rescueSentAt: NOW }), NOW), false);
+  assert.equal(canSendRescue(draft({ resumeSentAt: NOW }), NOW), false);
   assert.equal(canSendRescue(draft({ unsubscribedAt: NOW }), NOW), false);
   assert.equal(canSendRescue(draft({ completedAt: NOW }), NOW), false);
   assert.equal(canSendRescue(draft({ hasAddress: false }), NOW), false);

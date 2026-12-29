@@ -616,7 +616,7 @@ footer .tournament-links a{margin:0 0 0 8px}
 .indy-night .indy-night-cta:focus-visible,.hero p.hero-proof a:focus-visible{outline:3px solid #ff5a5a;outline-offset:2px}
 
 /* Phase A parent signup Screen 1 preview. Compact mobile form, navy/red Player Pool look. */
-.draft-preview{max-width:440px;margin:0 auto;padding:8px 12px 20px}
+.draft-preview{max-width:440px;margin:0 auto;padding:8px 12px 168px}
 .draft-preview h1{color:var(--navy);font-size:1.4rem;line-height:1.15;margin:0 0 4px}
 .draft-preview-lead{margin:0 0 6px;color:var(--text);font-size:.9rem;line-height:1.3}
 .draft-preview-progress{margin:0 0 8px;padding:6px 10px;border-radius:10px;background:#f4f7fb;color:var(--navy);font-weight:700;font-size:.8125rem}
@@ -637,6 +637,11 @@ footer .tournament-links a{margin:0 0 0 8px}
 .draft-skip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:0;padding:0 10px;border:2px solid transparent;border-radius:10px;background:transparent;color:var(--navy);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .draft-skip.is-on{border-color:var(--navy);background:var(--navy);color:var(--white);text-decoration:none}
 .draft-preview-cta{display:block;width:100%;min-height:48px;margin:4px 0 0;font-size:1.05rem}
+.draft-preview-publish{min-height:56px;margin:10px 0 0;font-size:1.2rem;font-weight:800}
+.draft-preview-trust{margin:0 0 8px;font-size:.8rem;line-height:1.35;color:var(--muted)}
+.draft-preview-publish-bar{position:sticky;bottom:0;z-index:2;margin:8px -12px 0;padding:10px 12px 12px;background:var(--bg);border-top:1px solid var(--border);box-shadow:0 -8px 16px rgba(15,42,74,.08)}
+.draft-preview-match{font-weight:700;color:var(--navy)}
+.draft-preview-email{margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--border)}
 .draft-verify-help{margin:0 0 8px;font-size:.85rem;line-height:1.35;color:var(--muted)}
 .draft-verify-actions{display:flex;flex-wrap:wrap;gap:4px 8px;margin:8px 0 0}
 .draft-preview input[readonly]{background:#eef1f5;color:var(--muted)}
@@ -672,7 +677,7 @@ footer .tournament-links a{margin:0 0 0 8px}
 .needed-soon-all{text-align:center;margin:14px 0 0}
 .needed-soon-all a{font-weight:700;color:var(--navy)}
 @media (min-width:800px){
-  .draft-preview{padding:24px 16px 40px}
+  .draft-preview{padding:24px 16px 176px}
   .draft-preview h1{font-size:1.85rem}
 }
 @media(max-width:800px){
