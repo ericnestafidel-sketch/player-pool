@@ -133,6 +133,7 @@ function HydratedFlow({
   const router = useRouter();
   const [draft, setDraft] = useState(() => restoredDraft(initialAttribution, serverDraft, initialListing));
   const [nearbyNeeds, setNearbyNeeds] = useState<number | null>(null);
+  const [pickupSpots, setPickupSpots] = useState<number | null>(null);
   const [freeSpots, setFreeSpots] = useState<number | null>(() => verifiedFreeSpots(initialFreeSpots));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -153,6 +154,7 @@ function HydratedFlow({
   const previewAlsoPlays = draft.alsoPlays;
   const previewLevel = draft.level;
   const previewLookingFor = draft.lookingFor;
+  const previewListing = draft.listing;
   const previewStep = draft.step;
   const previewReady = screen1IsComplete({
     ...emptyParentDraftScreen1(),
@@ -167,7 +169,7 @@ function HydratedFlow({
   });
 
   useEffect(() => {
-    if (previewStep !== 2 || !previewReady) return;
+    if ((previewStep !== 2 && previewStep !== 3) || !previewReady) return;
     let cancelled = false;
     void markFunnelStep("parent", "preview_view", "preview");
     void previewParentSignup({
@@ -177,16 +179,19 @@ function HydratedFlow({
       primaryPosition: previewPrimaryPosition,
       alsoPlays: previewAlsoPlays,
       level: previewLevel,
+      listing: previewListing,
     })
       .then((preview) => {
         if (cancelled) return;
         setNearbyNeeds(preview.nearbyNeeds);
+        setPickupSpots(preview.pickupSpots);
         const nextSpots = verifiedFreeSpots(preview.freeSpots);
         if (nextSpots != null) setFreeSpots(nextSpots);
       })
       .catch(() => {
         if (cancelled) return;
         setNearbyNeeds(null);
+        setPickupSpots(null);
       });
     return () => {
       cancelled = true;
@@ -200,6 +205,7 @@ function HydratedFlow({
     previewPrimaryPosition,
     previewAlsoPlays,
     previewLevel,
+    previewListing,
   ]);
 
   function update(next: ParentDraftScreen1 | ((current: ParentDraftScreen1) => ParentDraftScreen1)) {
@@ -241,13 +247,27 @@ function HydratedFlow({
           />
         </>
       ) : null}
-      {draft.step === 2 ? (
+      {draft.step === 2 || draft.step === 3 ? (
         <ParentSignupScreen2
           draft={draft}
           nearbyNeeds={nearbyNeeds}
+          pickupSpots={pickupSpots}
           freeSpots={freeSpots}
           error={error}
           busy={busy}
+          showPublish={draft.step === 2}
+          emailStep={
+            draft.step === 3 ? (
+              <ParentSignupScreen3
+                draft={draft}
+                clerkReady={clerkReady}
+                embedded
+                onDraftChange={(patch) => update({ ...draft, ...patch })}
+                onVerified={(token) => publish(token)}
+                onBack={() => update({ ...draft, step: 2 })}
+              />
+            ) : null
+          }
           onEdit={() => update({ ...draft, step: 1 })}
           onGuardian={(agreed) => update({ ...draft, guardianAgreed: agreed, reviewAgreed: agreed ? draft.reviewAgreed : false })}
           onReview={(agreed) => update({ ...draft, reviewAgreed: agreed })}
@@ -266,15 +286,6 @@ function HydratedFlow({
             }
             update({ ...draft, step: 3 });
           }}
-        />
-      ) : null}
-      {draft.step === 3 ? (
-        <ParentSignupScreen3
-          draft={draft}
-          clerkReady={clerkReady}
-          onDraftChange={(patch) => update({ ...draft, ...patch })}
-          onVerified={(token) => publish(token)}
-          onBack={() => update({ ...draft, step: 2 })}
         />
       ) : null}
     </>

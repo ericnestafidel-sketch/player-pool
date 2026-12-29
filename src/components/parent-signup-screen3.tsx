@@ -14,31 +14,37 @@ import { saveParentSignupEmailDraft } from "@/app/(private)/sign-up/actions";
 export function ParentSignupScreen3({
   draft,
   clerkReady,
+  embedded = false,
   onDraftChange,
   onVerified,
   onBack,
 }: {
   draft: ParentDraftScreen1;
   clerkReady: boolean;
+  embedded?: boolean;
   onDraftChange: (patch: Partial<ParentDraftScreen1>) => void;
   onVerified: (token: string) => Promise<void>;
   onBack: () => void;
 }) {
   if (!clerkReady) {
-    return (
-      <main className="draft-preview">
-        <h1>{SCREEN3_HEADLINE}</h1>
-        <p className="draft-preview-progress">{SCREEN3_PROGRESS}</p>
+    const blocked = (
+      <>
+        {embedded ? null : <h1>{SCREEN3_HEADLINE}</h1>}
+        {embedded ? null : <p className="draft-preview-progress">{SCREEN3_PROGRESS}</p>}
         <p className="lead">Accounts need Clerk keys before anyone can sign up.</p>
-        <button type="button" className="draft-skip" onClick={onBack}>
-          Back to the card
-        </button>
-      </main>
+        {embedded ? null : (
+          <button type="button" className="draft-skip" onClick={onBack}>
+            Back to the card
+          </button>
+        )}
+      </>
     );
+    return embedded ? <div className="draft-preview-email">{blocked}</div> : <main className="draft-preview">{blocked}</main>;
   }
   return (
     <ClerkScreen3
       draft={draft}
+      embedded={embedded}
       onDraftChange={onDraftChange}
       onVerified={onVerified}
       onBack={onBack}
@@ -55,11 +61,13 @@ function clerkErrorMessage(error: { message?: string; code?: string } | null | u
 
 function ClerkScreen3({
   draft,
+  embedded,
   onDraftChange,
   onVerified,
   onBack,
 }: {
   draft: ParentDraftScreen1;
+  embedded: boolean;
   onDraftChange: (patch: Partial<ParentDraftScreen1>) => void;
   onVerified: (token: string) => Promise<void>;
   onBack: () => void;
@@ -182,10 +190,10 @@ function ClerkScreen3({
     if (signUp?.id) void signUp.reset();
   }
 
-  return (
-    <main className="draft-preview">
-      <h1>{SCREEN3_HEADLINE}</h1>
-      <p className="draft-preview-progress">{SCREEN3_PROGRESS}</p>
+  const body = (
+    <>
+      {embedded ? null : <h1>{SCREEN3_HEADLINE}</h1>}
+      {embedded ? null : <p className="draft-preview-progress">{SCREEN3_PROGRESS}</p>}
       <p className="draft-preview-lead">
         We&apos;ll email a 6-digit verification code. No password required. You can add a password
         later in your account if you want one.
@@ -238,11 +246,14 @@ function ClerkScreen3({
           {error ? <p className="field-error">{error}</p> : null}
         </>
       )}
-      <p>
-        <button type="button" className="draft-skip" onClick={onBack}>
-          Back to the card
-        </button>
-      </p>
-    </main>
+      {embedded ? null : (
+        <p>
+          <button type="button" className="draft-skip" onClick={onBack}>
+            Back to the card
+          </button>
+        </p>
+      )}
+    </>
   );
+  return embedded ? <div className="draft-preview-email">{body}</div> : <main className="draft-preview">{body}</main>;
 }

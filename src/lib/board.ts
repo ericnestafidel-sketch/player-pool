@@ -27,7 +27,7 @@ import { BOARD_STATE_NAMES, canonicalCounty, isBoardState, type BoardState } fro
 import { selectIndianapolis12uNeeds } from "@/lib/indy-12u";
 import { notifyParentsOfOpenNeed } from "@/lib/parent-need-alert";
 import { deliverNeedPostedConfirmation } from "@/lib/need-lifecycle";
-import { openNeedMatchesPlayer } from "@/lib/new-player-alert";
+import { countMatchingOpenNeeds } from "@/lib/preview-match";
 import { isPlayerId } from "@/lib/player-access";
 import type { Viewer } from "@/lib/viewer";
 
@@ -239,9 +239,9 @@ export async function countNearbyMatchingNeeds(
     county: string;
   },
   now = new Date(),
-): Promise<number> {
+): Promise<number | null> {
   const db = getDb();
-  if (!db) return 0;
+  if (!db) return null;
   await purgeExpiredNeeds(now);
   const states = launchStates();
   if (states.length === 0) return 0;
@@ -265,29 +265,25 @@ export async function countNearbyMatchingNeeds(
     .innerJoin(coaches, eq(coaches.userId, boardPosts.coachId))
     .innerJoin(users, eq(users.id, coaches.userId))
     .where(and(openConditions(now), coreNeedOnly(), inArray(boardPosts.state, states)));
-  const teams = new Set<string>();
-  for (const row of rows) {
-    const matched = openNeedMatchesPlayer(
-      player,
-      {
-        coachId: row.coachId,
-        ageGroup: row.ageGroup,
-        positions: row.positions,
-        skillLevels: row.skillLevels,
-        state: row.state,
-        county: row.county,
-        closedAt: row.closedAt,
-        hiddenAt: row.hiddenAt,
-        removedAt: row.removedAt,
-        closesOn: row.closesOn,
-        endsOn: row.endsOn,
-      },
-      { state: row.coachState, county: row.coachCounty },
-      now,
-    );
-    if (matched) teams.add(row.coachId);
-  }
-  return teams.size;
+  return countMatchingOpenNeeds(
+    player,
+    rows.map((row) => ({
+      coachId: row.coachId,
+      ageGroup: row.ageGroup,
+      positions: row.positions,
+      skillLevels: row.skillLevels,
+      state: row.state,
+      county: row.county,
+      closedAt: row.closedAt,
+      hiddenAt: row.hiddenAt,
+      removedAt: row.removedAt,
+      closesOn: row.closesOn,
+      endsOn: row.endsOn,
+      coachState: row.coachState,
+      coachCounty: row.coachCounty,
+    })),
+    now,
+  );
 }
 
 /** The state filter on the public board. "" is All states. */

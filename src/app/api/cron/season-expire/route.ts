@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 import { sendNeedExpiryReminders } from "@/lib/need-lifecycle";
 import { purgeDeletedPlayers } from "@/lib/player-store";
 import { sweepReferrals } from "@/lib/referral";
-import { purgeStaleSignupDrafts } from "@/lib/draft-store";
+import { purgeStaleSignupDrafts, sendDueDraftResumeReminders } from "@/lib/draft-store";
 import { runRetentionCleanup } from "@/lib/retention";
 import { runNeedFillChecks } from "@/lib/need-fill-check";
 import { runReplyNudges } from "@/lib/contact-reply";
@@ -18,6 +18,7 @@ import { runReplyNudges } from "@/lib/contact-reply";
  * and emails a coach once, a few days before each active Need's close date.
  * Also runs the 48-hour Need filled-check and the 24-hour reply nudge. Hobby
  * plans allow two daily crons, so these jobs piggyback here instead of a third schedule.
+ * Also sends the one unfinished-listing reminder about an hour after a parent saved an email.
  */
 export async function GET(request: Request) {
   const secret = process.env["CRON_SECRET"];
@@ -38,10 +39,12 @@ export async function GET(request: Request) {
   const staleDrafts = await purgeStaleSignupDrafts();
   const fillChecks = await runNeedFillChecks();
   const replyNudges = await runReplyNudges();
+  const resumeReminders = await sendDueDraftResumeReminders();
   console.info("Retention cleanup", JSON.stringify(retention));
   console.info("Need expiry reminders", JSON.stringify(needReminders));
   console.info("Need fill checks", JSON.stringify(fillChecks));
   console.info("Reply nudges", JSON.stringify(replyNudges));
+  console.info("Draft resume reminders", JSON.stringify(resumeReminders));
   return Response.json({
     expired: Number(row?.total ?? 0),
     purged: true,
@@ -51,5 +54,6 @@ export async function GET(request: Request) {
     staleDrafts,
     fillChecks,
     replyNudges,
+    resumeReminders,
   });
 }

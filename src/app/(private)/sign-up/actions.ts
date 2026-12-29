@@ -11,6 +11,8 @@ import { persistPlayerAffiliate } from "@/lib/affiliate-store";
 import { persistPlayerUtm, readUtmCookie } from "@/lib/utm-store";
 import { attributionFromUtmTouch, chooseSignupAttribution, utmTouchFromDraftAttribution } from "@/lib/utm";
 import { countNearbyMatchingNeeds } from "@/lib/board";
+import { livePickupSpotsLeft } from "@/lib/cooperstown-pickup-store";
+import { PICKUP_EVENT } from "@/lib/cooperstown-pickup";
 import { completeSignupDraft, draftResumeToken, loadSignupDraft, saveSignupDraft } from "@/lib/draft-store";
 import { recordFunnelEvent } from "@/lib/funnel-store";
 import { LEGAL_VERSION } from "@/lib/legal";
@@ -60,7 +62,8 @@ export async function savePlace(formData: FormData): Promise<void> {
 }
 
 export type PreviewSignupState = {
-  nearbyNeeds: number;
+  nearbyNeeds: number | null;
+  pickupSpots: number | null;
   freeSpots: number;
 };
 
@@ -71,19 +74,27 @@ export async function previewParentSignup(input: {
   primaryPosition: string;
   alsoPlays: string[];
   level: string;
+  listing?: string;
 }): Promise<PreviewSignupState> {
   const draft = parseParentDraftScreen1(input);
-  const nearbyPromise = screen1IsComplete({ ...draft, lookingFor: draft.lookingFor || "roster" })
-    ? countNearbyMatchingNeeds({
-        ageGroup: draft.ageGroup,
-        positions: draftPositions(draft),
-        skillLevels: draftSkillLevels(draft),
-        state: draft.state,
-        county: draft.county,
-      }).catch(() => 0)
-    : Promise.resolve(0);
-  const [nearbyNeeds, freeSpots] = await Promise.all([nearbyPromise, freeSeasonSpotsRemaining()]);
-  return { nearbyNeeds, freeSpots };
+  const pickup = draft.listing === PICKUP_EVENT;
+  const nearbyPromise =
+    !pickup && screen1IsComplete({ ...draft, lookingFor: draft.lookingFor || "roster" })
+      ? countNearbyMatchingNeeds({
+          ageGroup: draft.ageGroup,
+          positions: draftPositions(draft),
+          skillLevels: draftSkillLevels(draft),
+          state: draft.state,
+          county: draft.county,
+        }).catch(() => null)
+      : Promise.resolve(null);
+  const pickupPromise = pickup ? livePickupSpotsLeft().catch(() => null) : Promise.resolve(null);
+  const [nearbyNeeds, pickupSpots, freeSpots] = await Promise.all([
+    nearbyPromise,
+    pickupPromise,
+    freeSeasonSpotsRemaining(),
+  ]);
+  return { nearbyNeeds, pickupSpots, freeSpots };
 }
 
 export async function saveParentSignupEmailDraft(input: {
@@ -141,7 +152,12 @@ export async function loadParentSignupDraft(token?: string): Promise<ParentDraft
     userId: viewer?.userId ?? null,
   });
   if (!loaded?.parent) return null;
-  return screen1FromPayload(loaded.parent);
+  return {
+    ...screen1FromPayload(loaded.parent),
+    email: loaded.email ?? "",
+    draftToken: loaded.token,
+    step: 3,
+  };
 }
 
 export type PublishSignupState =

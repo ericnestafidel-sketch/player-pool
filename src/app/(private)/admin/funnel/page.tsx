@@ -12,6 +12,8 @@ import type { FunnelAudienceTotals } from "@/lib/funnel";
 import { clerkSaysAdmin, getRequestViewer } from "@/lib/viewer";
 import { sendRescueEmails } from "./actions";
 import { loadPickupAdminCounts } from "@/lib/cooperstown-pickup-store";
+import { countDraftResumeReminders } from "@/lib/draft-store";
+import { countResumeLinkClicks } from "@/lib/funnel-store";
 
 export const metadata: Metadata = {
   title: "Signup funnel",
@@ -93,7 +95,12 @@ async function Funnel({
       </main>
     );
   }
-  const [summary, pickup] = await Promise.all([loadFunnelSummary(), loadPickupAdminCounts()]);
+  const [summary, pickup, resumeSent, resumeClicks] = await Promise.all([
+    loadFunnelSummary(),
+    loadPickupAdminCounts(),
+    countDraftResumeReminders(),
+    countResumeLinkClicks(),
+  ]);
   return (
     <main className="admin">
       <AdminNav />
@@ -139,6 +146,17 @@ async function Funnel({
       ) : (
         <p>Connect the database before these totals can load.</p>
       )}
+      <section className="section-card">
+        <h2>Preview resume reminders</h2>
+        <ul>
+          <li>Resume emails sent: {resumeSent.sent}</li>
+          <li>Resume links clicked: {resumeClicks}</li>
+        </ul>
+        <p className="meta">
+          One reminder after a parent saved an email and did not finish. We wait at least an hour, then
+          send on the next scheduled job. Counts only. No child name or contact info.
+        </p>
+      </section>
       <section className="section-card">
         <h2>Unfinished sign-ups</h2>
         <p className="meta">

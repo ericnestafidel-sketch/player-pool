@@ -22,6 +22,7 @@ export type RescueDraft = {
   rescueOptIn: boolean;
   rescueOptInAt: Date | null;
   rescueSentAt: Date | null;
+  resumeSentAt?: Date | null;
   unsubscribedAt: Date | null;
   completedAt: Date | null;
   updatedAt: Date;
@@ -249,7 +250,7 @@ export function rescueOptInChecked(formData: FormData): boolean {
 /** One rescue email, only with a logged opt-in, an address, a stall, and no unsubscribe or completion. */
 export function canSendRescue(draft: RescueDraft, now: Date): boolean {
   if (!draft.rescueOptIn || !draft.rescueOptInAt) return false;
-  if (draft.rescueSentAt || draft.unsubscribedAt || draft.completedAt) return false;
+  if (draft.rescueSentAt || draft.resumeSentAt || draft.unsubscribedAt || draft.completedAt) return false;
   if (!draft.hasAddress) return false;
   return now.getTime() - draft.updatedAt.getTime() >= RESCUE_STALL_MS;
 }

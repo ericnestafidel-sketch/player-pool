@@ -19,6 +19,7 @@ export const FUNNEL_EVENTS = [
   "coach_approved",
   "first_search",
   "dropoff",
+  "resume_link_clicked",
 ] as const;
 
 export const PARENT_DRAFT_FUNNEL_STEPS = [
