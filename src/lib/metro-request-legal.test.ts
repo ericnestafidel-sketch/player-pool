@@ -8,7 +8,7 @@ const privacy = readFileSync(path.join(process.cwd(), "src/content/legal/privacy
 const terms = readFileSync(path.join(process.cwd(), "src/content/legal/terms.md"), "utf8");
 
 test("privacy and terms cover the Request Your Metro waitlist without claiming lawyer review", () => {
-  assert.equal(LEGAL_VERSION, "2026-12-29");
+  assert.equal(LEGAL_VERSION, "2026-12-30");
   for (const doc of [privacy, terms]) {
     assert.match(doc, /Request Your Metro/);
     assert.match(doc, /25 coach requests or 50 parent requests/);

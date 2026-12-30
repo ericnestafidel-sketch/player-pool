@@ -60,12 +60,14 @@ test("a coach draft keeps name, team, county, and one https proof link", () => {
   const payload = coachDraftPayload({
     fullName: "Jamie Coach",
     teamName: "Indy 12U",
+    agesCoached: "12U",
     state: "IN",
     county: "Marion",
     proofUrl: "https://example.com/team",
     phone: "317-555-0100",
   });
   assert.equal(payload.fullName, "Jamie Coach");
+  assert.equal(payload.agesCoached, "12U");
   assert.equal(payload.county, "Marion");
   assert.equal(payload.proofUrl, "https://example.com/team");
   assert.equal(coachDraftPayload({ proofUrl: "http://example.com" }).proofUrl, "");

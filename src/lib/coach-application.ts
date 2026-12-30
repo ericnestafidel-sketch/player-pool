@@ -167,9 +167,7 @@ export function parseCoachApplication(
       break;
     }
   }
-  if (!provided.length) {
-    fieldErrors.proof = "Add a team or club page link that names you. A call request is not enough.";
-  }
+  // A verification link is optional. If one is given, it still has to be a public URL.
 
   if (values.useNote.length > USE_NOTE_MAX) {
     fieldErrors.useNote = `Keep this under ${USE_NOTE_MAX} characters, or leave it blank.`;
@@ -236,10 +234,20 @@ function httpsUrlError(value: string): string | null {
   return null;
 }
 
+/** Age groups from checkboxes, a select, or a comma-separated draft value. */
+export function agesCoachedFromForm(formData: FormData): string {
+  const raw = [...formData.getAll("agesCoached"), ...formData.getAll("ages")]
+    .filter((value): value is string => typeof value === "string")
+    .flatMap((value) => value.split(","))
+    .map((value) => value.trim())
+    .filter(Boolean);
+  return COACH_SIGNUP_AGE_GROUPS.filter((age) => raw.includes(age)).join(", ");
+}
+
 /**
- * The public coach application: name, team, county (with its state), and at least one verifiable proof.
+ * The public coach application requires team name, age group, and county (with its state).
  * State stays because a county name is not unique across Indiana, Illinois, and Ohio.
- * The two safety checkboxes stay because a coach must attest before review.
+ * A verification link is optional. Name, references, and safety checkboxes are optional too.
  * A reference is an adult. The name and email are for admins only.
  */
 export function parseSlimCoachApplication(
@@ -249,6 +257,7 @@ export function parseSlimCoachApplication(
 ): ParsedCoachApplication {
   const fullName = text(formData.get("fullName"));
   const teamName = text(formData.get("teamName"));
+  const agesCoached = agesCoachedFromForm(formData);
   const state = text(formData.get("state"));
   const county = text(formData.get("county"));
   const proofUrl = text(formData.get("proofUrl"));
@@ -266,7 +275,7 @@ export function parseSlimCoachApplication(
     phone: "",
     teamName,
     organization: "",
-    agesCoached: "",
+    agesCoached,
     yearsExperience: "",
     state,
     county,
@@ -284,8 +293,9 @@ export function parseSlimCoachApplication(
     safetyRules,
   };
   const fieldErrors: FieldErrors = {};
-  if (fullName.length < 2) fieldErrors.fullName = "Enter your full name.";
+  if (fullName && fullName.length < 2) fieldErrors.fullName = "Enter your full name, or leave it blank.";
   if (teamName.length < 2) fieldErrors.teamName = "Enter your team name.";
+  if (!agesCoached) fieldErrors.agesCoached = "Choose an age group.";
   if (!isUsState(state)) fieldErrors.state = "Choose a state.";
   else if (!options.pickupCoach && !isLaunchState(state)) fieldErrors.state = launchStateMessage();
   else {
@@ -298,6 +308,7 @@ export function parseSlimCoachApplication(
 
   const linkError = proofUrl ? httpsUrlError(proofUrl) : null;
   const linkOk = Boolean(proofUrl) && !linkError;
+  if (linkError) fieldErrors.proof = linkError;
   const platformStarted = Boolean(platformRaw || teamId);
   let platformError: string | null = null;
   if (platformStarted) {
@@ -308,6 +319,7 @@ export function parseSlimCoachApplication(
       platformError = platformListingError(teamId, teamName);
     }
   }
+  if (platformError) fieldErrors.proofPlatform = platformError;
   const platformOk = platformStarted && !platformError && isProofPlatform(platformRaw);
   const refStarted = Boolean(refName || refRole || refEmail);
   let refError: string | null = null;
@@ -316,22 +328,9 @@ export function parseSlimCoachApplication(
     else if (!isSlimReferenceRole(refRole)) refError = "Choose league director or club admin.";
     else if (!EMAIL_RE.test(refEmail)) refError = "Enter the reference's email address.";
   }
+  if (refError) fieldErrors.refEmail = refError;
   const refOk = refStarted && !refError;
   const clubOk = clubEmail && isClubDomainEmail(accountEmail);
-  if (clubEmail && !clubOk) {
-    fieldErrors.proof = "A club-domain email is required for that proof. A public mailbox such as Gmail is not enough.";
-  }
-  if (!linkOk && !platformOk && !refOk && !clubOk) {
-    if (linkError) fieldErrors.proof = linkError;
-    else if (platformError) fieldErrors.proofPlatform = platformError;
-    else if (refError) fieldErrors.refEmail = refError;
-    else if (!fieldErrors.proof) {
-      fieldErrors.proof =
-        "Add at least one: a team or club page that names you, a USSSA, Perfect Game, or GameChanger listing, a club-domain email, or a league or club admin reference. A team name alone, or asking us to email you, is not enough.";
-    }
-  }
-  if (!eligibility) fieldErrors.eligibility = "Confirm you have no disqualifying criminal record or sanctions.";
-  if (!safetyRules) fieldErrors.safetyRules = "Agree to the safety rules in the Coach Code of Conduct.";
 
   const proofKind = linkOk
     ? "website"

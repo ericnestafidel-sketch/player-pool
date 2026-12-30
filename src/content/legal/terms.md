@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Last updated December 29, 2026**
+**Last updated December 30, 2026**
 
 **Effective December 24, 2026**
 
@@ -47,9 +47,9 @@ Player Pool **is not** a team, league, club, recruiter, agent, or tournament org
 
 ## 4. Coach approval: what it means
 
-We review every Coach request by hand. Approval needs at least one verifiable item: a team or club page that names the coach, a USSSA, Perfect Game, or GameChanger team listing, a club-domain email, or a league or club admin reference we email and whose reply we log. A team name alone, or asking us to email the Coach, is not enough. We store a reference's name and email, and a team ID, to verify the Coach. Admins see them. They are not public, and they are not shown to parents or other coaches. The Coach also signs a self-attestation in the Coach Code of Conduct.
+We review every Coach request by hand. To apply, a Coach gives a team name, age group, and county and state. A verification link, such as a team website, tournament listing, or social page, is optional. Adding one can speed up approval. If no link is given, an admin still reviews the application by hand and may verify another way. A Coach may also give a USSSA, Perfect Game, or GameChanger team listing, a club-domain email, or a league or club admin reference. We store a reference's name and email, and a team ID, to verify the Coach. Admins see them. They are not public, and they are not shown to parents or other coaches. The Coach may also sign a self-attestation in the Coach Code of Conduct.
 
-When you submit a Coach application, we email you from alerts@player-pool.net to confirm we received it. Approval is done by hand and usually takes 24–48 hours, and we email you either way once it is reviewed. If we can't approve the application, that email says so and tells you to write {{SUPPORT_EMAIL}} if you think it's a mistake or you have updated proof. If we need more information, we email you the request and a link back to your application status page. When we approve you, that email links first to posting your first open spot, then to searching players, and to your personal invite link when referrals are on. It also says you will get an email when a new player within about 45 miles matches an open Need you posted, and how to turn that off. A failed email does not undo the saved application or the approval decision.
+When you submit a Coach application, we email you from alerts@player-pool.net to confirm we received it. Approval is done by hand and usually takes 24–48 hours, and we email you either way once it is reviewed. If we can't approve the application, that email says so and tells you to write {{SUPPORT_EMAIL}} if you think it's a mistake or you have more information for review. If we need more information, we email you the request and a link back to your application status page. When we approve you, that email links first to posting your first open spot, then to searching players, and to your personal invite link when referrals are on. It also says you will get an email when a new player within about 45 miles matches an open Need you posted, and how to turn that off. A failed email does not undo the saved application or the approval decision.
 
 **We review applications by hand and may contact a reference. We do not verify identity, run background checks or confirm SafeSport training. Before meeting, call the club directly to confirm the coach's role and safety checks.** Founding Coach is an early label only, not a safety check. Approval is not a safety certification, an identity guarantee, or an endorsement of any Coach or team. We can't verify everything a Coach tells us, and we can't monitor what happens off the site.
 

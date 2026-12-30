@@ -18,7 +18,7 @@ import { FOUNDING_COACH_LIMIT } from "@/lib/founding";
 import { listOpenBoardReports } from "@/lib/board";
 import { listOpenThreadReports } from "@/lib/threads";
 import { ensureAdminRecord } from "@/lib/accounts";
-import { coachProofLines } from "@/lib/coach-proof";
+import { coachMissingLinkFlag, coachProofLines } from "@/lib/coach-proof";
 import { coachReferences, coaches, contactRequests, parents, profileViews, reports, users } from "@/db/schema";
 import { DAILY_CONTACT_CAP } from "@/lib/message-text";
 import { countContactRequests } from "@/lib/threads";
@@ -265,7 +265,7 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
       {params.notice === "founding-full" ? (
         <p className="field-error">The {FOUNDING_COACH_LIMIT} founding coach spots are filled.</p>
       ) : null}
-      {params.notice === "proof-required" ? <p className="field-error">{COACH_PROOF_REQUIREMENT}</p> : null}
+      {params.notice === "approve-failed" ? <p className="field-error">Could not approve this coach.</p> : null}
       <h1>Coach approvals</h1>
       <WelcomeNotice params={params} />
       <form action={sendWelcomeEmailsNow}>
@@ -286,8 +286,8 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
       </p>
       <p className="meta">
         Hand-approve every coach before they can see profiles. {COACH_PROOF_REQUIREMENT} Current
-        review looks the coach up on Facebook and online, checks the coach or team website listing,
-        and does a Google search. That review is not a background check. Any verified address in
+        review looks the coach up on Facebook and online, checks a team website listing when one was
+        given, and does a Google search. That review is not a background check. Any verified address in
         ADMIN_EMAILS, and any account with role admin, can use this queue. Email and phone on this
         screen are for your review only. They are not shown to parents or on player pages.
       </p>
@@ -406,7 +406,8 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
           return (
             <article className="coach-card" key={coach.userId}>
               <h3>
-                {coach.fullName} <span className={`status-badge ${badge}`}>{coach.status}</span>
+                {coach.fullName.trim() || "Name not given"}{" "}
+                <span className={`status-badge ${badge}`}>{coach.status}</span>
               </h3>
               <p className="meta">
                 {coach.teamName} · {displayGiven(coach.organization)} · {coach.agesCoached}
@@ -436,6 +437,9 @@ async function Queue({ searchParams }: { searchParams: Promise<AdminParams> }) {
                 {coach.email} · {displayGiven(coach.phone)}
               </p>
               <p className="meta">Account id: {coach.userId}</p>
+              {coach.status === "pending" && coachMissingLinkFlag(coach.verifyUrl) ? (
+                <p className="field-error">{coachMissingLinkFlag(coach.verifyUrl)}</p>
+              ) : null}
               <ProofList coach={coach} references={refs} />
               <CoachApprovalLogForm
                 log={
@@ -750,7 +754,7 @@ function ProofList({
         <b>Proof</b>
         {coach.callRequested ? " · Call requested" : ""}
       </p>
-      {lines.length === 0 ? <p className="meta">No proof on file.</p> : null}
+      {lines.length === 0 ? <p className="meta">No link given, verify manually.</p> : null}
       <ul>
         {lines.map((line) => (
           <li key={`${line.label}:${line.value}`}>

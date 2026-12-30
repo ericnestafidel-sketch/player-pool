@@ -1,10 +1,10 @@
 # Coach Code of Conduct
 
-**Last updated December 24, 2026**
+**Last updated December 30, 2026**
 
 **Effective November 20, 2026**
 
-Player Pool exists to help families find the right travel team, and to keep their kids safe while they do. Every Coach must agree to this Code before we approve access, and must follow it the whole time they use Player Pool. It is part of our [Terms of Use](/terms).
+Player Pool exists to help families find the right travel team, and to keep their kids safe while they do. Every Coach must agree to this Code before we approve access, and must follow it the whole time they use Player Pool. It is part of our [Terms of Use](/terms). To apply, a Coach gives a team name, age group, and county. A verification link is optional. Approval is still by hand, and an admin may verify another way when no link is given.
 
 **Breaking this Code can mean immediate suspension or permanent removal.** Where a child's safety may be at risk, it can also mean a report to the authorities. A report from a Parent suspends your access automatically while we review it.
 
@@ -49,4 +49,4 @@ This Code is modeled on the principles of the U.S. Center for SafeSport's Minor 
 
 ---
 
-**Agreement.** By checking the box on the Coach sign-up form, I confirm that I've read this Code, that my answers are true, and that I agree to follow it. My agreement is recorded with the date and the version of this Code.
+**Agreement.** By submitting a Coach application, I confirm that I've read this Code, that my answers are true, and that I agree to follow it. Checking the optional safety boxes on the application records that attestation. My agreement is recorded with the date and the version of this Code.

@@ -93,8 +93,8 @@ async function CoachApply({
           {atStart ? <FunnelBeacon audience="coach" event="start" /> : null}
           <h1>Create a coach account</h1>
           <p className="lead">
-            Step 1 is this account. Step 2 is your name, team, county, and at least one verifiable
-            proof. You will not see players until you are approved.{" "}
+            Step 1 is this account. Step 2 is your team, age group, and county. A verification link
+            is optional. You will not see players until you are approved.{" "}
             <Link href="/coaches/how-approval-works">How approval works</Link>.
           </p>
           {fromInvite ? (
@@ -131,7 +131,7 @@ async function CoachApply({
       <FunnelBeacon audience="coach" event="dropoff" step="application" />
       <h1>Coach application</h1>
       <p className="lead">
-        Name, team, county, and at least one verifiable proof. We email you either way, usually within 24–48 hours.
+        Team, age group, and county. A verification link is optional. We email you either way, usually within 24–48 hours.
         {pickupInvite
           ? " This Cooperstown Pickup invite lets a coach apply from any U.S. state. Approval is still by hand."
           : ""}
