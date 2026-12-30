@@ -153,29 +153,23 @@ export function CoachApplyForm({
         <FieldError message={state.fieldErrors.refEmail} />
       </details>
       <label className="check">
-        <input id="eligibility" name="eligibility" type="checkbox" defaultChecked={values?.eligibility ?? false} />
-        <span>
-          Optional: I have no disqualifying criminal record or sanctions. I have not been convicted of,
-          or charged and awaiting trial for, a crime involving a child, sexual misconduct, or violence.
-          I am not on a sex-offender registry, and I am not suspended or sanctioned by SafeSport or
-          any sports organization.
-        </span>
-      </label>
-      <FieldError message={state.fieldErrors.eligibility} />
-      <label className="check">
         <input
-          id="safetyRules"
-          name="safetyRules"
+          id="agreement"
+          name="agreement"
           type="checkbox"
-          defaultChecked={values?.safetyRules ?? false}
+          required
+          defaultChecked={Boolean(values?.eligibility && values?.safetyRules)}
         />
         <span>
-          Optional: I agree to the safety rules in the <Link href="/conduct">Coach Code of Conduct</Link>,
-          including contacting parents only and no one-on-one contact with a player, and to the{" "}
-          <Link href="/terms">Terms of Use</Link>.
+          I have no disqualifying criminal record or sanctions. I have not been convicted of, or
+          charged and awaiting trial for, a crime involving a child, sexual misconduct, or violence.
+          I am not on a sex-offender registry, and I am not suspended or sanctioned by SafeSport or
+          any sports organization. I agree to the safety rules in the{" "}
+          <Link href="/conduct">Coach Code of Conduct</Link>, including contacting parents only and no
+          one-on-one contact with a player, and to the <Link href="/terms">Terms of Use</Link>.
         </span>
       </label>
-      <FieldError message={state.fieldErrors.safetyRules} />
+      <FieldError message={state.fieldErrors.agreement} />
       <label className="check">
         <input name="rescueOptIn" type="checkbox" />
         <span>

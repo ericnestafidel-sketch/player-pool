@@ -41,6 +41,9 @@ test("privacy and terms say admins alone see a reference email and a team ID", (
   }
   assert.match(conduct, /verification link is optional/i);
   assert.match(conduct, /may verify another way/);
+  assert.match(privacy, /eligibility confirmation/);
+  assert.match(terms, /eligibility confirmation/);
+  assert.match(conduct, /required box/);
 });
 
 test("the no-link flag shows for admin review when no verification URL was given", () => {

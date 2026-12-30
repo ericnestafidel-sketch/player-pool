@@ -117,17 +117,20 @@ function slimBase(extra: Record<string, string> = {}): FormData {
     agesCoached: "12U",
     state: "IN",
     county: "Marion",
+    agreement: "on",
     ...extra,
   });
 }
 
-test("an application with only team, age, and county passes", () => {
+test("an application with only team, age, county, and the agreement passes", () => {
   const parsed = parseSlimCoachApplication(slimBase());
   assert.deepEqual(parsed.fieldErrors, {});
   assert.equal(parsed.values.teamName, "Indy 12U");
   assert.equal(parsed.values.agesCoached, "12U");
   assert.equal(parsed.values.county, "Marion");
   assert.equal(parsed.values.state, "IN");
+  assert.equal(parsed.values.eligibility, true);
+  assert.equal(parsed.values.safetyRules, true);
   assert.equal(parsed.verifyUrl, null);
   assert.equal(parsed.proofKind, null);
   assert.equal(parsed.reference, null);
@@ -140,6 +143,13 @@ test("a missing team, age, or county fails", () => {
   assert.match(missingAge.fieldErrors.agesCoached ?? "", /age group/);
   const missingCounty = parseSlimCoachApplication(slimBase({ county: "" }));
   assert.match(missingCounty.fieldErrors.county ?? "", /county/i);
+});
+
+test("a missing agreement fails", () => {
+  const missing = parseSlimCoachApplication(slimBase({ agreement: "" }));
+  assert.match(missing.fieldErrors.agreement ?? "", /Coach Code|Terms|eligibility/i);
+  assert.equal(missing.values.eligibility, false);
+  assert.equal(missing.values.safetyRules, false);
 });
 
 test("the short application accepts an optional https link and still checks a started listing or reference", () => {

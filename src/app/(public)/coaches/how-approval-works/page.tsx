@@ -31,8 +31,8 @@ export default function HowApprovalWorksPage() {
           contacts stay with admins.
         </li>
         <li>
-          The <Link href="/conduct">Coach Code of Conduct</Link> and the{" "}
-          <Link href="/terms">Terms of Use</Link>, including the safety rules
+          Agreement to the <Link href="/conduct">Coach Code of Conduct</Link>, the eligibility
+          confirmation, and the <Link href="/terms">Terms of Use</Link>, including the safety rules
         </li>
       </ul>
       <h2>How review works</h2>

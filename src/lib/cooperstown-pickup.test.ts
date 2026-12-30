@@ -147,8 +147,7 @@ test("pickup coach invite lets a California coach apply and regular apply stays 
     agesCoached: "12U",
     state: "CA",
     county: "Los Angeles",
-    eligibility: "on",
-    safetyRules: "on",
+    agreement: "on",
     proofUrl: "https://example.com/team",
   });
   const locked = parseSlimCoachApplication(ca);

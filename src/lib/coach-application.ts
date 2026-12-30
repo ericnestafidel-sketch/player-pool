@@ -245,9 +245,10 @@ export function agesCoachedFromForm(formData: FormData): string {
 }
 
 /**
- * The public coach application requires team name, age group, and county (with its state).
+ * The public coach application requires team name, age group, county (with its state),
+ * and one agreement covering the Coach Code, eligibility, and Terms.
  * State stays because a county name is not unique across Indiana, Illinois, and Ohio.
- * A verification link is optional. Name, references, and safety checkboxes are optional too.
+ * A verification link is optional. Name and references are optional too.
  * A reference is an adult. The name and email are for admins only.
  */
 export function parseSlimCoachApplication(
@@ -268,8 +269,11 @@ export function parseSlimCoachApplication(
   const refEmail = text(formData.get("refEmail")).toLowerCase().slice(0, 200);
   const verifyByEmail = formData.get("verifyByEmail") === "on";
   const clubEmail = formData.get("clubEmail") === "on";
-  const eligibility = formData.get("eligibility") === "on";
-  const safetyRules = formData.get("safetyRules") === "on";
+  const agreed =
+    formData.get("agreement") === "on" ||
+    (formData.get("eligibility") === "on" && formData.get("safetyRules") === "on");
+  const eligibility = agreed;
+  const safetyRules = agreed;
   const values: CoachApplicationValues = {
     fullName,
     phone: "",
@@ -296,6 +300,10 @@ export function parseSlimCoachApplication(
   if (fullName && fullName.length < 2) fieldErrors.fullName = "Enter your full name, or leave it blank.";
   if (teamName.length < 2) fieldErrors.teamName = "Enter your team name.";
   if (!agesCoached) fieldErrors.agesCoached = "Choose an age group.";
+  if (!agreed) {
+    fieldErrors.agreement =
+      "Agree to the Coach Code of Conduct, the eligibility confirmation, and the Terms of Use.";
+  }
   if (!isUsState(state)) fieldErrors.state = "Choose a state.";
   else if (!options.pickupCoach && !isLaunchState(state)) fieldErrors.state = launchStateMessage();
   else {

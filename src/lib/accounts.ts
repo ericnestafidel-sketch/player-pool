@@ -500,9 +500,9 @@ export async function submitCoachApplication(
         status: "pending",
         conductAgreedAt: now,
         conductVersion: LEGAL_VERSION,
-        eligibilityAttestedAt: values.eligibility ? now : null,
-        safetyRulesAgreedAt: values.safetyRules ? now : null,
-        checklistConduct: values.safetyRules,
+        eligibilityAttestedAt: now,
+        safetyRulesAgreedAt: now,
+        checklistConduct: true,
         ...(attribution.columns ?? {}),
       });
       if (attribution.audit) await writeReferralAudit(tx, attribution.audit);

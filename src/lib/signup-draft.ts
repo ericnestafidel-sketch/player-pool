@@ -250,8 +250,8 @@ export function coachDraftFromForm(formData: FormData): CoachDraftPayload {
     refEmail: formData.get("refEmail"),
     verifyByEmail: formData.get("verifyByEmail"),
     clubEmail: formData.get("clubEmail"),
-    eligibility: formData.get("eligibility"),
-    safetyRules: formData.get("safetyRules"),
+    eligibility: formData.get("agreement") ?? formData.get("eligibility"),
+    safetyRules: formData.get("agreement") ?? formData.get("safetyRules"),
   });
 }
 
