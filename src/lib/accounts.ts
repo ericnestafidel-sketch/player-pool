@@ -536,7 +536,7 @@ export async function submitCoachApplication(
   }
   try {
     await sendPendingCoachAlert({
-      fullName: values.fullName,
+      fullName: values.fullName || "Name not given",
       teamName: values.teamName,
       organization: organization || "Not given",
       state: values.state,
@@ -645,45 +645,11 @@ export async function setCoachStatus(input: {
         userId: coaches.userId,
         foundingCoach: coaches.foundingCoach,
         foundingNumber: coaches.foundingNumber,
-        verifyUrl: coaches.verifyUrl,
-        proofPlatform: coaches.proofPlatform,
-        proofTeamId: coaches.proofTeamId,
-        teamName: coaches.teamName,
-        proofKind: coaches.proofKind,
       })
       .from(coaches)
       .where(eq(coaches.userId, input.coachId))
       .limit(1);
     if (!coach) return false;
-    if (input.status === "approved") {
-      const refs = await tx
-        .select({
-          name: coachReferences.name,
-          role: coachReferences.role,
-          contact: coachReferences.contact,
-        })
-        .from(coachReferences)
-        .where(eq(coachReferences.coachId, input.coachId));
-      const [account] = await tx
-        .select({ email: users.email })
-        .from(users)
-        .where(eq(users.id, input.coachId))
-        .limit(1);
-      const { coachHasVerifiableProof } = await import("@/lib/coach-proof");
-      if (
-        !coachHasVerifiableProof({
-          verifyUrl: coach.verifyUrl,
-          proofPlatform: coach.proofPlatform,
-          proofTeamId: coach.proofTeamId,
-          teamName: coach.teamName,
-          accountEmail: account?.email ?? "",
-          proofKind: coach.proofKind,
-          references: refs,
-        })
-      ) {
-        return false;
-      }
-    }
     let foundingCoach = coach.foundingCoach;
     let foundingNumber = coach.foundingNumber;
     if (input.status === "approved" && !foundingCoach && foundingNumber == null) {
@@ -716,9 +682,7 @@ export async function setCoachStatus(input: {
     return {
       ok: false,
       error:
-        input.status === "approved"
-          ? "Approval needs at least one verifiable item: a team or club page that names the coach, a USSSA, Perfect Game, or GameChanger listing, a club-domain email, or a league or club admin reference."
-          : "Coach not found.",
+        input.status === "approved" ? "Could not approve this coach." : "Coach not found.",
     };
   }
   try {

@@ -32,6 +32,7 @@ export type RescueDraft = {
 export type CoachDraftPayload = {
   fullName: string;
   teamName: string;
+  agesCoached: string;
   state: string;
   county: string;
   proofUrl: string;
@@ -42,6 +43,8 @@ export type CoachDraftPayload = {
   refEmail: string;
   verifyByEmail: boolean;
   clubEmail: boolean;
+  eligibility: boolean;
+  safetyRules: boolean;
 };
 
 export type ParentDraftPayload = {
@@ -173,6 +176,7 @@ export function coachDraftPayload(value: unknown): CoachDraftPayload {
   return {
     fullName: text(raw.fullName, 80),
     teamName: text(raw.teamName, 80),
+    agesCoached: text(raw.agesCoached, 80),
     state: text(raw.state, 2).toUpperCase(),
     county: text(raw.county, 60),
     proofUrl: /^https:\/\//i.test(text(raw.proofUrl, 300)) ? text(raw.proofUrl, 300) : "",
@@ -183,6 +187,8 @@ export function coachDraftPayload(value: unknown): CoachDraftPayload {
     refEmail: normalizeDraftEmail(raw.refEmail) ?? "",
     verifyByEmail: raw.verifyByEmail === true || raw.verifyByEmail === "on",
     clubEmail: raw.clubEmail === true || raw.clubEmail === "on",
+    eligibility: raw.eligibility === true || raw.eligibility === "on",
+    safetyRules: raw.safetyRules === true || raw.safetyRules === "on",
   };
 }
 
@@ -230,6 +236,10 @@ export function coachDraftFromForm(formData: FormData): CoachDraftPayload {
   return coachDraftPayload({
     fullName: formData.get("fullName"),
     teamName: formData.get("teamName"),
+    agesCoached: formData
+      .getAll("agesCoached")
+      .filter((value): value is string => typeof value === "string")
+      .join(", "),
     state: formData.get("state"),
     county: formData.get("county"),
     proofUrl: formData.get("proofUrl"),
@@ -240,6 +250,8 @@ export function coachDraftFromForm(formData: FormData): CoachDraftPayload {
     refEmail: formData.get("refEmail"),
     verifyByEmail: formData.get("verifyByEmail"),
     clubEmail: formData.get("clubEmail"),
+    eligibility: formData.get("agreement") ?? formData.get("eligibility"),
+    safetyRules: formData.get("agreement") ?? formData.get("safetyRules"),
   });
 }
 

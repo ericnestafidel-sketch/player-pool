@@ -48,7 +48,7 @@ export async function updateCoachStatus(formData: FormData) {
     reason: typeof reason === "string" ? reason.trim() : "",
   });
   revalidatePath("/admin");
-  if (!result.ok && status === "approved") redirect("/admin?notice=proof-required");
+  if (!result.ok && status === "approved") redirect("/admin?notice=approve-failed");
 }
 
 export async function saveCoachApprovalLog(formData: FormData) {

@@ -1,7 +1,14 @@
 /**
- * Approval needs at least one verifiable item. A team name alone, or email-me alone, is not enough.
+ * A verification link is optional. Hand approval may use a link, a listing, a reference, or another check.
  * A reference name and email, and a team listing ID, are for admins only.
  */
+
+export const NO_COACH_LINK_FLAG = "No link given, verify manually";
+
+/** Pending-card flag when the coach did not give a verification URL. */
+export function coachMissingLinkFlag(verifyUrl: string | null | undefined): string | null {
+  return verifyUrl?.trim() ? null : NO_COACH_LINK_FLAG;
+}
 
 export const PROOF_PLATFORMS = [
   { id: "usssa", label: "USSSA" },

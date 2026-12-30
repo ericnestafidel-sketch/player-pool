@@ -6,4 +6,4 @@ export const FOUNDING_COACH_NOTE =
   "Founding Coach is an early label only, not a safety check.";
 
 export const COACH_PROOF_REQUIREMENT =
-  "Approval needs at least one verifiable item: a team or club page that names the coach, a USSSA, Perfect Game, or GameChanger team listing, a club-domain email, or a league or club admin reference we email and whose reply we log. A team name alone, or asking us to email you, is not enough.";
+  "Apply with your team name, age group, and county. A team website, tournament listing, or social page is optional, but adding one speeds up approval. We review every coach by hand and may verify another way when no link is given.";

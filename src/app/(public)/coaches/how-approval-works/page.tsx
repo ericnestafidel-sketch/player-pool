@@ -27,12 +27,12 @@ export default function HowApprovalWorksPage() {
       <ul>
         <li>{COACH_PROOF_REQUIREMENT}</li>
         <li>
-          A reference is a league director or club admin. We email that person and log the reply.
-          Reference contacts stay with admins.
+          A reference is optional. If you add one, it is a league director or club admin. Reference
+          contacts stay with admins.
         </li>
         <li>
-          Agreement to the <Link href="/conduct">Coach Code of Conduct</Link> and the{" "}
-          <Link href="/terms">Terms of Use</Link>, including the safety rules
+          Agreement to the <Link href="/conduct">Coach Code of Conduct</Link>, the eligibility
+          confirmation, and the <Link href="/terms">Terms of Use</Link>, including the safety rules
         </li>
       </ul>
       <h2>How review works</h2>

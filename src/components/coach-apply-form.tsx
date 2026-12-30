@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveCoachDraft, submitCoachApplicationForm, type CoachApplyState } from "@/app/(private)/coach/apply/actions";
-import { PROOF_PLATFORMS, SLIM_REFERENCE_ROLES } from "@/lib/coach-proof";
+import { SLIM_REFERENCE_ROLES } from "@/lib/coach-proof";
 import { COACH_APPROVAL_WORDING, COACH_PROOF_REQUIREMENT } from "@/lib/coach-approval-copy";
+import { COACH_SIGNUP_AGE_GROUPS } from "@/lib/coach-options";
 import { countiesForState, countyOptionLabel } from "@/lib/counties";
 import { PICKUP_COACH_INVITE } from "@/lib/cooperstown-pickup";
 import { US_STATES } from "@/lib/states";
@@ -25,6 +26,12 @@ export function CoachApplyForm({
   const [stateCode, setStateCode] = useState(values?.state ?? "");
   const [county, setCounty] = useState(values?.county ?? "");
   const countyOptions = countiesForState(stateCode);
+  const pickedAges = new Set(
+    (values?.agesCoached ?? "")
+      .split(",")
+      .map((age) => age.trim())
+      .filter(Boolean),
+  );
   return (
     <form action={action}>
       <input type="hidden" name="application" value="slim" />
@@ -32,15 +39,24 @@ export function CoachApplyForm({
       <UtmHiddenFields />
       {state.error ? <p className="field-error">{state.error}</p> : null}
       <p className="meta">
-        Name, team, and county. {COACH_PROOF_REQUIREMENT} {COACH_APPROVAL_WORDING} Review is by hand,
-        usually within 24–48 hours.
+        Team, age group, and county. {COACH_PROOF_REQUIREMENT} {COACH_APPROVAL_WORDING} Review is by
+        hand, usually within 24–48 hours.
       </p>
-      <label htmlFor="fullName">Full name</label>
-      <input id="fullName" name="fullName" required autoComplete="name" defaultValue={values?.fullName ?? ""} />
-      <FieldError message={state.fieldErrors.fullName} />
       <label htmlFor="teamName">Team name</label>
       <input id="teamName" name="teamName" required defaultValue={values?.teamName ?? ""} />
       <FieldError message={state.fieldErrors.teamName} />
+      <p id="ages-label" className="meta">
+        <strong>Age group</strong>
+      </p>
+      <div className="age-picks" role="group" aria-labelledby="ages-label">
+        {COACH_SIGNUP_AGE_GROUPS.map((age) => (
+          <label className="check" key={age}>
+            <input type="checkbox" name="agesCoached" value={age} defaultChecked={pickedAges.has(age)} />
+            <span>{age}</span>
+          </label>
+        ))}
+      </div>
+      <FieldError message={state.fieldErrors.agesCoached} />
       <label htmlFor="state">State</label>
       {pickupCoach ? (
         <select
@@ -95,36 +111,22 @@ export function CoachApplyForm({
           : "County and state only. We don't ask for a town."}
       </p>
       <FieldError message={state.fieldErrors.county} />
-      <fieldset>
-        <legend>Proof: at least one verifiable item</legend>
-        <label htmlFor="proofUrl">Team or club page that names you</label>
-        <input
-          id="proofUrl"
-          name="proofUrl"
-          type="url"
-          inputMode="url"
-          placeholder="https://"
-          defaultValue={values?.proofUrl ?? ""}
-        />
-        <p className="meta">An https team or club page that names you. A team name alone is not enough.</p>
-        <FieldError message={state.fieldErrors.proof} />
-        <label htmlFor="proofPlatform">USSSA, Perfect Game, or GameChanger listing</label>
-        <select id="proofPlatform" name="proofPlatform" defaultValue={values?.proofPlatform ?? ""}>
-          <option value="">Choose a platform…</option>
-          {PROOF_PLATFORMS.map((platform) => (
-            <option key={platform.id} value={platform.id}>
-              {platform.label}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="proofTeamId">Team listing ID or listing link</label>
-        <input id="proofTeamId" name="proofTeamId" defaultValue={values?.proofTeamId ?? ""} />
-        <p className="meta">Enter the listing ID or https listing link, not the team name alone.</p>
-        <FieldError message={state.fieldErrors.proofPlatform} />
-        <label className="check">
-          <input name="clubEmail" type="checkbox" defaultChecked={values?.clubEmail ?? false} />
-          <span>My account email is a club-domain email, not a public mailbox such as Gmail.</span>
-        </label>
+      <label htmlFor="proofUrl">Team website, tournament listing, or social page (optional)</label>
+      <input
+        id="proofUrl"
+        name="proofUrl"
+        type="url"
+        inputMode="url"
+        placeholder="https://"
+        defaultValue={values?.proofUrl ?? ""}
+      />
+      <p className="meta">Optional, but adding one speeds up approval. Use an https link.</p>
+      <FieldError message={state.fieldErrors.proof} />
+      <label htmlFor="fullName">Full name (optional)</label>
+      <input id="fullName" name="fullName" autoComplete="name" defaultValue={values?.fullName ?? ""} />
+      <FieldError message={state.fieldErrors.fullName} />
+      <details className="section-card">
+        <summary>Optional reference (admins only)</summary>
         <label htmlFor="refName">Reference name</label>
         <input id="refName" name="refName" autoComplete="off" defaultValue={values?.refName ?? ""} />
         <label htmlFor="refRole">Reference role</label>
@@ -145,30 +147,29 @@ export function CoachApplyForm({
           defaultValue={values?.refEmail ?? ""}
         />
         <p className="meta">
-          A league director or club admin. We email that person and log the reply. Admins see this
-          name and email. It is not public. No file uploads.
+          A league director or club admin. Admins see this name and email. It is not public. No file
+          uploads.
         </p>
         <FieldError message={state.fieldErrors.refEmail} />
-      </fieldset>
+      </details>
       <label className="check">
-        <input id="eligibility" name="eligibility" type="checkbox" required />
+        <input
+          id="agreement"
+          name="agreement"
+          type="checkbox"
+          required
+          defaultChecked={Boolean(values?.eligibility && values?.safetyRules)}
+        />
         <span>
           I have no disqualifying criminal record or sanctions. I have not been convicted of, or
           charged and awaiting trial for, a crime involving a child, sexual misconduct, or violence.
           I am not on a sex-offender registry, and I am not suspended or sanctioned by SafeSport or
-          any sports organization.
+          any sports organization. I agree to the safety rules in the{" "}
+          <Link href="/conduct">Coach Code of Conduct</Link>, including contacting parents only and no
+          one-on-one contact with a player, and to the <Link href="/terms">Terms of Use</Link>.
         </span>
       </label>
-      <FieldError message={state.fieldErrors.eligibility} />
-      <label className="check">
-        <input id="safetyRules" name="safetyRules" type="checkbox" required />
-        <span>
-          I agree to the safety rules in the <Link href="/conduct">Coach Code of Conduct</Link>,
-          including contacting parents only and no one-on-one contact with a player, and to the{" "}
-          <Link href="/terms">Terms of Use</Link>.
-        </span>
-      </label>
-      <FieldError message={state.fieldErrors.safetyRules} />
+      <FieldError message={state.fieldErrors.agreement} />
       <label className="check">
         <input name="rescueOptIn" type="checkbox" />
         <span>

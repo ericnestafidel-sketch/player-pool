@@ -100,29 +100,59 @@ test("invalid optional formats are rejected without requiring the field", () => 
   assert.equal(parsed.fieldErrors.proof, undefined);
 });
 
-test("proof is still required, and a call request is not enough", () => {
+test("a verification link is optional on the longer application", () => {
   const { websiteUrl: _unused, ...noProof } = required;
   void _unused;
   const missing = parseCoachApplication(form(noProof));
-  assert.match(missing.fieldErrors.proof ?? "", /team or club page/);
+  assert.deepEqual(missing.fieldErrors, {});
+  assert.equal(missing.verifyUrl, null);
   const call = parseCoachApplication(form({ ...noProof, callRequested: "on" }));
-  assert.match(call.fieldErrors.proof ?? "", /not enough/);
+  assert.deepEqual(call.fieldErrors, {});
   assert.equal(call.verifyUrl, null);
 });
 
 function slimBase(extra: Record<string, string> = {}): FormData {
   return form({
-    fullName: "Jamie Coach",
     teamName: "Indy 12U",
+    agesCoached: "12U",
     state: "IN",
     county: "Marion",
-    eligibility: "on",
-    safetyRules: "on",
+    agreement: "on",
     ...extra,
   });
 }
 
-test("the short application requires at least one verifiable proof", () => {
+test("an application with only team, age, county, and the agreement passes", () => {
+  const parsed = parseSlimCoachApplication(slimBase());
+  assert.deepEqual(parsed.fieldErrors, {});
+  assert.equal(parsed.values.teamName, "Indy 12U");
+  assert.equal(parsed.values.agesCoached, "12U");
+  assert.equal(parsed.values.county, "Marion");
+  assert.equal(parsed.values.state, "IN");
+  assert.equal(parsed.values.eligibility, true);
+  assert.equal(parsed.values.safetyRules, true);
+  assert.equal(parsed.verifyUrl, null);
+  assert.equal(parsed.proofKind, null);
+  assert.equal(parsed.reference, null);
+});
+
+test("a missing team, age, or county fails", () => {
+  const missingTeam = parseSlimCoachApplication(slimBase({ teamName: "" }));
+  assert.match(missingTeam.fieldErrors.teamName ?? "", /team name/);
+  const missingAge = parseSlimCoachApplication(slimBase({ agesCoached: "" }));
+  assert.match(missingAge.fieldErrors.agesCoached ?? "", /age group/);
+  const missingCounty = parseSlimCoachApplication(slimBase({ county: "" }));
+  assert.match(missingCounty.fieldErrors.county ?? "", /county/i);
+});
+
+test("a missing agreement fails", () => {
+  const missing = parseSlimCoachApplication(slimBase({ agreement: "" }));
+  assert.match(missing.fieldErrors.agreement ?? "", /Coach Code|Terms|eligibility/i);
+  assert.equal(missing.values.eligibility, false);
+  assert.equal(missing.values.safetyRules, false);
+});
+
+test("the short application accepts an optional https link and still checks a started listing or reference", () => {
   const link = parseSlimCoachApplication(slimBase({ proofUrl: "https://example.com/team" }));
   assert.deepEqual(link.fieldErrors, {});
   assert.equal(link.proofKind, "website");
@@ -151,16 +181,11 @@ test("the short application requires at least one verifiable proof", () => {
   assert.equal(reference.reference?.role, "League director");
 
   const email = parseSlimCoachApplication(slimBase({ verifyByEmail: "on" }));
-  assert.match(email.fieldErrors.proof ?? "", /email you/);
+  assert.deepEqual(email.fieldErrors, {});
   assert.equal(email.verifyUrl, null);
 
-  const withLinkAndEmail = parseSlimCoachApplication(
-    slimBase({ proofUrl: "not a link", verifyByEmail: "on" }),
-  );
-  assert.match(withLinkAndEmail.fieldErrors.proof ?? "", /https/);
-
-  const missing = parseSlimCoachApplication(slimBase());
-  assert.match(missing.fieldErrors.proof ?? "", /at least one/);
+  const badLink = parseSlimCoachApplication(slimBase({ proofUrl: "not a link" }));
+  assert.match(badLink.fieldErrors.proof ?? "", /https/);
   const httpOnly = parseSlimCoachApplication(slimBase({ proofUrl: "http://example.com/team" }));
   assert.match(httpOnly.fieldErrors.proof ?? "", /https/);
   const badTeam = parseSlimCoachApplication(slimBase({ proofPlatform: "usssa", proofTeamId: "coach@example.com" }));
