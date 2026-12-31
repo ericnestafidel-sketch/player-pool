@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { AlreadyOpenBanner } from "@/components/already-open-banner";
+import { CoachApplyAccount, CoachApplyLoading } from "@/components/coach-apply-account";
 import { CoachApplyForm } from "@/components/coach-apply-form";
 import { FunnelBeacon } from "@/components/funnel-beacon";
 import { draftResumeToken, loadSignupDraft } from "@/lib/draft-store";
@@ -18,7 +20,13 @@ export const metadata: Metadata = {
 };
 
 type ApplyParams = { apply?: string[] };
-type ApplySearch = { invite?: string; draft?: string; notice?: string; pickup?: string };
+type ApplySearch = {
+  invite?: string;
+  draft?: string;
+  notice?: string;
+  pickup?: string;
+  open?: string;
+};
 
 export default function CoachApplyPage({
   params,
@@ -28,7 +36,7 @@ export default function CoachApplyPage({
   searchParams: Promise<ApplySearch>;
 }) {
   return (
-    <Suspense fallback={<main className="coach-signup">Loading…</main>}>
+    <Suspense fallback={<CoachApplyLoading />}>
       <CoachApply params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -54,6 +62,7 @@ async function CoachApply({
       <main className="coach-signup">
         <div className="auth-wrap">
           <h1>Create a coach account</h1>
+          <AlreadyOpenBanner open={query.open} role="coach" />
           <p className="lead">Clerk keys are required before a coach account can be created.</p>
         </div>
       </main>
@@ -91,7 +100,9 @@ async function CoachApply({
       <main className="coach-signup">
         <div className="auth-wrap">
           {atStart ? <FunnelBeacon audience="coach" event="start" /> : null}
+          <FunnelBeacon audience="coach" event="coach_apply_view" />
           <h1>Create a coach account</h1>
+          <AlreadyOpenBanner open={query.open} role="coach" />
           <p className="lead">
             Step 1 is this account. Step 2 is your team, age group, county, and agreement to the
             Coach Code and Terms. A verification link is optional. You will not see players until you
@@ -103,13 +114,15 @@ async function CoachApply({
               <Link href="/sign-in">{ALREADY_ON_PLAYER_POOL}</Link>
             </p>
           ) : null}
-          <SignUp
-            routing="path"
-            path="/coach/apply"
-            signInUrl="/sign-in"
-            forceRedirectUrl={applyPath}
-            unsafeMetadata={{ signupIntent: "coach" }}
-          />
+          <CoachApplyAccount>
+            <SignUp
+              routing="path"
+              path="/coach/apply"
+              signInUrl="/sign-in"
+              forceRedirectUrl={applyPath}
+              unsafeMetadata={{ signupIntent: "coach" }}
+            />
+          </CoachApplyAccount>
         </div>
       </main>
     );

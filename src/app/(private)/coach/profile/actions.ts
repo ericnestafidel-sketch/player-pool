@@ -31,7 +31,7 @@ export async function updateNewPlayerAlerts(formData: FormData): Promise<void> {
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
   if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
-  if (viewer.role !== "coach") redirect("/coach/signup");
+  if (viewer.role !== "coach") redirect("/coach/apply");
   await setNewPlayerAlerts(viewer.userId, formData.get("enabled") === "true");
   revalidatePath("/coach/profile");
 }

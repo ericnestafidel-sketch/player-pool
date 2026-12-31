@@ -56,7 +56,15 @@ test("production release migrations apply 0025 and record it after 0024", () => 
   const recorded31 = script.indexOf('recordJournal("0031_metro_requests")');
   assert.ok(metro > recorded30);
   assert.ok(recorded31 > metro);
-  assert.match(script, /Release migrations through 0032 are applied/);
+  const pickup = script.indexOf("drizzle/0032_cooperstown_pickup.sql");
+  const recorded32 = script.indexOf('recordJournal("0032_cooperstown_pickup")');
+  const misrouted = script.indexOf("drizzle/0033_metro_misrouted.sql");
+  const recorded33 = script.indexOf('recordJournal("0033_metro_misrouted")');
+  assert.ok(pickup > recorded31);
+  assert.ok(recorded32 > pickup);
+  assert.ok(misrouted > recorded32);
+  assert.ok(recorded33 > misrouted);
+  assert.match(script, /Release migrations through 0033 are applied/);
   assert.doesNotMatch(script, /through 0031 are applied/);
 });
 
@@ -84,6 +92,17 @@ test("0028 Needed by and fill-in SQL is idempotent", () => {
   assert.match(sql, /ADD COLUMN IF NOT EXISTS "needed_by" date/);
   assert.match(sql, /ADD COLUMN IF NOT EXISTS "fill_in" boolean DEFAULT false NOT NULL/);
   assert.doesNotMatch(sql, /DROP TABLE/);
+});
+
+test("0033 metro misrouted SQL is reversible and does not delete rows", () => {
+  const sql = readFileSync(path.join(process.cwd(), "drizzle/0033_metro_misrouted.sql"), "utf8");
+  const down = readFileSync(path.join(process.cwd(), "drizzle/0033_metro_misrouted.down.sql"), "utf8");
+  assert.match(sql, /ADD COLUMN IF NOT EXISTS "misrouted"/);
+  assert.match(sql, /\|IN/);
+  assert.match(sql, /\|IL/);
+  assert.match(sql, /\|OH/);
+  assert.doesNotMatch(sql, /DELETE FROM|DROP TABLE/);
+  assert.match(down, /DROP COLUMN IF EXISTS "misrouted"/);
 });
 
 test("0031 metro request SQL is idempotent and unique on email plus metro", () => {

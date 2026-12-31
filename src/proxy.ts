@@ -96,13 +96,12 @@ function redirectTo(request: NextRequest, pathname: string) {
   return stamp(NextResponse.redirect(url), request);
 }
 
-/** /coach/signup and /coach/sign-up open the short application. Clerk subpaths and ?invite=1 stay. */
+/** /coach/signup and /coach/sign-up open the short application. Query tags such as utm, ref, and pickup stay. */
 function redirectCoachApply(request: NextRequest) {
   const path = request.nextUrl.pathname.replace(/\/+$/, "") || "/";
   const rest = path.startsWith("/coach/sign-up/") ? path.slice("/coach/sign-up/".length) : "";
   const url = request.nextUrl.clone();
   url.pathname = rest ? `/coach/apply/${rest}` : "/coach/apply";
-  url.search = request.nextUrl.searchParams.get("invite") === "1" ? "invite=1" : "";
   return stamp(NextResponse.redirect(url), request);
 }
 
@@ -209,7 +208,7 @@ async function authorize(request: NextRequest, userId: string | null) {
   if (isNewPlayer(request)) {
     if (viewer.role === "parent" || viewer.role === "admin" || viewer.role === null) {
       if (viewer.role === null && viewer.signupIntent === "coach") {
-        return redirectTo(request, "/coach/signup");
+        return redirectTo(request, "/coach/apply");
       }
       return stamp(NextResponse.next(), request);
     }
@@ -225,7 +224,7 @@ async function authorize(request: NextRequest, userId: string | null) {
   if (isParent(request)) {
     if (viewer.role === "parent" || viewer.role === "admin" || viewer.role === null) {
       if (viewer.role === null && viewer.signupIntent === "coach") {
-        return redirectTo(request, "/coach/signup");
+        return redirectTo(request, "/coach/apply");
       }
       return stamp(NextResponse.next(), request);
     }
@@ -313,7 +312,7 @@ function rememberAffiliate<T>(response: T, request: NextRequest): T {
   return response;
 }
 
-const FUNNEL_START_PATHS = ["/sign-up", "/coach/apply", "/parent/player/new"];
+const FUNNEL_START_PATHS = ["/sign-up", "/coach/apply", "/parent/player/new", "/coaches", "/request-metro", "/board"];
 
 function rememberFunnelSession<T>(response: T, request: NextRequest): T {
   if (!(response instanceof NextResponse)) return response;

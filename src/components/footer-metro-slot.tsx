@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 const HIDDEN_ON = new Set(["/board", "/coaches", "/request-metro"]);
 
-/** Board, coaches, and the dedicated page already show the capture, so the footer stays a link there. */
+/** Board and the dedicated page already show the capture. /coaches keeps the footer link only. */
 export function FooterMetroSlot({ children }: { children: ReactNode }) {
   const path = (usePathname() || "/").replace(/\/+$/, "") || "/";
   if (HIDDEN_ON.has(path)) return null;

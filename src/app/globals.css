@@ -176,6 +176,10 @@ footer a:hover{text-decoration:underline}
 .request-metro-role{display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:600;color:var(--text)}
 .request-metro-role input{width:18px;height:18px}
 .request-metro-form .btn{margin-top:12px}
+.coaches-hero-ctas{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 18px}
+.coaches-hero-ctas .btn{margin:0}
+.coach-form-fallback,.coach-inapp-hint,.coach-code-help,.coach-code-rate-limit{margin:12px 0}
+.coach-form-fallback .btn{margin-top:8px}
 .request-metro-compact{max-width:520px;margin:16px auto;padding:16px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16);box-shadow:none;color:#e2e8f0}
 .request-metro-compact h2,.request-metro-compact h3,.request-metro-compact strong{color:var(--white)}
 .request-metro-compact .meta{color:#cbd5e1}

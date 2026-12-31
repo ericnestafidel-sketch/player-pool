@@ -262,8 +262,19 @@ try {
   }
   await recordJournal("0032_cooperstown_pickup");
 
+  // 0033: keep in-state metro rows, mark them misrouted, and leave them out of counts.
+  // Guarded ADD COLUMN, so a second run is a no-op. Reverse by dropping the column.
+  const misroutedSql = readFileSync("drizzle/0033_metro_misrouted.sql", "utf8");
+  for (const statement of misroutedSql
+    .split("--> statement-breakpoint")
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    await client.query(statement);
+  }
+  await recordJournal("0033_metro_misrouted");
+
   await client.query("commit");
-  console.log("[migrate] Release migrations through 0032 are applied.");
+  console.log("[migrate] Release migrations through 0033 are applied.");
 } catch (error) {
   await client.query("rollback").catch(() => {});
   console.error("[migrate] Migration failed:", error instanceof Error ? error.message : "unknown error");

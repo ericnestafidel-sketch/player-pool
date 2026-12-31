@@ -8,7 +8,7 @@ const privacy = readFileSync(path.join(process.cwd(), "src/content/legal/privacy
 const terms = readFileSync(path.join(process.cwd(), "src/content/legal/terms.md"), "utf8");
 
 test("privacy and terms cover the Request Your Metro waitlist without claiming lawyer review", () => {
-  assert.equal(LEGAL_VERSION, "2026-12-30");
+  assert.equal(LEGAL_VERSION, "2026-12-31");
   for (const doc of [privacy, terms]) {
     assert.match(doc, /Request Your Metro/);
     assert.match(doc, /25 coach requests or 50 parent requests/);
@@ -21,7 +21,10 @@ test("privacy and terms cover the Request Your Metro waitlist without claiming l
   assert.match(privacy, /do not send the waitlist email or metro to Meta/);
   assert.match(privacy, /does not create an account/);
   assert.match(privacy, /utm_source/);
+  assert.match(privacy, /misrouted/);
+  assert.match(privacy, /no account was created/);
   assert.match(terms, /does not create an account/);
+  assert.match(terms, /no account was created/);
   assert.match(terms, /\[DMCA AGENT PHONE\]/);
   assert.doesNotMatch(privacy.replace(/Coach Eric LLC/g, ""), /\bEric\b|O'Hair/);
   assert.doesNotMatch(

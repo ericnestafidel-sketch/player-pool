@@ -15,6 +15,7 @@ import { playerSignupStatus } from "@/lib/signup-access";
 import { countParentPlayers } from "@/lib/player-store";
 import { freeSeasonSpotsRemaining } from "@/lib/stripe-billing";
 import { clerkConfigured, getRequestViewer, homeFor, usesParentArea } from "@/lib/viewer";
+import { AlreadyOpenBanner } from "@/components/already-open-banner";
 
 export const metadata: Metadata = {
   title: "List a player",
@@ -69,6 +70,7 @@ async function ParentSignUp({ searchParams }: { searchParams: Promise<SignUpSear
   ]);
   return (
     <>
+      <AlreadyOpenBanner open={query.open} role="parent" />
       <ParentSignupFlow
         openNeeds={openNeeds}
         initialFreeSpots={initialFreeSpots}
@@ -81,7 +83,7 @@ async function ParentSignUp({ searchParams }: { searchParams: Promise<SignUpSear
       <p className="meta">{LISTED_BY_NUMBER}</p>
       <p className="meta">{COACH_APPROVAL_WORDING} {FOUNDING_COACH_NOTE}</p>
       <p className="signup-coach draft-signup-links">
-        <Link href="/coach/sign-up">Coach? Create a coach account</Link>
+        <Link href="/coach/apply">Coach? Create a coach account</Link>
       </p>
       <p className="signup-coach draft-signup-links">
         Already listed a player? <Link href="/sign-in">Sign in</Link>

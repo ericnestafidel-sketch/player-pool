@@ -23,7 +23,7 @@ export async function confirmParent() {
   if (!viewer) redirect("/sign-in");
   if ((await playerSignupStatus()) !== "open") redirect("/sign-up");
   if (viewer.role === "parent" || viewer.role === "admin") redirect("/parent");
-  if (viewer.signupIntent === "coach" || viewer.role === "coach") redirect("/coach/signup");
+  if (viewer.signupIntent === "coach" || viewer.role === "coach") redirect("/coach/apply");
   const result = await claimParent({ ...viewer, signupIntent: "parent" });
   if (!result.ok) redirect("/parent");
   redirect("/parent/player/new");

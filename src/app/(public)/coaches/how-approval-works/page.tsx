@@ -50,7 +50,7 @@ export default function HowApprovalWorksPage() {
         to the needs board, and those posts can be reported too.
       </p>
       <p>
-        <Link className="btn gold" href="/coach/sign-up">
+        <Link className="btn gold" href="/coach/apply">
           Create a coach account
         </Link>
       </p>

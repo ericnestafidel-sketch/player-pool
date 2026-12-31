@@ -950,6 +950,8 @@ export const metroRequests = pgTable(
     landingPage: text("landing_page"),
     firstTouchAt: timestamp("first_touch_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** In-state (IN/IL/OH) submits kept for admin review and left out of counts. */
+    misrouted: boolean("misrouted").notNull().default(false),
   },
   (table) => [
     uniqueIndex("metro_requests_email_metro_unique").on(table.email, table.metroKey),

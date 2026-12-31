@@ -56,7 +56,22 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/coach/signup.",
-        destination: "/coach/signup",
+        destination: "/coach/apply",
+        permanent: true,
+      },
+      {
+        source: "/coach/signup",
+        destination: "/coach/apply",
+        permanent: true,
+      },
+      {
+        source: "/coach/sign-up",
+        destination: "/coach/apply",
+        permanent: true,
+      },
+      {
+        source: "/coach/sign-up/:path*",
+        destination: "/coach/apply/:path*",
         permanent: true,
       },
       {

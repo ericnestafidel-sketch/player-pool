@@ -1,17 +1,20 @@
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { coachApplyHref } from "@/lib/coach-apply-path";
 
 export const metadata = {
   title: "Coach application",
   robots: { index: false, follow: false },
 };
 
+type SignupSearch = Record<string, string | string[] | undefined>;
+
 /** /coach/signup now opens the short application at /coach/apply. */
 export default function CoachSignupRedirect({
   searchParams,
 }: {
-  searchParams: Promise<{ invite?: string }>;
+  searchParams: Promise<SignupSearch>;
 }) {
   return (
     <Suspense fallback={null}>
@@ -20,9 +23,9 @@ export default function CoachSignupRedirect({
   );
 }
 
-async function Redirect({ searchParams }: { searchParams: Promise<{ invite?: string }> }) {
+async function Redirect({ searchParams }: { searchParams: Promise<SignupSearch> }) {
   await connection();
   const query = await searchParams;
-  redirect(query.invite === "1" ? "/coach/apply?invite=1" : "/coach/apply");
+  redirect(coachApplyHref(query));
   return null;
 }

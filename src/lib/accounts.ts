@@ -559,6 +559,12 @@ export async function submitCoachApplication(
     userId: viewer.userId,
     isTest: isTestProfileName(values.fullName) || isTestProfileName(values.teamName),
   });
+  await recordFunnelEvent({
+    audience: "coach",
+    event: "coach_application_submitted",
+    userId: viewer.userId,
+    isTest: isTestProfileName(values.fullName) || isTestProfileName(values.teamName),
+  });
   return { ok: true };
 }
 

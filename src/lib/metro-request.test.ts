@@ -21,10 +21,13 @@ import {
 test("metro request copy stays exact and never promises a date", () => {
   assert.equal(
     METRO_INTRO,
-    "Now open in Indiana, Illinois, and Ohio. Not in your area yet? Request your metro — we open where demand stacks.",
+    "Outside IN/IL/OH? Request your metro. This does not create an account. Player Pool is already open in Indiana, Illinois, and Ohio.",
   );
   assert.equal(METRO_THRESHOLD_COPY, "A metro opens at 25 coach requests or 50 parent requests.");
-  assert.equal(METRO_CONFIRMATION, "You're on the list. We'll email you when your metro opens.");
+  assert.equal(
+    METRO_CONFIRMATION,
+    "You're on the list. This did not create an account. We'll email you when your metro opens. We do not promise a date.",
+  );
   for (const text of [METRO_INTRO, METRO_THRESHOLD_COPY, METRO_CONFIRMATION]) {
     assert.doesNotMatch(text, /\b(january|february|march|april|may|june|july|august|september|october|november|december|202[0-9]|soon on)\b/i);
   }
@@ -106,6 +109,15 @@ test("public top metro counts expose metro name and coach/parent counts only", (
   assert.equal(publicMetroCountsHavePii([{ metro: "Nashville, TN", coaches: 1, parents: 0, email: "a@example.com" } as never]), true);
 });
 
+test("in-state and misrouted rows stay out of public counts and thresholds", () => {
+  const rows = [
+    { metro: "Evansville, IN", metroKey: "evansville|IN", role: "coach" as const, misrouted: true },
+    { metro: "Nashville, TN", metroKey: "nashville|TN", role: "coach" as const, misrouted: false },
+  ];
+  assert.deepEqual(publicMetroCounts(rows), [{ metro: "Nashville, TN", coaches: 1, parents: 0 }]);
+  assert.equal(aggregateMetroCounts(rows).some((row) => row.metro === "Evansville, IN"), false);
+});
+
 test("admin aggregation tracks progress toward 25 coach or 50 parent requests", () => {
   const coaches = Array.from({ length: 25 }, (_, index) => ({
     metro: "Nashville, TN",
@@ -144,6 +156,7 @@ test("admin CSV includes waitlist emails and campaign tags", () => {
       utmTerm: "nashville",
       landingPage: "/request-metro",
       firstTouchAt: new Date("2026-12-26T11:00:00.000Z"),
+      misrouted: false,
     },
   ]);
   assert.match(csv, /^email,metro,role,created_at,utm_source/);
@@ -167,7 +180,8 @@ test("return paths stay on this site and the store dedupes in SQL", () => {
   const adminPage = readFileSync(path.join(process.cwd(), "src/app/(private)/admin/metros/page.tsx"), "utf8");
   assert.match(adminPage, /coachThreshold/);
   assert.match(adminPage, /parentThreshold/);
-  assert.doesNotMatch(adminPage, /row\.email/);
+  assert.match(adminPage, /row\.email/);
+  assert.match(adminPage, /Misrouted/);
   const store = readFileSync(path.join(process.cwd(), "src/lib/metro-request-store.ts"), "utf8");
   assert.match(store, /onConflictDoNothing/);
   assert.match(store, /metroRequests\.email, metroRequests\.metroKey/);

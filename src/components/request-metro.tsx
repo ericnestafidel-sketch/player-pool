@@ -5,7 +5,10 @@ import { MetroReturnPath } from "@/components/metro-return-path";
 import { MetroQueryStatus } from "@/components/metro-query-status";
 import { MetroStatusMessages } from "@/components/metro-status";
 import { submitMetroRequest } from "@/app/request-metro-actions";
+import { FunnelBeacon } from "@/components/funnel-beacon";
 import {
+  METRO_BLOCK_LABEL,
+  METRO_CONFIRMATION_NEXT,
   METRO_INTRO,
   METRO_REQUEST_ANCHOR,
   METRO_THRESHOLD_COPY,
@@ -46,9 +49,11 @@ export function RequestMetroPanel({
       aria-labelledby={headingId}
     >
       {anchor ? <MetroHashScroll /> : null}
-      <h2 id={headingId}>Request your metro</h2>
+      <FunnelBeacon audience="coach" event="request_metro_view" />
+      <h2 id={headingId}>{METRO_BLOCK_LABEL}</h2>
       <p>{METRO_INTRO}</p>
       <p className="meta">{METRO_THRESHOLD_COPY}</p>
+      <p className="meta">{METRO_CONFIRMATION_NEXT}</p>
       {statusFromQuery ? <MetroQueryStatus /> : <MetroStatusMessages status={status} />}
       {safeCounts.length > 0 ? (
         <div className="request-metro-counts">
