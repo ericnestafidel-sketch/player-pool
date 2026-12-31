@@ -61,6 +61,7 @@ const isPrivate = createRouteMatcher([
   "/need-check(.*)",
   "/contact-nudge(.*)",
   "/search-alert-unsubscribe(.*)",
+  "/news-unsubscribe(.*)",
 ]);
 const isPublic = createRouteMatcher([
   "/",

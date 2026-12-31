@@ -16,6 +16,7 @@ export const ACTION_PURPOSES = [
   "need-all-spots",
   "contact-decline",
   "search-alert-unsubscribe",
+  "news-unsubscribe",
   "draft-resume",
   "draft-delete",
 ] as const;

@@ -19,9 +19,10 @@ import { NEARBY_MILES } from "@/lib/county-distance";
 import { listingsForParent, type PlayerListing } from "@/lib/stripe-billing";
 import { parents } from "@/db/schema";
 import { getDb } from "@/db";
+import { newsEmailsOn } from "@/lib/announcement-mail";
 import { getRequestViewer } from "@/lib/viewer";
 import { pausePlayer } from "./player/actions";
-import { confirmParent, updateParentNeedAlerts } from "./actions";
+import { confirmParent, updateParentNeedAlerts, updateParentNewsEmails } from "./actions";
 import { DeleteAccountForm } from "@/components/delete-account-form";
 
 export const metadata: Metadata = { title: "Your players", robots: { index: false, follow: false } };
@@ -95,11 +96,12 @@ async function ParentHome() {
       </main>
     );
   }
-  const [roster, listings, needAlerts, needEmailsOn] = await Promise.all([
+  const [roster, listings, needAlerts, needEmailsOn, newsOn] = await Promise.all([
     listParentPlayers(viewer.userId),
     listingsForParent(viewer.userId),
     viewer.role === "parent" ? unreadNeedAlertCount(viewer.userId) : Promise.resolve(0),
     viewer.role === "parent" ? parentNeedEmailsOn(viewer.userId) : Promise.resolve(null),
+    viewer.role === "parent" ? newsEmailsOn(viewer.userId) : Promise.resolve(null),
   ]);
   return (
     <main className="parent-panel">
@@ -167,6 +169,20 @@ async function ParentHome() {
           <form action={updateParentNeedAlerts}>
             <input type="hidden" name="enabled" value={needEmailsOn ? "false" : "true"} />
             <button type="submit">{needEmailsOn ? "Turn off Need emails" : "Turn on Need emails"}</button>
+          </form>
+        </section>
+      )}
+      {newsOn === null ? null : (
+        <section>
+          <h2>Player Pool news</h2>
+          <p className="meta">
+            {newsOn
+              ? "On. Occasional Player Pool news and announcements. Turning this off does not change account emails or Need alerts."
+              : "Off. You won't get Player Pool news emails. Account emails and Need alerts stay on."}
+          </p>
+          <form action={updateParentNewsEmails}>
+            <input type="hidden" name="enabled" value={newsOn ? "false" : "true"} />
+            <button type="submit">{newsOn ? "Turn off Player Pool news" : "Turn on Player Pool news"}</button>
           </form>
         </section>
       )}

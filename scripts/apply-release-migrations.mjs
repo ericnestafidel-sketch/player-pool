@@ -273,8 +273,19 @@ try {
   }
   await recordJournal("0033_metro_misrouted");
 
+  // 0034: Player Pool news preference and announcement send log.
+  // Guarded, so a second run is a no-op.
+  const newsSql = readFileSync("drizzle/0034_announcement_news.sql", "utf8");
+  for (const statement of newsSql
+    .split("--> statement-breakpoint")
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    await client.query(statement);
+  }
+  await recordJournal("0034_announcement_news");
+
   await client.query("commit");
-  console.log("[migrate] Release migrations through 0033 are applied.");
+  console.log("[migrate] Release migrations through 0034 are applied.");
 } catch (error) {
   await client.query("rollback").catch(() => {});
   console.error("[migrate] Migration failed:", error instanceof Error ? error.message : "unknown error");

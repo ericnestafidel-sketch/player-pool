@@ -3,7 +3,8 @@ import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { updateNewPlayerAlerts } from "./actions";
+import { newsEmailsOn } from "@/lib/announcement-mail";
+import { updateCoachNewsEmails, updateNewPlayerAlerts } from "./actions";
 import { CoachCard } from "@/components/coach-card";
 import { CoachProfileForm } from "@/components/coach-profile-form";
 import { coaches } from "@/db/schema";
@@ -75,6 +76,7 @@ async function Profile() {
         <p className="meta">Only approved coaches can edit this card.</p>
       )}
       <CoachCard coach={coach} />
+      {approved ? <CoachNewsSettings userId={viewer.userId} /> : null}
       {approved ? (
         <section>
           <h2>New player emails</h2>
@@ -90,5 +92,24 @@ async function Profile() {
         </section>
       ) : null}
     </main>
+  );
+}
+
+async function CoachNewsSettings({ userId }: { userId: string }) {
+  const newsOn = await newsEmailsOn(userId);
+  if (newsOn === null) return null;
+  return (
+    <section>
+      <h2>Player Pool news</h2>
+      <p className="meta">
+        {newsOn
+          ? "On. Occasional Player Pool news and announcements. Turning this off does not change account emails or new-player alerts."
+          : "Off. You won't get Player Pool news emails. Account emails and new-player alerts stay on."}
+      </p>
+      <form action={updateCoachNewsEmails}>
+        <input type="hidden" name="enabled" value={newsOn ? "false" : "true"} />
+        <button type="submit">{newsOn ? "Turn off Player Pool news" : "Turn on Player Pool news"}</button>
+      </form>
+    </section>
   );
 }

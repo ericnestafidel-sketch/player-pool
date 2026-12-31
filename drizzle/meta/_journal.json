@@ -239,6 +239,13 @@
       "when": 1798800000000,
       "tag": "0033_metro_misrouted",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798900000000,
+      "tag": "0034_announcement_news",
+      "breakpoints": true
     }
   ]
 }

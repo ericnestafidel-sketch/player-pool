@@ -46,6 +46,8 @@ export const users = pgTable(
     role: userRole("role").notNull(),
     email: text("email").notNull(),
     phone: text("phone"),
+    /** Occasional Player Pool news. On by default. Turning this off does not change account or match alerts. */
+    newsEmails: boolean("news_emails").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("users_email_unique").on(sql`lower(${table.email})`)],
@@ -971,4 +973,33 @@ export const emailSuppressions = pgTable(
     clearedBy: text("cleared_by"),
   },
   (table) => [index("email_suppressions_active_idx").on(table.clearedAt, table.createdAt)],
+);
+
+/** One announcement campaign. The key is chosen by the admin send and never reused for different copy. */
+export const announcementCampaigns = pgTable("announcement_campaigns", {
+  key: text("key").primaryKey(),
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * One row per announcement key and recipient email.
+ * A sent row is never emailed again for that key. Failed rows, and stale sending rows, can be retried.
+ */
+export const announcementSends = pgTable(
+  "announcement_sends",
+  {
+    announcementKey: text("announcement_key")
+      .notNull()
+      .references(() => announcementCampaigns.key, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    userId: text("user_id").notNull(),
+    status: text("status").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.announcementKey, table.email] }),
+    index("announcement_sends_key_status_idx").on(table.announcementKey, table.status),
+  ],
 );

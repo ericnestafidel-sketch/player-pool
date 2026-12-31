@@ -40,6 +40,7 @@ test("public pages and sign-in, sign-up, setup, and the verify page are not gate
     "/continue",
     "/verify-email",
     "/unsubscribe/abc",
+    "/news-unsubscribe/abc",
     "/api/cron/season-expire",
   ]) {
     assert.equal(pathRequiresVerifiedEmail(path), false, path);
