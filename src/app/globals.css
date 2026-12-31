@@ -682,10 +682,14 @@ footer .tournament-links a{margin:0 0 0 8px}
 .needed-soon-card{display:block;background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;text-decoration:none;box-shadow:var(--shadow);min-width:0}
 .needed-soon-card:hover,.needed-soon-card:focus-visible{border-color:var(--navy)}
 .needed-soon-card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.needed-soon-card.is-urgent{border-left:4px solid var(--danger)}
+.needed-soon-card.is-urgent:hover,.needed-soon-card.is-urgent:focus-visible{border-color:var(--navy);border-left-color:var(--danger)}
 .needed-soon-age{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-family:var(--font-display);font-weight:800;color:var(--navy)}
 .needed-soon-badge{background:var(--gold);color:var(--navy);font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px}
+.needed-soon-badge.is-urgent{background:var(--danger);color:var(--white)}
 .needed-soon-place,.needed-soon-meta,.needed-soon-date{margin:0 0 4px;font-size:.875rem;color:var(--text)}
 .needed-soon-date{color:var(--muted);margin-bottom:0}
+.needed-soon-date.is-urgent{color:var(--danger);font-weight:800}
 .needed-soon-all{text-align:center;margin:14px 0 0}
 .needed-soon-all a{font-weight:700;color:var(--navy)}
 @media (min-width:800px){
