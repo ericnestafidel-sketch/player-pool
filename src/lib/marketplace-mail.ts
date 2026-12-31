@@ -18,6 +18,7 @@ export async function sendNotificationsEmail(
   to: string,
   copy: { subject: string; text: string },
   unsubscribeUrl?: string,
+  idempotencyKey?: string,
 ): Promise<MarketplaceEmailOutcome> {
   const key = process.env["RESEND_API_KEY"]?.trim();
   if (!key || !to.trim()) {
@@ -34,6 +35,7 @@ export async function sendNotificationsEmail(
       headers: {
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
       },
       body: JSON.stringify(
         resendEmailBody({

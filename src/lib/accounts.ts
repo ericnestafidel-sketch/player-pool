@@ -289,14 +289,24 @@ async function relinkUserAccount(
     .update(users)
     .set({ email: `${oldId}@replaced.playerpool.invalid` })
     .where(eq(users.id, oldId));
+  const [previousUser] = await tx
+    .select({ newsEmails: users.newsEmails })
+    .from(users)
+    .where(eq(users.id, oldId))
+    .limit(1);
+  const newsEmails = previousUser?.newsEmails ?? true;
   if (input.hasNewRow) {
-    await tx.update(users).set({ role: input.role, email: input.email }).where(eq(users.id, newId));
+    await tx
+      .update(users)
+      .set({ role: input.role, email: input.email, newsEmails })
+      .where(eq(users.id, newId));
   } else {
     await tx.insert(users).values({
       id: newId,
       role: input.role,
       email: input.email,
       phone: input.phone,
+      newsEmails,
     });
   }
   const [existingParent] = await tx

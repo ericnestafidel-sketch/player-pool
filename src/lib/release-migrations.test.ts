@@ -64,8 +64,23 @@ test("production release migrations apply 0025 and record it after 0024", () => 
   assert.ok(recorded32 > pickup);
   assert.ok(misrouted > recorded32);
   assert.ok(recorded33 > misrouted);
-  assert.match(script, /Release migrations through 0033 are applied/);
+  const news = script.indexOf("drizzle/0034_announcement_news.sql");
+  const recorded34 = script.indexOf('recordJournal("0034_announcement_news")');
+  assert.ok(news > recorded33);
+  assert.ok(recorded34 > news);
+  assert.match(script, /Release migrations through 0034 are applied/);
   assert.doesNotMatch(script, /through 0031 are applied/);
+  assert.doesNotMatch(script, /through 0033 are applied/);
+});
+
+test("0034 news preference and announcement log SQL is idempotent", () => {
+  const sql = readFileSync(path.join(process.cwd(), "drizzle/0034_announcement_news.sql"), "utf8");
+  assert.match(sql, /ADD COLUMN IF NOT EXISTS "news_emails" boolean DEFAULT true NOT NULL/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS "announcement_campaigns"/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS "announcement_sends"/);
+  assert.match(sql, /PRIMARY KEY \("announcement_key", "email"\)/);
+  assert.match(sql, /EXCEPTION/);
+  assert.doesNotMatch(sql, /DROP TABLE/);
 });
 
 test("0026 filled-check and reply-nudge SQL is idempotent", () => {

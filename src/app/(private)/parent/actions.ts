@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { claimParent } from "@/lib/accounts";
+import { setNewsEmails } from "@/lib/announcement-mail";
 import { setParentNeedAlerts } from "@/lib/parent-need-alert";
 import { playerSignupStatus } from "@/lib/signup-access";
 import { getRequestViewer } from "@/lib/viewer";
@@ -15,6 +16,15 @@ export async function updateParentNeedAlerts(formData: FormData): Promise<void> 
   if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   if (viewer.role !== "parent") redirect("/parent");
   await setParentNeedAlerts(viewer.userId, formData.get("enabled") === "true");
+  revalidatePath("/parent");
+}
+
+export async function updateParentNewsEmails(formData: FormData): Promise<void> {
+  const viewer = await getRequestViewer();
+  if (!viewer) redirect("/sign-in");
+  if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
+  if (viewer.role !== "parent") redirect("/parent");
+  await setNewsEmails(viewer.userId, formData.get("enabled") === "true");
   revalidatePath("/parent");
 }
 

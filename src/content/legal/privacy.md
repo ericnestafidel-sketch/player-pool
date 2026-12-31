@@ -69,6 +69,7 @@ We do not rely on the child for this consent. This notice is intended to follow 
 - **Needs you apply to:** when you apply to a Coach Need, we record which Need and when. The first application on a Need can clear the hold in the Coach Referral Program (Section 6B).
 - **Need filled-check and reply timing:** after a real contact on a Need, we store when that contact happened, when we asked the Coach whether the spot is filled, the Coach's yes/no answer or no-reply, and when a filled Need left the board. On a message thread we store the first reply time, whether the one 24-hour reminder was sent, and whether the recipient marked it not a fit. These records do not include a child's name, email, phone, town, or Player #. TEST / admin-test profiles are left out of the admin reply-speed totals.
 - **Need-match emails:** we store whether you want an email when a new Need matches a player you listed (on by default) and a random unsubscribe token for the link in that email. The token is not your name, your email, or anything about the player.
+- **Player Pool news:** we store whether you want occasional Player Pool news and announcement emails (on by default). A signed unsubscribe token in those emails turns off only news emails. The token is not your name, your email, or anything about a player.
 
 ### Request Your Metro waitlist
 If you ask us to open Player Pool in your metro, we collect:
@@ -131,7 +132,7 @@ We use information only to:
 - review and approve Coaches (including checking a verification link if you send one, verifying another way when no link is given, and contacting references);
 - keep the site safe: screen messages for contact details, limit how many new conversations a Coach can start each day, handle blocks and reports, suspend accounts, and investigate misuse;
 - process payments, promotions, and refunds;
-- send account and service emails (see Section 7);
+- send account and service emails, and occasional Player Pool news to account holders (see Section 7);
 - keep the Request Your Metro waitlist, count demand by metro, and email a waitlist address when that metro opens;
 - follow the law, enforce our Terms, and protect children and other users;
 - run the Coach Referral Program: attribute invites, decide when a credit is earned, deliver gifted credits, and prevent fraud (see Section 6B).
@@ -183,7 +184,7 @@ The Coach Referral Program lets an approved Coach invite another coach and earn 
 
 ## 7. Emails we send
 
-We send only account and service emails. Most of the ones we send come from alerts@player-pool.net. Need filled-check emails, 24-hour reply reminders, saved-search alerts, and the one unfinished-listing reminder come from notifications@player-pool.net. We log bounce, complaint, and delivery-failure events from our email provider so we can stop sending automated mail to an address that hard-bounced or marked a message as spam. Sign-in codes are sent by our sign-in provider, and payment receipts are sent by Stripe. We don't send marketing emails. If we ever do, we'll update this policy first, and every marketing email will include an unsubscribe link.
+We send account and service emails, and occasional Player Pool news and announcement emails to account holders. Most of the account and service emails come from alerts@player-pool.net. Need filled-check emails, 24-hour reply reminders, saved-search alerts, the one unfinished-listing reminder, and Player Pool news come from notifications@player-pool.net. We log bounce, complaint, and delivery-failure events from our email provider so we can stop sending automated mail to an address that hard-bounced or marked a message as spam. Sign-in codes are sent by our sign-in provider, and payment receipts are sent by Stripe. Player Pool news is on by default for account holders. Every news email includes a one-click unsubscribe link that turns off only news emails. Turning news off does not change account emails or match alerts.
 
 What we send:
 
@@ -206,6 +207,7 @@ What we send:
 - **One unfinished-listing reminder.** If you entered an email on the Player # preview and did not finish verifying or publishing, we wait at least one hour, then may email that adult address once on the next scheduled job (twice a day) from notifications@player-pool.net. The subject is "Your Player Pool listing is almost done." The email says the listing is almost done and includes a signed link back to the same preview and code step. The link expires in 7 days, reopens only that draft, and does not sign anyone in. The email does not include a child's name, birth year, team, town, or any contact information. We send it at most once per draft. We do not send it if you already finished, unsubscribed, deleted the draft, or already received it. You can stop it with the unsubscribe link, or delete the draft with the delete link in the same email. We do not add you to a marketing list.
 - **One unfinished-sign-up reminder.** Only if you check the box, we may later email you once to finish that same sign-up. The email states that purpose and includes an unsubscribe link. We log the time you opted in. We do not send it if you finish, unsubscribe, or already received it. We do not add you to a marketing list. No creator is emailed a child's information. Creator digests, if a creator address is ever on file, contain only a type, a date, a state, and an age group. No creator address is on file, so those digests are prepared and not sent.
 - **Request Your Metro.** If you join the waitlist from outside Indiana, Illinois, and Ohio, we email that address to confirm the request. That confirmation says no account was created, what happens next, and that we will email you when the metro opens. We also email that address when the metro you requested opens. These emails are service notices about that waitlist. They do not include a child's name or other child information. We do not promise a date. An in-state submit does not join the waitlist and does not get that confirmation.
+- **Player Pool news.** From time to time we may email account holders from the site with Player Pool news and announcements, such as launch updates. These emails go to Parents with a verified email and a parent account, including Parents with a published non-TEST listing, and to approved Coaches. We do not send them to TEST profiles, admin-only accounts, unverified emails, addresses that bounced or complained, or anyone who turned news off. The email does not include a child's name, town, Player #, or contact information. Each news email says you received it because you have a Player Pool account, includes our postal address, and includes a signed one-click unsubscribe link. That link turns off only Player Pool news. Account emails and match alerts stay on. A Parent can also turn news off from the Parent page. An approved Coach can turn news off from the coach profile.
 
 A Coach can extend an active Need's close date by 14 days, or repost a closed Need for 14 days, from the Need page or from the link in the closing-soon email. If the event end date is earlier than the new close date, the end date moves to the new close date so the Need can stay on the board. A second tap of the same email link does not add another 14 days.
 
@@ -289,10 +291,11 @@ We keep information only as long as we need it for the purposes above. We never 
 - **ask for a copy** of their data, a correction, or **closing the whole account** by emailing {{SUPPORT_EMAIL}}. We'll respond within 30 days;
 - **delete their whole account themselves** with "Delete my account" at the bottom of the Parent page. This deletes the account, its player profiles, and its messages, and removes the sign-in.
 - **turn off Need-match emails** from the Parent page, or with the one-click unsubscribe link in those emails. Those emails are on by default. Turning them off does not hide the Coach Needs Board.
+- **turn off Player Pool news** from the Parent page, or with the one-click unsubscribe link in those emails. News emails are on by default. Turning them off does not change account emails or Need-match emails.
 
 **Staff can delete a profile** from the admin page (for example a test account). That removes the profile and its messages, views, and listing records right away. If it was the only profile on a Parent account, we also delete that Parent account in our database, unless a safety report must be kept for 5 years. In that case we remove the name, email, and phone and keep the report. That button does not delete the sign-in.
 
-**Coaches** can update their profile at any time and can ask us to close their account or send a copy of their data by email.
+**Coaches** can update their profile at any time, turn off Player Pool news from the coach profile or with the one-click unsubscribe link in those emails, and can ask us to close their account or send a copy of their data by email. Turning news off does not change account emails or new-player alerts.
 
 **Request Your Metro.** You can ask us to delete a waitlist email by writing {{SUPPORT_EMAIL}} from that address. We'll respond within 30 days.
 
