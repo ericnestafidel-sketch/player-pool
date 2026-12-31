@@ -148,6 +148,43 @@ function emptyCoachLoopCounts(): CoachLoopFunnelCounts {
   };
 }
 
+export type CoachLoopFunnelRow = {
+  sessionKey: string;
+  audience: string;
+  event: string;
+  step: string;
+  isTest: boolean;
+};
+
+/** Count unique anonymous sessions for the coach landing loop. TEST sessions are excluded. */
+export function summarizeCoachLoopFunnel(rows: readonly CoachLoopFunnelRow[]): CoachLoopFunnelCounts {
+  const testSessions = new Set(rows.filter((row) => row.isTest).map((row) => `${row.audience}:${row.sessionKey}`));
+  const kept = rows.filter((row) => !testSessions.has(`${row.audience}:${row.sessionKey}`));
+  const sessions = (event: string, pred?: (step: string) => boolean, audience?: string) =>
+    new Set(
+      kept
+        .filter(
+          (row) =>
+            row.event === event &&
+            (!pred || pred(row.step)) &&
+            (!audience || row.audience === audience),
+        )
+        .map((row) => `${row.audience}:${row.sessionKey}`),
+    ).size;
+  return {
+    coachesView: sessions("coaches_view"),
+    coachesCtaClick: sessions("coaches_cta_click"),
+    requestMetroView: sessions("request_metro_view"),
+    requestMetroSubmit: sessions("request_metro_submit"),
+    requestMetroInState: sessions("request_metro_submit", (step) => step.includes(":in:")),
+    coachApplyView: sessions("coach_apply_view", undefined, "coach") || sessions("start", undefined, "coach"),
+    coachAccountCreated: sessions("account_created", undefined, "coach"),
+    coachApplicationSubmitted:
+      sessions("coach_application_submitted", undefined, "coach") ||
+      sessions("account_created", undefined, "coach"),
+  };
+}
+
 /** Anonymous coach-landing counts. In-state metro submits should stay at 0 after the guardrail. */
 export async function loadCoachLoopFunnel(): Promise<CoachLoopFunnelCounts | null> {
   const db = getDb();
@@ -162,31 +199,7 @@ export async function loadCoachLoopFunnel(): Promise<CoachLoopFunnelCounts | nul
         isTest: funnelEvents.isTest,
       })
       .from(funnelEvents);
-    const testSessions = new Set(rows.filter((row) => row.isTest).map((row) => `${row.audience}:${row.sessionKey}`));
-    const kept = rows.filter((row) => !testSessions.has(`${row.audience}:${row.sessionKey}`));
-    const sessions = (event: string, pred?: (step: string) => boolean, audience?: string) =>
-      new Set(
-        kept
-          .filter(
-            (row) =>
-              row.event === event &&
-              (!pred || pred(row.step)) &&
-              (!audience || row.audience === audience),
-          )
-          .map((row) => `${row.audience}:${row.sessionKey}`),
-      ).size;
-    return {
-      coachesView: sessions("coaches_view"),
-      coachesCtaClick: sessions("coaches_cta_click"),
-      requestMetroView: sessions("request_metro_view"),
-      requestMetroSubmit: sessions("request_metro_submit"),
-      requestMetroInState: sessions("request_metro_submit", (step) => step.includes(":in:")),
-      coachApplyView: sessions("coach_apply_view", undefined, "coach") || sessions("start", undefined, "coach"),
-      coachAccountCreated: sessions("account_created", undefined, "coach"),
-      coachApplicationSubmitted:
-        sessions("coach_application_submitted", undefined, "coach") ||
-        sessions("account_created", undefined, "coach"),
-    };
+    return summarizeCoachLoopFunnel(rows);
   } catch (error) {
     console.error("Could not load coach landing funnel counts", error instanceof Error ? error.name : "");
     return emptyCoachLoopCounts();

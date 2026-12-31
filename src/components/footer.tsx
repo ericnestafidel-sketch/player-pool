@@ -18,7 +18,7 @@ export function SiteFooter({ metro }: { metro?: ReactNode }) {
         <Link href="/chicago-12u">Chicago 12U</Link>
         <Link href="/cincinnati-12u">Cincinnati 12U</Link>
         <Link href="/guest-players">Guest Players</Link>
-        <Link href="/request-metro">Request your metro</Link>
+        <Link href="/request-metro">Outside IN, IL, or OH? Request your area</Link>
         <TournamentLinks />
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
