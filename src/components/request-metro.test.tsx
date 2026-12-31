@@ -43,25 +43,25 @@ test("a successful submit shows the confirmation and still hides emails", () => 
   assert.doesNotMatch(html, /@example\.com|pat@/);
 });
 
-test("placement stays off the hero and coaches page, and stays on the footer and board", () => {
+test("placement stays off the hero, coaches page, and footer form, and stays on the board", () => {
   const hero = readFileSync(path.join(process.cwd(), "src/components/home-hero.tsx"), "utf8");
   const home = readFileSync(path.join(process.cwd(), "src/app/(public)/page.tsx"), "utf8");
   const footer = readFileSync(path.join(process.cwd(), "src/components/footer.tsx"), "utf8");
   const layout = readFileSync(path.join(process.cwd(), "src/app/layout.tsx"), "utf8");
   const board = readFileSync(path.join(process.cwd(), "src/app/(private)/board/page.tsx"), "utf8");
   const coaches = readFileSync(path.join(process.cwd(), "src/app/(public)/coaches/page.tsx"), "utf8");
+  const apply = readFileSync(path.join(process.cwd(), "src/app/(private)/coach/apply/[[...apply]]/page.tsx"), "utf8");
   assert.doesNotMatch(hero, /Request your metro|request-metro/);
-  assert.doesNotMatch(home, /RequestMetroSection/);
+  assert.doesNotMatch(home, /RequestMetroSection|request-metro|Request your metro/);
   assert.match(footer, /\/request-metro/);
-  assert.match(layout, /RequestMetroSection/);
-  assert.doesNotMatch(layout, /anchor=\{false\}/);
-  assert.match(layout, /request-metro-footer-heading/);
-  assert.match(layout, /statusFromQuery/);
+  assert.match(footer, /Outside IN, IL, or OH\? Request your area/);
+  assert.equal(footer.split("/request-metro").length - 1, 1);
+  assert.doesNotMatch(layout, /RequestMetroSection|request-metro-footer-heading/);
   const section = readFileSync(path.join(process.cwd(), "src/components/request-metro.tsx"), "utf8");
   assert.ok(section.indexOf("await connection()") < section.indexOf("loadPublicMetroCounts()"));
   assert.match(board, /RequestMetroSection/);
   assert.match(board, /request-metro-below/);
-  assert.doesNotMatch(coaches, /RequestMetroSection/);
-  assert.match(coaches, /\/request-metro/);
+  assert.doesNotMatch(coaches, /RequestMetroSection|\/request-metro|Request your metro/);
+  assert.doesNotMatch(apply, /request-metro|Request your metro/);
   assert.match(hero, /Need a player\? Need a team\? Player Pool/);
 });

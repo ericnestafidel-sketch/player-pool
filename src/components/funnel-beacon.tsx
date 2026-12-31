@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { markFunnelStep } from "@/lib/funnel-actions";
+import { postFunnelBeacon } from "@/lib/funnel-beacon-client";
 import type { FunnelAudience, FunnelEventName } from "@/lib/funnel";
 
 /** Records one anonymous start or drop-off. Renders nothing. */
@@ -24,7 +24,7 @@ export function FunnelBeacon({
   step?: string;
 }) {
   useEffect(() => {
-    void markFunnelStep(audience, event, step);
+    postFunnelBeacon(audience, event, step);
   }, [audience, event, step]);
   return null;
 }

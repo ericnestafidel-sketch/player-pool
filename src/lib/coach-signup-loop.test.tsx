@@ -30,8 +30,10 @@ test("the coaches hero puts Create free coach account above the board, pointing 
   const repeatAt = coachesPage.indexOf("<CoachesSignupCtas repeat");
   assert.ok(ctaAt >= 0 && boardAt > ctaAt);
   assert.ok(repeatAt > boardAt);
-  assert.doesNotMatch(coachesPage, /RequestMetroSection/);
+  assert.doesNotMatch(coachesPage, /RequestMetroSection|\/request-metro|Request your metro/);
   assert.match(coachesCtas, /Create free coach account/);
+  assert.match(coachesCtas, /postFunnelBeacon/);
+  assert.match(coachesCtas, /coaches_cta_click/);
 });
 
 test("an in-state metro submit is not counted and sends the coach to signup", () => {

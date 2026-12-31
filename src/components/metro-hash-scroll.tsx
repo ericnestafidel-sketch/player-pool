@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { METRO_REQUEST_ANCHOR } from "@/lib/metro-request";
 
-/** After streamed board content arrives, honor /board#request-metro and /coaches#request-metro. */
+/** After streamed board content arrives, honor /board#request-metro and /request-metro#request-metro. */
 export function MetroHashScroll() {
   useEffect(() => {
     if (window.location.hash !== `#${METRO_REQUEST_ANCHOR}`) return;

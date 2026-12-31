@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { markFunnelStep } from "@/lib/funnel-actions";
+import { postFunnelBeacon } from "@/lib/funnel-beacon-client";
 import { COACH_APPLY_PATH } from "@/lib/coach-apply-path";
 
 export function CoachesSignupCtas({ repeat = false }: { repeat?: boolean }) {
@@ -11,7 +11,7 @@ export function CoachesSignupCtas({ repeat = false }: { repeat?: boolean }) {
         className="btn gold"
         href={COACH_APPLY_PATH}
         onClick={() => {
-          void markFunnelStep("coach", "coaches_cta_click");
+          postFunnelBeacon("coach", "coaches_cta_click");
         }}
       >
         Create free coach account
