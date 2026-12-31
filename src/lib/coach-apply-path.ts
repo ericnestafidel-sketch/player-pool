@@ -58,6 +58,18 @@ export function coachApplyHref(
   return `${path}${preservedCoachApplyQuery(search)}`;
 }
 
+/** Google OAuth returns here so the coach stays on the apply flow. */
+export function coachApplySsoCallbackHref(
+  search?: URLSearchParams | Record<string, SearchValue> | string | null,
+): string {
+  return coachApplyHref(search, "sso-callback");
+}
+
+/** Clerk email-link leftovers such as verify-email-address continue on the code form. */
+export function coachApplySubpathKeepsRoute(rest: string): boolean {
+  return rest.replace(/^\/+|\/+$/g, "") === "sso-callback";
+}
+
 /** /coach/signup, /coach/sign-up, and Clerk subpaths continue on /coach/apply. */
 export function legacyCoachSignupDestination(
   pathname: string,
@@ -67,7 +79,8 @@ export function legacyCoachSignupDestination(
   if (path === "/coach/signup") return coachApplyHref(search);
   if (path === "/coach/sign-up") return coachApplyHref(search);
   if (path.startsWith("/coach/sign-up/")) {
-    return coachApplyHref(search, path.slice("/coach/sign-up/".length));
+    const rest = path.slice("/coach/sign-up/".length);
+    return coachApplyHref(search, coachApplySubpathKeepsRoute(rest) ? rest : "");
   }
   return null;
 }

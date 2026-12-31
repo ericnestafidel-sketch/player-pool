@@ -1,4 +1,3 @@
-import { SignUp } from "@clerk/nextjs";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -7,12 +6,17 @@ import { Suspense } from "react";
 import { AlreadyOpenBanner } from "@/components/already-open-banner";
 import { CoachApplyAccount, CoachApplyLoading } from "@/components/coach-apply-account";
 import { CoachApplyForm } from "@/components/coach-apply-form";
+import { CoachSignupAccount } from "@/components/coach-signup-account";
+import { CoachSignupSsoCallback } from "@/components/coach-signup-sso-callback";
 import { FunnelBeacon } from "@/components/funnel-beacon";
 import { draftResumeToken, loadSignupDraft } from "@/lib/draft-store";
 import { ALREADY_ON_PLAYER_POOL } from "@/lib/referral-rules";
 import { clerkConfigured, getRequestViewer } from "@/lib/viewer";
 import { cookies } from "next/headers";
 import { PICKUP_INVITE_COOKIE, isPickupInvite } from "@/lib/cooperstown-pickup";
+import { coachApplyHref, coachApplySsoCallbackHref, coachApplySubpathKeepsRoute } from "@/lib/coach-apply-path";
+import { COACH_TEAM_WEBSITE_OPTIONAL } from "@/lib/coach-signup-code";
+import { recordFunnelEvent } from "@/lib/funnel-store";
 
 export const metadata: Metadata = {
   title: "Coach application",
@@ -52,11 +56,14 @@ async function CoachApply({
   await connection();
   const [route, query] = await Promise.all([params, searchParams]);
   const steps = route.apply ?? [];
-  const atStart = steps.length === 0;
-  const fromInvite = query.invite === "1";
+  const rest = steps.filter(Boolean).join("/");
   const pickupInvite =
     isPickupInvite(query.pickup) || isPickupInvite((await cookies()).get(PICKUP_INVITE_COOKIE)?.value);
   const applyPath = pickupInvite ? "/coach/apply?pickup=michael" : "/coach/apply";
+  const ssoCallbackPath = coachApplySsoCallbackHref(pickupInvite ? { pickup: "michael" } : query);
+  if (rest && !coachApplySubpathKeepsRoute(rest) && rest !== "verify-email-address") {
+    redirect(coachApplyHref(query));
+  }
   if (!clerkConfigured()) {
     return (
       <main className="coach-signup">
@@ -68,7 +75,12 @@ async function CoachApply({
       </main>
     );
   }
-  const viewer = atStart ? await getRequestViewer() : null;
+  if (coachApplySubpathKeepsRoute(rest)) {
+    return <CoachSignupSsoCallback applyPath={applyPath} />;
+  }
+  const leftoverEmailLink = rest === "verify-email-address";
+  const fromInvite = query.invite === "1";
+  const viewer = await getRequestViewer();
   if (viewer?.role === "admin") redirect("/admin");
   if (viewer?.role === "parent" || viewer?.signupIntent === "parent") {
     return (
@@ -99,13 +111,13 @@ async function CoachApply({
     return (
       <main className="coach-signup">
         <div className="auth-wrap">
-          {atStart ? <FunnelBeacon audience="coach" event="start" /> : null}
+          <FunnelBeacon audience="coach" event="start" />
           <FunnelBeacon audience="coach" event="coach_apply_view" />
           <h1>Create a coach account</h1>
           <AlreadyOpenBanner open={query.open} role="coach" />
           <p className="lead">
             Step 1 is this account. Step 2 is your team, age group, county, and agreement to the
-            Coach Code and Terms. A verification link is optional. You will not see players until you
+            Coach Code and Terms. {COACH_TEAM_WEBSITE_OPTIONAL} You will not see players until you
             are approved.{" "}
             <Link href="/coaches/how-approval-works">How approval works</Link>.
           </p>
@@ -115,18 +127,21 @@ async function CoachApply({
             </p>
           ) : null}
           <CoachApplyAccount>
-            <SignUp
-              routing="path"
-              path="/coach/apply"
-              signInUrl="/sign-in"
-              forceRedirectUrl={applyPath}
-              unsafeMetadata={{ signupIntent: "coach" }}
+            <CoachSignupAccount
+              applyPath={applyPath}
+              ssoCallbackPath={ssoCallbackPath}
+              leftoverEmailLink={leftoverEmailLink}
             />
           </CoachApplyAccount>
         </div>
       </main>
     );
   }
+  await recordFunnelEvent({
+    audience: "coach",
+    event: "account_created",
+    userId: viewer.userId,
+  });
   const saved = await loadSignupDraft({
     audience: "coach",
     token: await draftResumeToken(query.draft),
@@ -145,7 +160,7 @@ async function CoachApply({
       <FunnelBeacon audience="coach" event="dropoff" step="application" />
       <h1>Coach application</h1>
       <p className="lead">
-        Team, age group, county, and agreement to the Coach Code and Terms. A verification link is optional. We email you either way, usually within 24–48 hours.
+        Team, age group, county, and agreement to the Coach Code and Terms. {COACH_TEAM_WEBSITE_OPTIONAL} We email you either way, usually within 24–48 hours.
         {pickupInvite
           ? " This Cooperstown Pickup invite lets a coach apply from any U.S. state. Approval is still by hand."
           : ""}

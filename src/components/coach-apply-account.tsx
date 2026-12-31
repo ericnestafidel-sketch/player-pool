@@ -2,14 +2,13 @@
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { isMetaInAppBrowser } from "@/lib/in-app-browser";
-import { CoachSignupCodeHelp } from "@/components/coach-signup-code-help";
 
 const FORM_WAIT_MS = 5000;
 
 function clerkFormReady(root: ParentNode): boolean {
   return Boolean(
     root.querySelector(
-      '.cl-signUp-root, .cl-rootBox, .cl-card, input[name="emailAddress"], input[name="identifier"], input[name="code"]',
+      '.cl-signUp-root, .cl-rootBox, .cl-card, input[name="emailAddress"], input[name="identifier"], input[name="code"], #coach-signup-email, #signup-code',
     ),
   );
 }
@@ -72,7 +71,6 @@ export function CoachApplyAccount({ children }: { children: ReactNode }) {
           appear.
         </p>
       ) : null}
-      <CoachSignupCodeHelp />
       {children}
       {showFallback ? (
         <div className="coach-form-fallback" role="status">

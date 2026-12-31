@@ -102,7 +102,7 @@ function redirectCoachApply(request: NextRequest) {
   const path = request.nextUrl.pathname.replace(/\/+$/, "") || "/";
   const rest = path.startsWith("/coach/sign-up/") ? path.slice("/coach/sign-up/".length) : "";
   const url = request.nextUrl.clone();
-  url.pathname = rest ? `/coach/apply/${rest}` : "/coach/apply";
+  url.pathname = rest === "sso-callback" ? "/coach/apply/sso-callback" : "/coach/apply";
   return stamp(NextResponse.redirect(url), request);
 }
 

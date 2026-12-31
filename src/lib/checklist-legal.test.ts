@@ -48,8 +48,10 @@ test("coach entry points go to account creation, and the application page does n
   assert.match(how, /href="\/coach\/apply"/);
   assert.doesNotMatch(signUp, /Back to requirements/);
   assert.match(signUp, /Create a coach account/);
-  assert.match(signUp, /forceRedirectUrl=\{applyPath\}/);
+  assert.match(signUp, /CoachSignupAccount/);
+  assert.match(signUp, /applyPath=\{applyPath\}/);
   assert.match(signUp, /"\/coach\/apply"/);
+  assert.doesNotMatch(signUp, /<SignUp/);
   assert.match(signUpRedirect, /\/coach\/apply/);
   assert.match(signIn, /href="\/coach\/apply"/);
   assert.match(signIn, /Parents and coaches sign in here/);

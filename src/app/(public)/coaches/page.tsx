@@ -3,14 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { countOpenNeeds } from "@/lib/board";
 import { openNeedsCopy } from "@/lib/board-rules";
-import { HowApplyingWorks } from "@/components/how-applying-works";
+import { CoachHowApplyingWorks } from "@/components/coach-how-applying-works";
 import { CoachesSignupCtas } from "@/components/coaches-signup-ctas";
 import { FunnelBeacon } from "@/components/funnel-beacon";
 import { NEARBY_MILES } from "@/lib/county-distance";
 import { launchStates } from "@/lib/launch";
 import { BreadcrumbJsonLd } from "@/components/site-jsonld";
 import { publicMetadata } from "@/lib/seo";
-import { COACH_APPROVAL_WORDING, COACH_PROOF_REQUIREMENT, FOUNDING_COACH_NOTE } from "@/lib/coach-approval-copy";
+import { COACH_APPROVAL_WORDING, FOUNDING_COACH_NOTE } from "@/lib/coach-approval-copy";
 
 export const metadata: Metadata = publicMetadata({
   title: "Find players for a travel team",
@@ -37,8 +37,9 @@ export default async function CoachesPage() {
         a child&apos;s name, town, address, email, or phone.
       </p>
       <p>
-        Coaches use Player Pool free. We hand-approve every coach before any profile opens.{" "}
-        {COACH_PROOF_REQUIREMENT} {COACH_APPROVAL_WORDING} {FOUNDING_COACH_NOTE}
+        Coaches use Player Pool free. Apply with your team name, age group, and county. A team
+        website, tournament listing, or social page is optional, but adding one speeds up approval.{" "}
+        {COACH_APPROVAL_WORDING} {FOUNDING_COACH_NOTE}
       </p>
       <h2>Coach Needs Board</h2>
       <p>
@@ -50,7 +51,7 @@ export default async function CoachesPage() {
       </p>
       <p className="open-needs-count">{openNeedsCopy(openNeeds, launchStates())}</p>
       <CoachesSignupCtas repeat />
-      <HowApplyingWorks />
+      <CoachHowApplyingWorks />
       <h2>What you can search</h2>
       <ul>
         <li>Age group and positions</li>

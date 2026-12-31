@@ -1,7 +1,14 @@
 /** Coach Clerk email-code help. No email address is stored here. */
 
+export const COACH_TEAM_WEBSITE_OPTIONAL = "Team website link is optional (asked in step 2).";
+
+export const COACH_SIGNUP_CODE_STAY = "Enter the 6-digit code we emailed you. Stay on this page.";
+
 export const COACH_SIGNUP_CODE_HELP =
   "Codes can take a minute. Check Spam or Bulk, especially Yahoo, AOL, or school email.";
+
+export const COACH_SIGNUP_EMAIL_LINK_RECOVERY =
+  "That email used a verification link. Stay on this page and enter the 6-digit code we emailed you.";
 
 export const COACH_SIGNUP_RATE_LIMIT =
   "Too many code requests. Wait about 15 minutes, then try once more.";
