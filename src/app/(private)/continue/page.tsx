@@ -46,7 +46,7 @@ async function Continue({
         Coaches apply for access, then wait for review. Parents list a player. A login cannot be both.
       </p>
       <p>
-        <Link className="btn gold" href="/coach/signup">
+        <Link className="btn gold" href="/coach/apply">
           I&apos;m a coach
         </Link>{" "}
         <Link className="btn navy" href="/parent">

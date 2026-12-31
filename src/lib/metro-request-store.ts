@@ -3,8 +3,10 @@ import { metroRequests } from "@/db/schema";
 import { getDb } from "@/db";
 import {
   aggregateMetroCounts,
+  metroIsAlreadyOpen,
   metroRequestAdminCsv,
   metroRequestUtmColumns,
+  metroStateFromKey,
   publicMetroCounts,
   type AdminMetroCount,
   type MetroRequestRecord,
@@ -27,6 +29,7 @@ function asRecord(row: typeof metroRequests.$inferSelect): MetroRequestRecord {
     utmTerm: row.utmTerm,
     landingPage: row.landingPage,
     firstTouchAt: row.firstTouchAt,
+    misrouted: Boolean(row.misrouted) || metroIsAlreadyOpen(metroStateFromKey(row.metroKey)),
   };
 }
 
@@ -34,7 +37,8 @@ function asRecord(row: typeof metroRequests.$inferSelect): MetroRequestRecord {
 export async function saveMetroRequest(
   input: NormalizedMetroRequest,
   touch: UtmTouch | null,
-): Promise<"saved" | "duplicate" | "unavailable"> {
+): Promise<"saved" | "duplicate" | "unavailable" | "already_open"> {
+  if (metroIsAlreadyOpen(metroStateFromKey(input.metroKey))) return "already_open";
   const db = getDb();
   if (!db) return "unavailable";
   try {
@@ -45,6 +49,7 @@ export async function saveMetroRequest(
         metro: input.metro,
         metroKey: input.metroKey,
         role: input.role,
+        misrouted: false,
         ...metroRequestUtmColumns(touch),
       })
       .onConflictDoNothing({
@@ -67,6 +72,7 @@ export async function loadPublicMetroCounts(): Promise<PublicMetroCount[]> {
         metro: metroRequests.metro,
         metroKey: metroRequests.metroKey,
         role: metroRequests.role,
+        misrouted: metroRequests.misrouted,
       })
       .from(metroRequests);
     return publicMetroCounts(rows);

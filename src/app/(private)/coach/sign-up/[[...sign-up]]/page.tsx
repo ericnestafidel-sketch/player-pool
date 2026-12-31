@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { coachApplyHref } from "@/lib/coach-apply-path";
 
 export const metadata = {
   title: "Coach account",
@@ -8,7 +9,7 @@ export const metadata = {
 };
 
 type SignUpParams = { "sign-up"?: string[] };
-type SignUpSearch = { invite?: string };
+type SignUpSearch = Record<string, string | string[] | undefined>;
 
 /** Older coach account URLs continue on /coach/apply, including Clerk's email-link steps. */
 export default function CoachSignUpRedirect({
@@ -35,7 +36,6 @@ async function Redirect({
   await connection();
   const [route, query] = await Promise.all([params, searchParams]);
   const rest = (route["sign-up"] ?? []).filter(Boolean).join("/");
-  const path = rest ? `/coach/apply/${rest}` : "/coach/apply";
-  redirect(query.invite === "1" ? `${path}?invite=1` : path);
+  redirect(coachApplyHref(query, rest));
   return null;
 }

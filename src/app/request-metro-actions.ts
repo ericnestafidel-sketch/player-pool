@@ -3,12 +3,18 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
+  metroAlreadyOpenHref,
+  metroIsAlreadyOpen,
+  metroStateFromKey,
   metroStatusQuery,
+  metroSubmitFunnelStep,
   normalizeMetroRequest,
   safeMetroReturnPath,
   METRO_REQUEST_ANCHOR,
 } from "@/lib/metro-request";
 import { saveMetroRequest } from "@/lib/metro-request-store";
+import { sendMetroConfirmation } from "@/lib/metro-mail";
+import { recordFunnelEvent } from "@/lib/funnel-store";
 import { getDb } from "@/db";
 import {
   consumeRateLimits,
@@ -37,6 +43,14 @@ function redirectWithStatus(path: string, status: "sent" | "invalid" | "limited"
   redirect(`${path}?${metroStatusQuery(status)}#${METRO_REQUEST_ANCHOR}`);
 }
 
+async function recordMetroSubmit(state: string, inState: boolean, role: "coach" | "parent") {
+  await recordFunnelEvent({
+    audience: role,
+    event: "request_metro_submit",
+    step: metroSubmitFunnelStep({ state, inState, role }),
+  });
+}
+
 export async function submitMetroRequest(formData: FormData) {
   const returnTo = safeMetroReturnPath(text(formData.get("returnTo")));
   if (text(formData.get(HONEYPOT_FIELD))) redirectWithStatus(returnTo, "sent");
@@ -58,8 +72,20 @@ export async function submitMetroRequest(formData: FormData) {
   ]);
   if (!allowed) redirectWithStatus(returnTo, "limited");
 
+  const state = metroStateFromKey(normalized.metroKey);
+  const inState = metroIsAlreadyOpen(state);
+  await recordMetroSubmit(state, inState, normalized.role);
+  if (inState) redirect(metroAlreadyOpenHref(normalized.role, state));
+
   const formUtm = text(formData.get("pp_utm"));
   const touch = chooseSignupAttribution(await readUtmCookie(), fallbackUtmTouch({ formValue: formUtm || null }));
   const saved = await saveMetroRequest(normalized, touch);
-  redirectWithStatus(returnTo, saved === "unavailable" ? "error" : "sent");
+  if (saved === "saved") {
+    try {
+      await sendMetroConfirmation(normalized.email, normalized.metro);
+    } catch (error) {
+      console.error("Could not send the metro waitlist confirmation", error instanceof Error ? error.name : "");
+    }
+  }
+  redirectWithStatus(returnTo, saved === "unavailable" || saved === "already_open" ? "error" : "sent");
 }

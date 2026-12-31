@@ -11,6 +11,10 @@ const CLIENT_EVENTS = [
   "preview_view",
   "account_start",
   "dropoff",
+  "coaches_view",
+  "coaches_cta_click",
+  "request_metro_view",
+  "coach_apply_view",
 ] as const;
 
 /** Browser beacon for early parent steps and drop-off. Account and publish stay on the server. */

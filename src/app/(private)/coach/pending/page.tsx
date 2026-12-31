@@ -27,7 +27,7 @@ async function Pending() {
   await connection();
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
-  if (viewer.role !== "coach") redirect("/coach/signup");
+  if (viewer.role !== "coach") redirect("/coach/apply");
   if (viewer.coachStatus === "approved") redirect("/coach/search");
   const db = getDb();
   let team = "";

@@ -9,7 +9,7 @@ export async function requireParentActor(): Promise<string> {
   if (!viewer) redirect("/sign-in");
   if (!viewer.emailVerified) redirect(VERIFY_EMAIL_PATH);
   if (!usesParentArea(viewer)) {
-    redirect(viewer.role === "coach" || viewer.signupIntent === "coach" ? "/coach/signup" : "/access-denied");
+    redirect(viewer.role === "coach" || viewer.signupIntent === "coach" ? "/coach/apply" : "/access-denied");
   }
   if (viewer.role === "admin") {
     const ready = await ensureParentProfile(viewer.userId);

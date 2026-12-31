@@ -58,8 +58,9 @@ async function Metros() {
       <h1>Metro requests</h1>
       <p className="lead">
         Counts by metro, split into coaches and parents. A metro opens at {METRO_COACH_THRESHOLD} coach
-        requests or {METRO_PARENT_THRESHOLD} parent requests. This page shows counts only. The CSV export
-        includes the waitlist emails so we can write when a metro opens.
+        requests or {METRO_PARENT_THRESHOLD} parent requests. In-state Indiana, Illinois, and Ohio rows
+        stay stored, are marked misrouted, and do not count. The request list below is admin-only and
+        includes waitlist emails. After the in-state guardrail, new in-state submits should be 0.
       </p>
       <p>
         <Link href="/admin/metros/export">Download CSV</Link>
@@ -91,6 +92,37 @@ async function Metros() {
                     <td>{progressLabel(row.coaches, row.coachThreshold)}</td>
                     <td>{progressLabel(row.parents, row.parentThreshold)}</td>
                     <td>{row.opened ? "Reached" : "Open"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </section>
+      <section className="section-card">
+        <h2>Each metro request</h2>
+        <p className="meta">Admin only. Emails stay off public pages.</p>
+        {data.rows.length === 0 ? <p className="meta">No metro requests yet.</p> : null}
+        {data.rows.length > 0 ? (
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Email</th>
+                  <th>Metro</th>
+                  <th>Role</th>
+                  <th>Created</th>
+                  <th>Misrouted</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.rows.map((row) => (
+                  <tr key={`${row.email}:${row.metroKey}:${row.createdAt.toISOString()}`}>
+                    <td>{row.email}</td>
+                    <td>{row.metro}</td>
+                    <td>{row.role}</td>
+                    <td>{row.createdAt.toISOString()}</td>
+                    <td>{row.misrouted ? "Yes" : "No"}</td>
                   </tr>
                 ))}
               </tbody>

@@ -127,7 +127,7 @@ test("the empty state is the exact honest copy with both buttons and no Need car
     "Post an open spot free",
     "List your player",
     'href="/sign-up?ref=seo-indy12u"',
-    'href="/coach/sign-up"',
+    'href="/coach/apply"',
   ]) {
     assert.ok(html.includes(text), text);
   }

@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Last updated December 30, 2026**
+**Last updated December 31, 2026**
 
 **Effective December 24, 2026**
 
@@ -20,7 +20,7 @@ Player Pool **is not** a team, league, club, recruiter, agent, or tournament org
 
 **No guarantee of results.** We don't promise that any player will be viewed, contacted, invited to a tryout, offered a roster spot, or given playing time, or that any team or Coach is a good fit.
 
-**Request Your Metro.** Player Pool is open in Indiana, Illinois, and Ohio. If you are outside that area, you may request your metro with an email, a city and state, and a coach-or-parent choice. That request is a waitlist. It does not create an account, list a player, or open search. We do not ask for a child's name, age, or other child information. A metro opens at 25 coach requests or 50 parent requests. We do not promise a date. We may email the waitlist address when that metro opens. Public pages show metro counts only, never emails or names. The Privacy Policy explains how we store and use that email.
+**Request Your Metro.** Player Pool is open in Indiana, Illinois, and Ohio. If you are outside that area, you may request your metro with an email, a city and state, and a coach-or-parent choice. That request is a waitlist. It does not create an account, list a player, or open search. A metro already in Indiana, Illinois, or Ohio is not added to the waitlist. We do not ask for a child's name, age, or other child information. A metro opens at 25 coach requests or 50 parent requests. We do not promise a date. If you join the waitlist, we email that address to confirm that no account was created and what happens next. We may also email the waitlist address when that metro opens. Public pages show metro counts only, never emails or names. The Privacy Policy explains how we store and use that email.
 
 ---
 

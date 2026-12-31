@@ -3,6 +3,8 @@
  * Emails stay on the admin list and CSV. No child name, age, or account.
  */
 
+import { alreadyOpenQuery, COACH_APPLY_PATH } from "@/lib/coach-apply-path";
+import { isLaunchState, launchStateNames } from "@/lib/launch";
 import { isUsState, US_STATES, type UsState } from "@/lib/states";
 import { utmColumns, type UtmTouch } from "@/lib/utm";
 
@@ -11,10 +13,15 @@ export const METRO_COACH_THRESHOLD = 25;
 export const METRO_PARENT_THRESHOLD = 50;
 export const METRO_PUBLIC_TOP_LIMIT = 8;
 
+export const METRO_BLOCK_LABEL =
+  "Outside IN/IL/OH? Request your metro. This does not create an account.";
 export const METRO_INTRO =
-  "Now open in Indiana, Illinois, and Ohio. Not in your area yet? Request your metro — we open where demand stacks.";
+  "Outside IN/IL/OH? Request your metro. This does not create an account. Player Pool is already open in Indiana, Illinois, and Ohio.";
 export const METRO_THRESHOLD_COPY = "A metro opens at 25 coach requests or 50 parent requests.";
-export const METRO_CONFIRMATION = "You're on the list. We'll email you when your metro opens.";
+export const METRO_CONFIRMATION =
+  "You're on the list. This did not create an account. We'll email you when your metro opens. We do not promise a date.";
+export const METRO_CONFIRMATION_NEXT =
+  "No account was created. If you coach or have a player in Indiana, Illinois, or Ohio, create an account instead. Out-of-state metros stay on this waitlist until they open.";
 export const METRO_VALIDATION_MESSAGE =
   "Check the email, metro, and coach or parent choice. Use a real email and a city plus state, like Nashville, TN.";
 
@@ -117,6 +124,7 @@ export type MetroRequestRecord = NormalizedMetroRequest & {
   utmTerm: string | null;
   landingPage: string | null;
   firstTouchAt: Date | null;
+  misrouted: boolean;
 };
 
 export type PublicMetroCount = {
@@ -207,6 +215,54 @@ export function normalizeMetro(value: string): NormalizedMetro | null {
   };
 }
 
+export function metroStateFromKey(metroKey: string): string {
+  const state = metroKey.split("|").at(-1)?.trim().toUpperCase() ?? "";
+  return isUsState(state) ? state : "";
+}
+
+/** Indiana, Illinois, and Ohio are already open. Those metros are not waitlist requests. */
+export function metroIsAlreadyOpen(metroOrState: string): boolean {
+  const normalized = normalizeMetro(metroOrState);
+  if (normalized) return isLaunchState(normalized.state);
+  return isLaunchState(metroOrState);
+}
+
+export function metroRequestCountsTowardThreshold(
+  row: Pick<NormalizedMetroRequest, "metroKey"> & { misrouted?: boolean },
+): boolean {
+  if (row.misrouted) return false;
+  const state = metroStateFromKey(row.metroKey);
+  return Boolean(state) && !isLaunchState(state);
+}
+
+export function metroAlreadyOpenCopy(state: string, role: MetroRequestRole): string {
+  const names: Record<string, string> = { IN: "Indiana", IL: "Illinois", OH: "Ohio" };
+  const name = names[state.trim().toUpperCase()] ?? launchStateNames("or");
+  if (role === "parent") {
+    return `You're already in — ${name} is open. List your player. This waitlist did not create an account.`;
+  }
+  return `You're already in — ${name} is open. Create your free coach account. This waitlist did not create an account.`;
+}
+
+export function metroAlreadyOpenHref(role: MetroRequestRole, state: string): string {
+  const query = alreadyOpenQuery(state);
+  return role === "parent" ? `/sign-up${query}` : `${COACH_APPLY_PATH}${query}`;
+}
+
+export function metroAlreadyOpenFromQuery(value: string | string[] | undefined | null): string | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  const state = (raw ?? "").trim().toUpperCase();
+  return isLaunchState(state) ? state : null;
+}
+
+export function metroSubmitFunnelStep(input: {
+  state: string;
+  inState: boolean;
+  role: MetroRequestRole;
+}): string {
+  return `${input.state}:${input.inState ? "in" : "out"}:${input.role}`.slice(0, 40);
+}
+
 export function metroRequestIsValid(input: MetroRequestInput): boolean {
   return normalizeMetroRequest(input) !== null;
 }
@@ -238,10 +294,11 @@ function countKey(row: Pick<NormalizedMetroRequest, "metroKey" | "metro">): stri
 }
 
 export function aggregateMetroCounts(
-  rows: readonly Pick<NormalizedMetroRequest, "metro" | "metroKey" | "role">[],
+  rows: readonly (Pick<NormalizedMetroRequest, "metro" | "metroKey" | "role"> & { misrouted?: boolean })[],
 ): AdminMetroCount[] {
   const map = new Map<string, AdminMetroCount>();
   for (const row of rows) {
+    if (!metroRequestCountsTowardThreshold(row)) continue;
     const key = countKey(row);
     let entry = map.get(key);
     if (!entry) {
@@ -273,7 +330,7 @@ export function aggregateMetroCounts(
 }
 
 export function publicMetroCounts(
-  rows: readonly Pick<NormalizedMetroRequest, "metro" | "metroKey" | "role">[],
+  rows: readonly (Pick<NormalizedMetroRequest, "metro" | "metroKey" | "role"> & { misrouted?: boolean })[],
   limit = METRO_PUBLIC_TOP_LIMIT,
 ): PublicMetroCount[] {
   return aggregateMetroCounts(rows)
@@ -306,6 +363,7 @@ export function metroRequestAdminCsv(rows: readonly MetroRequestRecord[]): strin
     "utm_term",
     "landing_page",
     "first_touch_at",
+    "misrouted",
   ];
   const lines = [header.join(",")];
   const sorted = [...rows].sort(
@@ -325,6 +383,7 @@ export function metroRequestAdminCsv(rows: readonly MetroRequestRecord[]): strin
         row.utmTerm ?? "",
         row.landingPage ?? "",
         row.firstTouchAt?.toISOString() ?? "",
+        row.misrouted ? "true" : "false",
       ]
         .map((cell) => csvCell(cell))
         .join(","),

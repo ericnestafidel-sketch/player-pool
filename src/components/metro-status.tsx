@@ -1,5 +1,6 @@
 import {
   METRO_CONFIRMATION,
+  METRO_CONFIRMATION_NEXT,
   METRO_VALIDATION_MESSAGE,
   type MetroFormStatus,
 } from "@/lib/metro-request";
@@ -7,9 +8,10 @@ import {
 export function MetroStatusMessages({ status }: { status: MetroFormStatus }) {
   if (status === "sent") {
     return (
-      <p className="status-badge badge-ok" role="status">
-        {METRO_CONFIRMATION}
-      </p>
+      <div className="status-badge badge-ok" role="status">
+        <p>{METRO_CONFIRMATION}</p>
+        <p>{METRO_CONFIRMATION_NEXT}</p>
+      </div>
     );
   }
   if (status === "invalid") return <p className="field-error">{METRO_VALIDATION_MESSAGE}</p>;

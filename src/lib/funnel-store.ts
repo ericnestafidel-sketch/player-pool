@@ -124,6 +124,75 @@ export async function loadFunnelSummary(): Promise<FunnelSummary | null> {
   return summarizeFunnel(events);
 }
 
+export type CoachLoopFunnelCounts = {
+  coachesView: number;
+  coachesCtaClick: number;
+  requestMetroView: number;
+  requestMetroSubmit: number;
+  requestMetroInState: number;
+  coachApplyView: number;
+  coachAccountCreated: number;
+  coachApplicationSubmitted: number;
+};
+
+function emptyCoachLoopCounts(): CoachLoopFunnelCounts {
+  return {
+    coachesView: 0,
+    coachesCtaClick: 0,
+    requestMetroView: 0,
+    requestMetroSubmit: 0,
+    requestMetroInState: 0,
+    coachApplyView: 0,
+    coachAccountCreated: 0,
+    coachApplicationSubmitted: 0,
+  };
+}
+
+/** Anonymous coach-landing counts. In-state metro submits should stay at 0 after the guardrail. */
+export async function loadCoachLoopFunnel(): Promise<CoachLoopFunnelCounts | null> {
+  const db = getDb();
+  if (!db) return null;
+  try {
+    const rows = await db
+      .select({
+        sessionKey: funnelEvents.sessionKey,
+        audience: funnelEvents.audience,
+        event: funnelEvents.event,
+        step: funnelEvents.step,
+        isTest: funnelEvents.isTest,
+      })
+      .from(funnelEvents);
+    const testSessions = new Set(rows.filter((row) => row.isTest).map((row) => `${row.audience}:${row.sessionKey}`));
+    const kept = rows.filter((row) => !testSessions.has(`${row.audience}:${row.sessionKey}`));
+    const sessions = (event: string, pred?: (step: string) => boolean, audience?: string) =>
+      new Set(
+        kept
+          .filter(
+            (row) =>
+              row.event === event &&
+              (!pred || pred(row.step)) &&
+              (!audience || row.audience === audience),
+          )
+          .map((row) => `${row.audience}:${row.sessionKey}`),
+      ).size;
+    return {
+      coachesView: sessions("coaches_view"),
+      coachesCtaClick: sessions("coaches_cta_click"),
+      requestMetroView: sessions("request_metro_view"),
+      requestMetroSubmit: sessions("request_metro_submit"),
+      requestMetroInState: sessions("request_metro_submit", (step) => step.includes(":in:")),
+      coachApplyView: sessions("coach_apply_view", undefined, "coach") || sessions("start", undefined, "coach"),
+      coachAccountCreated: sessions("account_created", undefined, "coach"),
+      coachApplicationSubmitted:
+        sessions("coach_application_submitted", undefined, "coach") ||
+        sessions("account_created", undefined, "coach"),
+    };
+  } catch (error) {
+    console.error("Could not load coach landing funnel counts", error instanceof Error ? error.name : "");
+    return emptyCoachLoopCounts();
+  }
+}
+
 /** Anonymous count of signed resume-link opens. No email or child details. */
 export async function countResumeLinkClicks(): Promise<number> {
   const db = getDb();

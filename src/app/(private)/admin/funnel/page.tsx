@@ -13,7 +13,8 @@ import { clerkSaysAdmin, getRequestViewer } from "@/lib/viewer";
 import { sendRescueEmails } from "./actions";
 import { loadPickupAdminCounts } from "@/lib/cooperstown-pickup-store";
 import { countDraftResumeReminders } from "@/lib/draft-store";
-import { countResumeLinkClicks } from "@/lib/funnel-store";
+import { countResumeLinkClicks, loadCoachLoopFunnel } from "@/lib/funnel-store";
+import { loadAdminMetroRequests } from "@/lib/metro-request-store";
 
 export const metadata: Metadata = {
   title: "Signup funnel",
@@ -95,12 +96,15 @@ async function Funnel({
       </main>
     );
   }
-  const [summary, pickup, resumeSent, resumeClicks] = await Promise.all([
+  const [summary, pickup, resumeSent, resumeClicks, coachLoop, metros] = await Promise.all([
     loadFunnelSummary(),
     loadPickupAdminCounts(),
     countDraftResumeReminders(),
     countResumeLinkClicks(),
+    loadCoachLoopFunnel(),
+    loadAdminMetroRequests(),
   ]);
+  const misroutedMetros = metros?.rows.filter((row) => row.misrouted).length ?? 0;
   return (
     <main className="admin">
       <AdminNav />
@@ -116,6 +120,24 @@ async function Funnel({
           </li>
         </ul>
         <p className="meta">Counts only. No player names or parent contact details.</p>
+      </section>
+      <section className="section-card" id="coach-landing">
+        <h2>Coach landing and metro requests</h2>
+        <ul>
+          <li>Coaches page views: {coachLoop?.coachesView ?? 0}</li>
+          <li>Create-account CTA clicks: {coachLoop?.coachesCtaClick ?? 0}</li>
+          <li>Request-metro views: {coachLoop?.requestMetroView ?? 0}</li>
+          <li>Request-metro submits: {coachLoop?.requestMetroSubmit ?? 0}</li>
+          <li>In-state metro submits: {coachLoop?.requestMetroInState ?? 0}</li>
+          <li>Coach apply views: {coachLoop?.coachApplyView ?? 0}</li>
+          <li>Coach accounts created: {coachLoop?.coachAccountCreated ?? 0}</li>
+          <li>Coach applications submitted: {coachLoop?.coachApplicationSubmitted ?? 0}</li>
+          <li>Stored misrouted metro rows: {misroutedMetros}</li>
+        </ul>
+        <p className="meta">
+          Counts only. No email, metro city, or child information. After the in-state guardrail, in-state
+          metro submits should be 0. Any later in-state submit is a bug.
+        </p>
       </section>
       <p className="lead">
         Counts are anonymous and split by parent and coach. TEST profiles are excluded. Activation is a

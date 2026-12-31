@@ -29,7 +29,7 @@ async function Profile() {
   await connection();
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
-  if (viewer.role !== "coach") redirect("/coach/signup");
+  if (viewer.role !== "coach") redirect("/coach/apply");
   const db = getDb();
   if (!db) {
     return (
@@ -53,7 +53,7 @@ async function Profile() {
     .from(coaches)
     .where(eq(coaches.userId, viewer.userId))
     .limit(1);
-  if (!row) redirect("/coach/signup");
+  if (!row) redirect("/coach/apply");
   const coach = toPublicCoach(row);
   const approved = row.status === "approved";
   return (

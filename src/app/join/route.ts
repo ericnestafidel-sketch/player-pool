@@ -28,7 +28,7 @@ export async function GET(request: Request) {
   } catch {
     alreadyCoach = false;
   }
-  const destination = new URL(alreadyCoach ? "/join/already" : "/coach/signup", url.origin);
+  const destination = new URL(alreadyCoach ? "/join/already" : "/coach/apply", url.origin);
   if (!alreadyCoach) destination.searchParams.set("invite", "1");
   const response = NextResponse.redirect(destination);
   if (touch.setCookie && touch.cookie) {

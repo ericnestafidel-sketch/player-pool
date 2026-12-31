@@ -38,7 +38,7 @@ async function ParentHome() {
   await connection();
   const viewer = await getRequestViewer();
   if (!viewer) redirect("/sign-in");
-  if (viewer.role === "coach" || viewer.signupIntent === "coach") redirect("/coach/signup");
+  if (viewer.role === "coach" || viewer.signupIntent === "coach") redirect("/coach/apply");
   if (!getDb()) {
     return (
       <main className="parent-panel">
@@ -90,7 +90,7 @@ async function ParentHome() {
           </button>
         </form>
         <p className="meta">
-          Coaches should <Link href="/coach/signup">request access</Link> with a coach login instead.
+          Coaches should <Link href="/coach/apply">request access</Link> with a coach login instead.
         </p>
       </main>
     );

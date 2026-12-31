@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RequestMetroPanel } from "@/components/request-metro";
-import { METRO_INTRO, METRO_THRESHOLD_COPY } from "@/lib/metro-request";
+import { METRO_BLOCK_LABEL, METRO_INTRO, METRO_THRESHOLD_COPY } from "@/lib/metro-request";
 
 test("the public capture shows exact copy, counts only, and no child fields", () => {
   const html = renderToStaticMarkup(
@@ -13,6 +13,7 @@ test("the public capture shows exact copy, counts only, and no child fields", ()
       status={null}
     />,
   );
+  assert.ok(html.includes(METRO_BLOCK_LABEL));
   assert.ok(html.includes(METRO_INTRO));
   assert.ok(html.includes(METRO_THRESHOLD_COPY));
   assert.ok(html.includes('id="request-metro"'));
@@ -26,7 +27,8 @@ test("the public capture shows exact copy, counts only, and no child fields", ()
   assert.ok(html.includes('value="parent"'));
   assert.doesNotMatch(html, /kid name|child.?name|birth year|player age|age group/i);
   assert.doesNotMatch(html, /@example\.com|pat@/);
-  assert.doesNotMatch(html, /create an account|sign up/i);
+  assert.match(html, /does not create an account/i);
+  assert.doesNotMatch(html, /sign up/i);
 });
 
 test("a successful submit shows the confirmation and still hides emails", () => {
@@ -36,11 +38,12 @@ test("a successful submit shows the confirmation and still hides emails", () => 
       status="sent"
     />,
   );
-  assert.ok(html.includes("You&#x27;re on the list. We&#x27;ll email you when your metro opens."));
+  assert.ok(html.includes("You&#x27;re on the list. This did not create an account."));
+  assert.ok(html.includes("No account was created."));
   assert.doesNotMatch(html, /@example\.com|pat@/);
 });
 
-test("placement stays off the hero and on the footer, board, and coaches page", () => {
+test("placement stays off the hero and coaches page, and stays on the footer and board", () => {
   const hero = readFileSync(path.join(process.cwd(), "src/components/home-hero.tsx"), "utf8");
   const home = readFileSync(path.join(process.cwd(), "src/app/(public)/page.tsx"), "utf8");
   const footer = readFileSync(path.join(process.cwd(), "src/components/footer.tsx"), "utf8");
@@ -58,6 +61,7 @@ test("placement stays off the hero and on the footer, board, and coaches page", 
   assert.ok(section.indexOf("await connection()") < section.indexOf("loadPublicMetroCounts()"));
   assert.match(board, /RequestMetroSection/);
   assert.match(board, /request-metro-below/);
-  assert.match(coaches, /RequestMetroSection/);
+  assert.doesNotMatch(coaches, /RequestMetroSection/);
+  assert.match(coaches, /\/request-metro/);
   assert.match(hero, /Need a player\? Need a team\? Player Pool/);
 });

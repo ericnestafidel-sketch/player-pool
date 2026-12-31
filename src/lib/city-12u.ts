@@ -105,7 +105,7 @@ export const CINCINNATI_12U: City12u = {
   faq: cityFaq("The Cincinnati area", "Ohio", CINCINNATI_COUNTIES),
 };
 
-export const CITY_COACH_SIGNUP_HREF = "/coach/sign-up";
+export const CITY_COACH_SIGNUP_HREF = "/coach/apply";
 
 export function isCityCounty(city: City12u, state: string, county: string | null): boolean {
   if (state.trim().toUpperCase() !== city.state || !county) return false;

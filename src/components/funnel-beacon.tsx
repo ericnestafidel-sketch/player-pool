@@ -11,7 +11,16 @@ export function FunnelBeacon({
   step = "",
 }: {
   audience: FunnelAudience;
-  event: Extract<FunnelEventName, "start" | "draft_start" | "dropoff">;
+  event: Extract<
+    FunnelEventName,
+    | "start"
+    | "draft_start"
+    | "dropoff"
+    | "coaches_view"
+    | "coaches_cta_click"
+    | "request_metro_view"
+    | "coach_apply_view"
+  >;
   step?: string;
 }) {
   useEffect(() => {

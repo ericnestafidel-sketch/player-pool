@@ -61,7 +61,7 @@ async function SignInGate({
       <h1>Sign in</h1>
       <p className="lead">
         Parents and coaches sign in here. New coaches{" "}
-        <Link href="/coach/sign-up">create a coach account</Link>, then send team details for review.
+        <Link href="/coach/apply">create a coach account</Link>, then send team details for review.
         You will not see players until that application is approved.
       </p>
       <SignIn
