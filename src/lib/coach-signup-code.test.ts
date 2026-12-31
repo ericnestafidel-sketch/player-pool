@@ -20,11 +20,13 @@ test("coach email-code help mentions delay and Spam or Bulk for Yahoo, AOL, and 
   );
   const apply = readFileSync(path.join(process.cwd(), "src/app/(private)/coach/apply/[[...apply]]/page.tsx"), "utf8");
   const account = readFileSync(path.join(process.cwd(), "src/components/coach-apply-account.tsx"), "utf8");
-  const help = readFileSync(path.join(process.cwd(), "src/components/coach-signup-code-help.tsx"), "utf8");
+  const form = readFileSync(path.join(process.cwd(), "src/components/coach-signup-account.tsx"), "utf8");
   assert.match(apply, /CoachApplyAccount/);
-  assert.match(account, /CoachSignupCodeHelp/);
-  assert.match(help, /COACH_SIGNUP_CODE_HELP/);
-  assert.match(help, /coachSignupRateLimitMessage/);
+  assert.match(apply, /CoachSignupAccount/);
+  assert.match(form, /COACH_SIGNUP_CODE_HELP/);
+  assert.match(form, /coachSignupRateLimitMessage/);
+  assert.match(form, /COACH_SIGNUP_CODE_STAY/);
+  assert.match(account, /coach-signup-email/);
   assert.equal(isCoachEmailCodeStep("/coach/apply/verify-email-address"), true);
   assert.equal(isCoachEmailCodeStep("/coach/apply", "Verify your email"), true);
   assert.equal(isCoachEmailCodeStep("/coach/apply", "Create a coach account"), false);

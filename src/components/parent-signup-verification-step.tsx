@@ -19,6 +19,10 @@ export function ParentSignupVerificationStep({
   onVerify,
   onResend,
   onChangeEmail,
+  submitLabel = "Verify and publish",
+  lead = "Enter the 6-digit code from your email. No password is required.",
+  spamHelp = "If you don't see the email within a minute, check your spam or promotions folder.",
+  extraHelp,
 }: {
   code: string;
   verifying: boolean;
@@ -31,6 +35,10 @@ export function ParentSignupVerificationStep({
   onVerify: () => void;
   onResend?: () => void;
   onChangeEmail?: () => void;
+  submitLabel?: string;
+  lead?: string;
+  spamHelp?: string;
+  extraHelp?: string;
 }) {
   const ready = signupVerificationCodeReady(code);
   const waitSeconds = signupCodeResendWaitSeconds(resendSentAt, now);
@@ -55,12 +63,13 @@ export function ParentSignupVerificationStep({
 
   return (
     <form onSubmit={onSubmit}>
-      <p className="draft-preview-lead">
-        Enter the 6-digit code from your email. No password is required.
-      </p>
-      <p className="draft-verify-help">
-        If you don&apos;t see the email within a minute, check your spam or promotions folder.
-      </p>
+      <p className="draft-preview-lead">{lead}</p>
+      <p className="draft-verify-help">{spamHelp}</p>
+      {extraHelp ? (
+        <p className="meta coach-code-help" role="note">
+          {extraHelp}
+        </p>
+      ) : null}
       <label htmlFor="signup-code">Verification code</label>
       <input
         id="signup-code"
@@ -76,7 +85,7 @@ export function ParentSignupVerificationStep({
         onPaste={onPaste}
       />
       <button type="submit" className="btn gold draft-preview-cta" disabled={!ready || verifying}>
-        Verify and publish
+        {submitLabel}
       </button>
       {resent ? (
         <p className="draft-preview-note" role="status">

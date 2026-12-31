@@ -94,4 +94,12 @@ test("legacy coach signup URLs keep UTM, ref, and pickup on /coach/apply", async
   assert.match(signupLocation, /\/coach\/apply\?/);
   assert.match(signupLocation, /utm_source=flyer/);
   assert.match(signupLocation, /invite=1/);
+  const leftover = await proxy(
+    new NextRequest("https://player-pool.net/coach/sign-up/verify-email-address?utm_source=fb"),
+    {} as never,
+  );
+  const leftoverLocation = leftover?.headers.get("location") ?? "";
+  assert.match(leftoverLocation, /\/coach\/apply\?/);
+  assert.match(leftoverLocation, /utm_source=fb/);
+  assert.doesNotMatch(leftoverLocation, /verify-email-address/);
 });
