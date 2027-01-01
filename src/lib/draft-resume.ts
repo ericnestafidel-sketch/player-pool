@@ -31,6 +31,27 @@ export function canSendDraftResumeReminder(draft: DraftResumeReminder, now: Date
   return now.getTime() - draft.updatedAt.getTime() >= DRAFT_RESUME_STALL_MS;
 }
 
+export type RequestedDraftResume = {
+  email: string | null;
+  resumeSentAt: Date | null;
+  rescueSentAt: Date | null;
+  unsubscribedAt: Date | null;
+  completedAt: Date | null;
+  audience: string;
+};
+
+/**
+ * A parent-requested finish-later link uses the same one-email budget as the
+ * unfinished-listing reminder. Send immediately, never after finish, unsubscribe,
+ * or a prior resume or rescue email.
+ */
+export function canSendRequestedDraftResume(draft: RequestedDraftResume): boolean {
+  if (draft.audience !== "parent") return false;
+  if (!draft.email) return false;
+  if (draft.resumeSentAt || draft.rescueSentAt || draft.unsubscribedAt || draft.completedAt) return false;
+  return true;
+}
+
 export function signDraftResumeToken(draftId: string, now = new Date()): string | null {
   if (!UUID_RE.test(draftId)) return null;
   return signActionToken({
@@ -79,6 +100,34 @@ export function draftResumeUrl(token: string): string {
 
 export function draftDeleteUrl(token: string): string {
   return `${siteOrigin()}/draft/delete/${token}`;
+}
+
+export const DRAFT_FINISH_LATER_SUBJECT = "Your Player Pool listing link";
+
+export function draftFinishLaterCopy(input: {
+  resumeUrl: string;
+  unsubscribeUrl: string;
+  deleteUrl: string;
+}): { subject: string; text: string } {
+  const text = [
+    "You asked for a link to finish your Player Pool listing later.",
+    "",
+    "Use this link to return to the same draft and finish. It does not start over, and it does not sign anyone in.",
+    input.resumeUrl,
+    "",
+    "This email does not include a player's name or any contact information. The link expires in 7 days and only reopens this draft.",
+    "",
+    "This is the one unfinished-listing email for this draft. We will not send another reminder.",
+    "",
+    "Stop this email:",
+    input.unsubscribeUrl,
+    "",
+    "Delete this draft:",
+    input.deleteUrl,
+    "",
+    "The Player Pool team",
+  ].join("\n");
+  return { subject: DRAFT_FINISH_LATER_SUBJECT, text };
 }
 
 export function draftResumeReminderCopy(input: {

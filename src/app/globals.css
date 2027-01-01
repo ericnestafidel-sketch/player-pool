@@ -654,6 +654,10 @@ footer .tournament-links a{margin:0 0 0 8px}
 .draft-preview-publish-bar{position:sticky;bottom:0;z-index:2;margin:8px -12px 0;padding:10px 12px 12px;background:var(--bg);border-top:1px solid var(--border);box-shadow:0 -8px 16px rgba(15,42,74,.08)}
 .draft-preview-match{font-weight:700;color:var(--navy)}
 .draft-preview-email{margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--border)}
+.draft-preview-finish-later{margin:12px 0 8px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--white)}
+.draft-preview-finish-later-title{margin:0 0 4px;color:var(--navy);font-weight:700;font-size:.9rem}
+.draft-preview-finish-later label{display:block;font-size:12px;font-weight:700;color:var(--navy);margin:8px 0 4px}
+.draft-preview-finish-later-cta{display:block;width:100%;min-height:44px;margin:4px 0 0;font-size:.95rem}
 .draft-verify-help{margin:0 0 8px;font-size:.85rem;line-height:1.35;color:var(--muted)}
 .draft-verify-actions{display:flex;flex-wrap:wrap;gap:4px 8px;margin:8px 0 0}
 .draft-preview input[readonly]{background:#eef1f5;color:var(--muted)}
