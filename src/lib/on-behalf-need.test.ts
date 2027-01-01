@@ -93,6 +93,12 @@ test("on-behalf note filter blocks emails, phones, links, names, schools, and to
   assert.match(boardOnBehalfNoteError("See https://example.com") ?? "", /links/);
   assert.match(boardOnBehalfNoteError("DM us on Instagram") ?? "", /social/);
   assert.match(boardOnBehalfNoteError("Ask for John Smith") ?? "", /name/);
+  assert.equal(
+    boardOnBehalfNoteError(
+      "1-2 openings for the 2027 Spring / Summer season! Competitive AA / AAA environment. (Will play both). ALL POSITIONS WILL BE CONSIDERED, INCLUDING INFIELD! Our own 6 field complex • 7,000+ sqft private indoor facility with 24/7 access (reservation and some walk-in availability). • Professional training staff • Private and small group lessons • 9-10 tournaments (including 1 out of state) Late Winter Indoor Practices start January 15th!",
+    ),
+    null,
+  );
   assert.match(boardOnBehalfNoteError("Players from Carmel High School welcome") ?? "", /school/);
   // Player-profile notes keep the town filter.
   assert.match(notePrivacyError("Tournament in Fishers") ?? "", /town/);
