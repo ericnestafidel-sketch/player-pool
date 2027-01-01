@@ -61,6 +61,7 @@ test("county names, state names, and ordinary baseball notes are allowed", () =>
     "Need a Major level pitcher, travel only.",
     "Players aged 12U to 13U welcome in Central Indiana",
     "We play in the Hoosier State and travel up to two hours.",
+    "1-2 openings for the 2027 Spring / Summer season! Competitive AA / AAA environment. (Will play both). ALL POSITIONS WILL BE CONSIDERED, INCLUDING INFIELD! Our own 6 field complex • 7,000+ sqft private indoor facility with 24/7 access (reservation and some walk-in availability). • Professional training staff • Private and small group lessons • 9-10 tournaments (including 1 out of state) Late Winter Indoor Practices start January 15th!",
   ]) {
     assert.equal(boardNoteError(note), null, note);
   }
@@ -82,6 +83,12 @@ test("email, phone, link, school, and name checks still apply to notes", () => {
   assert.match(boardNoteError("See https://example.com") ?? "", /link/);
   assert.match(boardNoteError("Players from Carmel High School welcome") ?? "", /school|town/);
   assert.match(boardNoteError("Ask for John Smith") ?? "", /name/);
+  assert.equal(
+    boardNoteError("Ask for John Smith"),
+    'Notes cannot include a person\'s name ("John Smith"). Try lowercase.',
+  );
+  assert.match(boardNoteError("coach Mike Davis") ?? "", /name/);
+  assert.match(boardNoteError("Jake Miller") ?? "", /name/);
 });
 
 test("event names cannot name a town either", () => {

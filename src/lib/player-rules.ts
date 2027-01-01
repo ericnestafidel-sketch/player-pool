@@ -749,24 +749,96 @@ const RELATION_NAME_RE =
 const NAMED_RE = /\b(?:name is|named|called|goes by)\s+[A-Z][a-z]+\b/i;
 const NAME_PAIR_RE = /\b([A-Z][a-z]+)\s+([A-Z][a-z]+)\b/g;
 
-/** Capitalized word pairs that are baseball or place terms, not names. */
+/**
+ * Capitalized words that show up in baseball, facility, and marketing notes.
+ * A Title Case pair is treated as a person name only when neither word is in
+ * this set (or when the first word is a common first name and the second is not).
+ */
 const NOT_NAME_WORDS = new Set(
   [
-    "player", "pool", "travel", "baseball", "softball", "team", "teams", "league", "little",
-    "high", "school", "middle", "club", "select", "all", "star", "stars", "perfect", "game",
-    "games", "world", "series", "state", "county", "indy", "ball", "summer", "spring", "fall",
-    "winter", "new", "north", "south", "east", "west", "central", "elite", "prospects",
+    "player", "players", "pool", "travel", "baseball", "softball", "team", "teams", "league", "leagues",
+    "little", "high", "school", "schools", "middle", "club", "clubs", "select", "all", "star", "stars",
+    "perfect", "game", "games", "world", "series", "state", "county", "indy", "ball", "summer", "spring",
+    "fall", "winter", "new", "north", "south", "east", "west", "central", "elite", "prospect", "prospects",
     "tournament", "tournaments", "showcase", "showcases", "triple", "crown", "premier",
     "indiana", "illinois", "ohio", "co", "counties", "kentucky", "michigan", "hoosier", "hoosiers", "diamond",
-    "directory", "coach", "pitcher", "catcher", "infield", "outfield", "slugger", "slugfest",
+    "directory", "coach", "coaches", "pitcher", "pitchers", "catcher", "catchers", "infield", "outfield",
+    "infielder", "infielders", "outfielder", "outfielders", "slugger", "slugfest",
     "nationals", "regional", "regionals", "championship", "championships", "classic", "cup",
     "open", "invite", "youth", "usa", "american", "national", "great", "lakes", "mad", "bumblebee",
     "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "weekend", "weekends",
-    "january", "february", "march", "july", "september", "october", "november", "december", "double", "doubleheader", "header", "pitching", "catching", "hitting", "fielding",
+    "january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+    "november", "december", "double", "doubleheader", "header", "pitching", "catching", "hitting", "fielding",
     "strong", "good", "solid", "need", "needed", "looking", "must", "bring", "glove", "gloves", "bats",
-    "tryout", "tryouts", "practice", "pickup", "full", "time", "part", "team",
+    "tryout", "tryouts", "practice", "practices", "pickup", "full", "time", "part",
+    "indoor", "outdoor", "training", "facility", "facilities", "complex", "complexes", "field", "fields",
+    "lesson", "lessons", "staff", "season", "seasons", "private", "professional", "competitive",
+    "utility", "position", "positions", "program", "programs", "academy", "academies", "roster", "rosters",
+    "major", "majors", "environment", "access", "reservation", "reservations", "availability",
+    "opening", "openings", "considered", "including", "both", "start", "starts", "started",
+    "late", "early", "own", "small", "group", "groups", "walk", "skills", "skill", "camp", "camps",
+    "workout", "workouts", "session", "sessions", "clinic", "clinics", "cage", "cages", "bullpen", "bullpens",
+    "turf", "mound", "mounds", "plate", "base", "bases", "shortstop", "shortstops", "first", "second",
+    "third", "home", "left", "right", "center", "hitter", "hitters", "college", "colleges", "varsity",
+    "kid", "kids", "pitch", "play", "plays", "played", "welcome", "join", "available", "limited",
+    "spot", "spots", "register", "registration", "our", "your", "the", "and", "with", "from", "for",
+    "this", "that", "these", "those", "will", "can", "any", "each", "more", "most", "some", "many",
+    "next", "last", "out", "of", "now", "today", "work", "level", "levels", "age", "ages",
   ],
 );
+
+/**
+ * Common given names. Used so a month or English word that is also a first name
+ * ("April", "Will", "May") still blocks a following surname.
+ */
+const COMMON_FIRST_NAMES = new Set(
+  [
+    "james", "john", "robert", "michael", "william", "david", "richard", "joseph", "thomas", "charles",
+    "christopher", "daniel", "matthew", "anthony", "mark", "donald", "steven", "paul", "andrew", "joshua",
+    "kenneth", "kevin", "brian", "george", "timothy", "ronald", "edward", "jason", "jeffrey", "ryan",
+    "jacob", "gary", "nicholas", "eric", "jonathan", "stephen", "larry", "justin", "scott", "brandon",
+    "benjamin", "samuel", "gregory", "alexander", "patrick", "frank", "raymond", "jack", "dennis", "jerry",
+    "tyler", "aaron", "jose", "adam", "nathan", "henry", "douglas", "zachary", "peter", "kyle",
+    "noah", "ethan", "jeremy", "walter", "christian", "keith", "roger", "terry", "austin", "sean",
+    "gerald", "carl", "harold", "dylan", "arthur", "lawrence", "jordan", "jesse", "bryan", "billy",
+    "bruce", "gabriel", "joe", "logan", "albert", "willie", "alan", "eugene", "russell", "vincent",
+    "philip", "bobby", "johnny", "bradley", "mike", "jake", "luke", "owen", "caleb", "isaac",
+    "mary", "patricia", "jennifer", "linda", "elizabeth", "barbara", "susan", "jessica", "sarah", "karen",
+    "lisa", "nancy", "betty", "margaret", "sandra", "ashley", "kimberly", "emily", "donna", "michelle",
+    "dorothy", "carol", "amanda", "melissa", "deborah", "stephanie", "rebecca", "sharon", "laura", "cynthia",
+    "kathleen", "amy", "angela", "shirley", "anna", "brenda", "pamela", "emma", "nicole", "helen",
+    "samantha", "katherine", "christine", "debra", "rachel", "carolyn", "janet", "catherine", "maria", "heather",
+    "diane", "ruth", "julie", "olivia", "joyce", "virginia", "victoria", "kelly", "lauren", "christina",
+    "joan", "evelyn", "judith", "megan", "andrea", "cheryl", "hannah", "jacqueline", "martha", "gloria",
+    "teresa", "ann", "sara", "madison", "frances", "kathryn", "janice", "jean", "abigail", "alice",
+    "judy", "sophia", "grace", "denise", "amber", "doris", "marilyn", "danielle", "beverly", "isabella",
+    "theresa", "diana", "natalie", "brittany", "charlotte", "marie", "kayla", "alexis", "lori",
+    "liam", "mason", "lucas", "jackson", "aiden", "jayden", "carter", "wyatt", "julian", "grayson",
+    "leo", "jaxon", "lincoln", "hudson", "easton", "nolan", "ezra", "colton", "cooper", "hunter",
+    "chase", "parker", "blake", "cole", "grant", "dean", "wade", "clay", "lance", "troy",
+    "will", "bill", "tom", "bob", "jim", "dan", "tim", "ben", "sam", "max",
+    "alex", "chris", "matt", "nick", "tony", "andy", "steve", "jeff", "greg", "brad",
+    "april", "june", "summer", "hope", "faith", "joy", "daisy", "ruby", "violet", "ivy",
+    "hazel", "stella", "lucy", "ellie", "nora", "layla", "riley", "zoey", "penelope",
+    "aubrey", "savannah", "brooklyn", "bella", "claire", "skylar", "paisley", "everly",
+  ],
+);
+
+/** True when a Title Case pair looks like a person's name rather than baseball copy. */
+function looksLikePersonName(first: string, second: string): boolean {
+  const firstAllowed = NOT_NAME_WORDS.has(first);
+  const secondAllowed = NOT_NAME_WORDS.has(second);
+  // "Will Smith" / "April Jones": a given name plus a word that is not baseball copy.
+  if (COMMON_FIRST_NAMES.has(first) && !secondAllowed) return true;
+  return !firstAllowed && !secondAllowed;
+}
+
+function personNameError(label: string, words?: string): string {
+  if (words) {
+    return `${label} cannot include a person's name ("${words}"). Try lowercase.`;
+  }
+  return `${label} cannot include a person's name.`;
+}
 
 /**
  * M5: stricter checks for the parent's short note for coaches. Catches social
@@ -794,14 +866,21 @@ export function notePrivacyError(
     const town = townMentionError(value, label);
     if (town) return town;
   }
-  if (RELATION_NAME_RE.test(value) || NAMED_RE.test(value)) {
-    return `${label} cannot include a person's name.`;
+  const relation = value.match(RELATION_NAME_RE);
+  if (relation) {
+    const named = relation[0].match(/[A-Z][a-z]+$/);
+    return personNameError(label, named?.[0]);
+  }
+  const named = value.match(NAMED_RE);
+  if (named) {
+    const word = named[0].match(/[A-Z][a-z]+$/);
+    return personNameError(label, word?.[0]);
   }
   for (const match of value.matchAll(NAME_PAIR_RE)) {
     const first = match[1].toLowerCase();
     const second = match[2].toLowerCase();
-    if (!NOT_NAME_WORDS.has(first) && !NOT_NAME_WORDS.has(second)) {
-      return `${label} cannot include a person's name.`;
+    if (looksLikePersonName(first, second)) {
+      return personNameError(label, `${match[1]} ${match[2]}`);
     }
   }
   return null;

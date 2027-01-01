@@ -23,10 +23,28 @@ test("note filter catches spelled-out phone numbers", () => {
   );
 });
 
+const COACH_FACILITY_NOTE =
+  "1-2 openings for the 2027 Spring / Summer season! Competitive AA / AAA environment. (Will play both). ALL POSITIONS WILL BE CONSIDERED, INCLUDING INFIELD! Our own 6 field complex • 7,000+ sqft private indoor facility with 24/7 access (reservation and some walk-in availability). • Professional training staff • Private and small group lessons • 9-10 tournaments (including 1 out of state) Late Winter Indoor Practices start January 15th!";
+
 test("note filter catches likely names", () => {
-  for (const value of ["my son John plays short", "My daughter Emma can pitch", "his name is Liam", "Ask for John Smith"]) {
+  for (const value of [
+    "my son John plays short",
+    "My daughter Emma can pitch",
+    "his name is Liam",
+    "Ask for John Smith",
+    "coach Mike Davis",
+    "Jake Miller plays short",
+  ]) {
     assert.match(notePrivacyError(value) ?? "", /name/, value);
   }
+  assert.equal(
+    notePrivacyError("Ask for John Smith"),
+    'The note cannot include a person\'s name ("John Smith"). Try lowercase.',
+  );
+  assert.equal(
+    notePrivacyError("coach Mike Davis"),
+    'The note cannot include a person\'s name ("Mike Davis"). Try lowercase.',
+  );
 });
 
 test("note filter allows ordinary baseball notes", () => {
@@ -35,6 +53,9 @@ test("note filter allows ordinary baseball notes", () => {
     "Plays Travel Baseball and USSSA tournaments.",
     "Available for pickup on weekends in the summer.",
     "Can play Little League and travel.",
+    "Indoor Practices start January 15th.",
+    "Private and small group lessons. Professional training staff.",
+    COACH_FACILITY_NOTE,
   ]) {
     assert.equal(notePrivacyError(value), null, value);
   }
