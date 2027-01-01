@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { FINISH_LATER_PROMPT, ParentSignupFinishLater } from "@/components/parent-signup-finish-later";
 import { ParentSignupScreen2 } from "@/components/parent-signup-screen2";
 import { ParentSignupVerificationStep } from "@/components/parent-signup-verification-step";
 import { emptyParentDraftScreen1, freeSpotsLine, verifiedFreeSpots } from "@/lib/parent-draft-screen1";
@@ -44,6 +45,7 @@ test("Screen 2 renders the live free-spot count and never treats unknown as 0", 
   assert.match(html, /disabled/);
   assert.equal(html.includes("0 free spots left"), false);
   assert.match(html, /Publish/);
+  assert.doesNotMatch(html, /Not ready\? Email me a link to finish later/);
   assert.ok(html.includes(PREVIEW_TRUST_LINE));
   assert.ok(html.includes(PREVIEW_ZERO_NEEDS_LINE));
   assert.doesNotMatch(html, /background check/i);
@@ -297,6 +299,62 @@ test("Cooperstown preview still comes before the email code, and regular Screen 
   assert.doesNotMatch(screen3, /oauth_google|Continue with Google|Continue with Apple/);
 });
 
+test("preview keeps Publish dominant and offers an optional finish-later email", () => {
+  const beforeGuardian = renderToStaticMarkup(
+    <ParentSignupScreen2
+      draft={screen2Draft}
+      nearbyNeeds={3}
+      freeSpots={88}
+      finishLater={<ParentSignupFinishLater draft={screen2Draft} onSaved={() => {}} />}
+      onEdit={() => {}}
+      onGuardian={() => {}}
+      onReview={() => {}}
+      onContinue={() => {}}
+    />,
+  );
+  assert.equal(beforeGuardian.includes(FINISH_LATER_PROMPT), false);
+  assert.doesNotMatch(beforeGuardian, /Parent email/);
+
+  const html = renderToStaticMarkup(
+    <ParentSignupScreen2
+      draft={{ ...screen2Draft, guardianAgreed: true, reviewAgreed: true }}
+      nearbyNeeds={3}
+      freeSpots={88}
+      finishLater={<ParentSignupFinishLater draft={screen2Draft} onSaved={() => {}} />}
+      onEdit={() => {}}
+      onGuardian={() => {}}
+      onReview={() => {}}
+      onContinue={() => {}}
+    />,
+  );
+  assert.match(html, /Publish/);
+  assert.match(html, /draft-preview-publish/);
+  assert.ok(html.includes(FINISH_LATER_PROMPT));
+  assert.match(html, /Email me the link/);
+  assert.match(html, /Parent email/);
+  assert.match(html, /does not publish|stays unpublished/);
+  const publishAt = html.indexOf("draft-preview-publish");
+  const finishAt = html.indexOf(FINISH_LATER_PROMPT);
+  assert.ok(finishAt >= 0 && publishAt > finishAt);
+  assert.match(flow, /ParentSignupFinishLater/);
+  assert.match(flow, /draft.step === 2/);
+  const finishLater = readFileSync(path.join(root, "src/components/parent-signup-finish-later.tsx"), "utf8");
+  assert.match(finishLater, /requestParentDraftFinishLaterLink/);
+  const actions = readFileSync(path.join(root, "src/app/(private)/sign-up/actions.ts"), "utf8");
+  assert.match(actions, /requestParentDraftFinishLaterLink/);
+  assert.match(actions, /sendRequestedParentDraftResume/);
+  assert.match(actions, /finish_later_requested/);
+  assert.match(actions, /finish-later:ip:/);
+  assert.match(actions, /sendResumeEmail: false/);
+  const store = readFileSync(path.join(root, "src/lib/draft-store.ts"), "utf8");
+  assert.match(store, /canSendRequestedDraftResume/);
+  assert.match(store, /draftFinishLaterCopy/);
+  assert.match(store, /resumeSentAt: now/);
+  const admin = readFileSync(path.join(root, "src/app/(private)/admin/funnel/page.tsx"), "utf8");
+  assert.match(admin, /Finish-later email requests/);
+  assert.match(admin, /countFinishLaterRequests/);
+});
+
 test("privacy and terms describe parent sign-up as a 6-digit email code", () => {
   assert.match(privacy, /6-digit verification code/);
   assert.match(terms, /6-digit email verification code/);
@@ -305,8 +363,15 @@ test("privacy and terms describe parent sign-up as a 6-digit email code", () => 
   assert.match(privacy, /Parent sign-up does not offer Google/);
   assert.match(terms, /does not offer Google/);
   assert.match(privacy, /Your Player Pool listing is almost done/);
+  assert.match(privacy, /Your Player Pool listing link/);
+  assert.match(privacy, /Email me a link to finish later/);
+  assert.match(privacy, /finish-later email requests/);
   assert.match(privacy, /notifications@player-pool.net/);
   assert.match(privacy, /does not include a child's name, birth year, team, town/);
+  assert.match(privacy, /\*\*14 days\*\*/);
   assert.match(terms, /signed link expires in 7 days/);
+  assert.match(terms, /email a link to finish later/);
+  assert.match(terms, /do not send a later automatic reminder/);
   assert.doesNotMatch(privacy, /lawyer reviewed|attorney reviewed/i);
+  assert.doesNotMatch(terms, /lawyer reviewed|attorney reviewed/i);
 });

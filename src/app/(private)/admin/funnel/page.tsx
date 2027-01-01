@@ -13,7 +13,7 @@ import { clerkSaysAdmin, getRequestViewer } from "@/lib/viewer";
 import { sendRescueEmails } from "./actions";
 import { loadPickupAdminCounts } from "@/lib/cooperstown-pickup-store";
 import { countDraftResumeReminders } from "@/lib/draft-store";
-import { countResumeLinkClicks, loadCoachLoopFunnel } from "@/lib/funnel-store";
+import { countFinishLaterRequests, countResumeLinkClicks, loadCoachLoopFunnel } from "@/lib/funnel-store";
 import { loadAdminMetroRequests } from "@/lib/metro-request-store";
 
 export const metadata: Metadata = {
@@ -96,11 +96,12 @@ async function Funnel({
       </main>
     );
   }
-  const [summary, pickup, resumeSent, resumeClicks, coachLoop, metros] = await Promise.all([
+  const [summary, pickup, resumeSent, resumeClicks, finishLaterRequests, coachLoop, metros] = await Promise.all([
     loadFunnelSummary(),
     loadPickupAdminCounts(),
     countDraftResumeReminders(),
     countResumeLinkClicks(),
+    countFinishLaterRequests(),
     loadCoachLoopFunnel(),
     loadAdminMetroRequests(),
   ]);
@@ -173,10 +174,13 @@ async function Funnel({
         <ul>
           <li>Resume emails sent: {resumeSent.sent}</li>
           <li>Resume links clicked: {resumeClicks}</li>
+          <li>Finish-later email requests: {finishLaterRequests}</li>
         </ul>
         <p className="meta">
-          One reminder after a parent saved an email and did not finish. We wait at least an hour, then
-          send on the next scheduled job. Counts only. No child name or contact info.
+          One unfinished-listing email per draft. A parent can ask for that private link on the preview
+          before Publish. If they do not ask, we wait at least an hour after an email is saved, then send
+          on the next scheduled job. A requested link counts as that one email, so we do not send another
+          reminder on top. Counts only. No child name or contact info.
         </p>
       </section>
       <section className="section-card">

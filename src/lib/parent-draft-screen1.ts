@@ -1,6 +1,7 @@
 /**
  * Parent signup draft. Player basics only on Screens 1–2 — no name, email, phone, or photo.
- * The draft lives in localStorage until the parent enters an email on Screen 3.
+ * The draft lives in localStorage until the parent enters an email on the preview
+ * finish-later option or on Screen 3 after Publish.
  */
 
 import { BASEBALL_LEVELS, BASEBALL_POSITIONS, PLAYER_AGE_GROUPS } from "@/lib/coach-options";

@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { FunnelBeacon } from "@/components/funnel-beacon";
 import { ParentDraftScreen1Form } from "@/components/parent-draft-screen1";
+import { ParentSignupFinishLater } from "@/components/parent-signup-finish-later";
 import { ParentSignupScreen2 } from "@/components/parent-signup-screen2";
 import { ParentSignupScreen3 } from "@/components/parent-signup-screen3";
 import { previewParentSignup, publishParentSignup } from "@/app/(private)/sign-up/actions";
@@ -260,6 +261,11 @@ function HydratedFlow({
           error={error}
           busy={busy}
           showPublish={draft.step === 2}
+          finishLater={
+            draft.step === 2 ? (
+              <ParentSignupFinishLater draft={draft} onSaved={(patch) => update({ ...draft, ...patch })} />
+            ) : null
+          }
           emailStep={
             draft.step === 3 ? (
               <ParentSignupScreen3

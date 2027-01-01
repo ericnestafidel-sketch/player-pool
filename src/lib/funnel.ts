@@ -20,6 +20,7 @@ export const FUNNEL_EVENTS = [
   "first_search",
   "dropoff",
   "resume_link_clicked",
+  "finish_later_requested",
   "coaches_view",
   "coaches_cta_click",
   "request_metro_view",

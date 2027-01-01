@@ -13,7 +13,14 @@ import { attributionFromUtmTouch, chooseSignupAttribution, utmTouchFromDraftAttr
 import { countNearbyMatchingNeeds } from "@/lib/board";
 import { livePickupSpotsLeft } from "@/lib/cooperstown-pickup-store";
 import { PICKUP_EVENT } from "@/lib/cooperstown-pickup";
-import { completeSignupDraft, draftResumeToken, loadSignupDraft, saveSignupDraft } from "@/lib/draft-store";
+import {
+  completeSignupDraft,
+  draftResumeToken,
+  loadSignupDraft,
+  saveSignupDraft,
+  sendRequestedParentDraftResume,
+} from "@/lib/draft-store";
+import { consumeRateLimits, hashKeyPart } from "@/lib/rate-limit";
 import { recordFunnelEvent } from "@/lib/funnel-store";
 import { LEGAL_VERSION } from "@/lib/legal";
 import { notifyCoachesOfNewPlayer } from "@/lib/new-player-alert";
@@ -141,6 +148,61 @@ export async function saveParentSignupEmailDraft(input: {
   });
   await recordFunnelEvent({ audience: "parent", event: "account_start", step: "account" });
   return { ok: true, token: saved.token };
+}
+
+const FINISH_LATER_HOUR_MS = 60 * 60 * 1000;
+
+export async function requestParentDraftFinishLaterLink(input: {
+  draft: ParentDraftScreen1;
+  email: string;
+}): Promise<{ ok: true; token: string; emailed: boolean; alreadySent: boolean } | { ok: false; error: string }> {
+  const draft = parseParentDraftScreen1({ ...input.draft, email: input.email });
+  if (!screen1IsComplete(draft) || !draft.guardianAgreed) {
+    return { ok: false, error: "Confirm you are 18 or older and this player's parent or guardian before saving player details." };
+  }
+  const email = normalizeDraftEmail(input.email);
+  if (!email) return { ok: false, error: "Enter a valid email address." };
+  if (!getDb()) return { ok: false, error: "Database is not configured yet." };
+  const headerList = await headers();
+  const ip = headerList.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+  const allowed = await consumeRateLimits([
+    { key: `finish-later:ip:${hashKeyPart(ip ?? "unknown")}`, limit: 5, windowMs: FINISH_LATER_HOUR_MS },
+    { key: "finish-later:global:hour", limit: 30, windowMs: FINISH_LATER_HOUR_MS },
+    { key: `finish-later:email:${hashKeyPart(email)}`, limit: 3, windowMs: FINISH_LATER_HOUR_MS },
+  ]);
+  if (!allowed) return { ok: false, error: "Too many saved sign-ups from this network. Try again later." };
+  const cookieTouch = await readUtmCookie();
+  const draftTouch = utmTouchFromDraftAttribution(draft.attribution);
+  const touch = chooseSignupAttribution(cookieTouch, draftTouch);
+  const attributed = {
+    ...draft,
+    guardianAgreed: true,
+    email,
+    attribution: { ...draft.attribution, ...attributionFromUtmTouch(touch) },
+  };
+  const saved = await saveSignupDraft({
+    audience: "parent",
+    userId: null,
+    email,
+    step: "preview",
+    payload: draftFirstPayload(attributed),
+    rescueOptIn: false,
+    ip,
+    sendResumeEmail: false,
+  });
+  if (!saved.ok) return saved;
+  const jar = await cookies();
+  jar.set(DRAFT_RESUME_COOKIE, saved.token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 14,
+  });
+  const resume = await sendRequestedParentDraftResume(saved.token);
+  if (!resume.ok) return resume;
+  await recordFunnelEvent({ audience: "parent", event: "finish_later_requested", step: "preview" });
+  return { ok: true, token: saved.token, emailed: resume.sent, alreadySent: resume.alreadySent };
 }
 
 export async function loadParentSignupDraft(token?: string): Promise<ParentDraftScreen1 | null> {

@@ -30,6 +30,7 @@ export function ParentSignupScreen2({
   showPublish = true,
   emailStep = null,
   onDraftChange,
+  finishLater = null,
   onEdit,
   onGuardian,
   onReview,
@@ -44,6 +45,7 @@ export function ParentSignupScreen2({
   showPublish?: boolean;
   emailStep?: ReactNode;
   onDraftChange?: (patch: Partial<ParentDraftScreen1>) => void;
+  finishLater?: ReactNode;
   onEdit: () => void;
   onGuardian: (agreed: boolean) => void;
   onReview: (agreed: boolean) => void;
@@ -176,17 +178,20 @@ export function ParentSignupScreen2({
       </label>
       {error ? <p className="field-error">{error}</p> : null}
       {showPublish ? (
-        <div className="draft-preview-publish-bar">
-          <p className="draft-preview-trust">{PREVIEW_TRUST_LINE}</p>
-          <button
-            type="button"
-            className="btn gold draft-preview-cta draft-preview-publish"
-            disabled={!draft.guardianAgreed || !draft.reviewAgreed || busy}
-            onClick={onContinue}
-          >
-            {SCREEN2_CTA}
-          </button>
-        </div>
+        <>
+          {draft.guardianAgreed ? finishLater : null}
+          <div className="draft-preview-publish-bar">
+            <p className="draft-preview-trust">{PREVIEW_TRUST_LINE}</p>
+            <button
+              type="button"
+              className="btn gold draft-preview-cta draft-preview-publish"
+              disabled={!draft.guardianAgreed || !draft.reviewAgreed || busy}
+              onClick={onContinue}
+            >
+              {SCREEN2_CTA}
+            </button>
+          </div>
+        </>
       ) : (
         <>
           <p className="draft-preview-trust">{PREVIEW_TRUST_LINE}</p>

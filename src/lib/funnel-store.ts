@@ -222,3 +222,20 @@ export async function countResumeLinkClicks(): Promise<number> {
     return 0;
   }
 }
+
+/** Anonymous count of preview finish-later email requests. No email or child details. */
+export async function countFinishLaterRequests(): Promise<number> {
+  const db = getDb();
+  if (!db) return 0;
+  try {
+    const rows = await db
+      .select({ sessionKey: funnelEvents.sessionKey, isTest: funnelEvents.isTest })
+      .from(funnelEvents)
+      .where(and(eq(funnelEvents.audience, "parent"), eq(funnelEvents.event, "finish_later_requested")));
+    const testSessions = new Set(rows.filter((row) => row.isTest).map((row) => row.sessionKey));
+    return new Set(rows.filter((row) => !testSessions.has(row.sessionKey)).map((row) => row.sessionKey)).size;
+  } catch (error) {
+    console.error("Could not count finish-later requests", error instanceof Error ? error.name : "");
+    return 0;
+  }
+}
