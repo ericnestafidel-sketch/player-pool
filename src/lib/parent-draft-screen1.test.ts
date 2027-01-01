@@ -42,6 +42,7 @@ test("Screen 1 headline uses the live open-Needs count and stays honest at zero"
   assert.equal(teamsNeedPlayersHeadline(1), "1 team needs players");
   assert.equal(teamsNeedPlayersHeadline(0), "0 teams need players");
   assert.equal(SCREEN1_SUBHEAD.includes("Player #"), true);
+  assert.equal(SCREEN1_SUBHEAD.includes("First 100 players list free"), true);
   assert.equal(SCREEN1_PROGRESS, "Step 1 of 3 · Free · No card");
 });
 

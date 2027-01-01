@@ -214,7 +214,7 @@ export function CoachSignupAccount({
         </p>
       ) : null}
       <p className="lead">
-        We&apos;ll email a 6-digit verification code. Stay on this page. No password required.
+        Stay on this page after we email the code.
       </p>
       <label htmlFor="coach-signup-email">Email</label>
       <input

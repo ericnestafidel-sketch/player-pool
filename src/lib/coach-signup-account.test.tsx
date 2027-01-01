@@ -41,6 +41,8 @@ test("coach apply uses a same-page 6-digit email code and keeps Continue with Go
   assert.match(form, /account_start/);
   assert.match(apply, /event="start"/);
   assert.match(apply, /event="coach_apply_view"/);
+  assert.match(apply, /Coach accounts are free/);
+  assert.match(apply, /Enter your email for a 6-digit code/);
 });
 
 test("coach signup and leftover verify copy no longer say a verification link is optional", () => {
@@ -113,6 +115,6 @@ test("privacy and terms describe coach sign-up as a 6-digit email code", () => {
   assert.match(privacy, /enter that code on the same `\/coach\/apply` page/);
   assert.match(privacy, /coach account start/);
   assert.match(terms, /Coach sign-up also uses a 6-digit email verification code/);
-  assert.match(privacy, /\*\*Last updated December 31, 2026\*\*/);
-  assert.match(terms, /\*\*Last updated December 31, 2026\*\*/);
+  assert.match(privacy, /\*\*Last updated January 1, 2027\*\*/);
+  assert.match(terms, /\*\*Last updated January 1, 2027\*\*/);
 });

@@ -115,10 +115,10 @@ async function CoachApply({
           <FunnelBeacon audience="coach" event="coach_apply_view" />
           <h1>Create a coach account</h1>
           <AlreadyOpenBanner open={query.open} role="coach" />
-          <p className="lead">
-            Step 1 is this account. Step 2 is your team, age group, county, and agreement to the
-            Coach Code and Terms. {COACH_TEAM_WEBSITE_OPTIONAL} You will not see players until you
-            are approved.{" "}
+          <p className="lead">Coach accounts are free. Enter your email for a 6-digit code. No password.</p>
+          <p className="meta">
+            Next you add team, age group, county, and the Coach Code. {COACH_TEAM_WEBSITE_OPTIONAL} You
+            will not see players until you are approved.{" "}
             <Link href="/coaches/how-approval-works">How approval works</Link>.
           </p>
           {fromInvite ? (
