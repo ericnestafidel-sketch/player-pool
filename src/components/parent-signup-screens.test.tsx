@@ -72,7 +72,26 @@ test("live /sign-up loads the verified free-spot count on the server for Screen 
   assert.match(liveSignup, /initialFreeSpots=\{initialFreeSpots\}/);
   assert.match(flow, /verifiedFreeSpots\(initialFreeSpots\)/);
   assert.match(flow, /verifiedFreeSpots\(preview\.freeSpots\)/);
+  assert.match(flow, /freeSpots=\{freeSpots\}/);
   assert.doesNotMatch(flow, /setFreeSpots\(null\)/);
+});
+
+test("Screen 2 keeps optional extra positions and skill level off the first screen", () => {
+  const html = renderToStaticMarkup(
+    <ParentSignupScreen2
+      draft={screen2Draft}
+      nearbyNeeds={0}
+      freeSpots={88}
+      onDraftChange={() => {}}
+      onEdit={() => {}}
+      onGuardian={() => {}}
+      onReview={() => {}}
+      onContinue={() => {}}
+    />,
+  );
+  assert.match(html, /Optional: extra positions and skill level/);
+  assert.match(html, /Also plays/);
+  assert.match(html, /Not sure/);
 });
 
 const verificationActions = {
@@ -281,6 +300,21 @@ test("Cooperstown preview still comes before the email code, and regular Screen 
 });
 
 test("preview keeps Publish dominant and offers an optional finish-later email", () => {
+  const beforeGuardian = renderToStaticMarkup(
+    <ParentSignupScreen2
+      draft={screen2Draft}
+      nearbyNeeds={3}
+      freeSpots={88}
+      finishLater={<ParentSignupFinishLater draft={screen2Draft} onSaved={() => {}} />}
+      onEdit={() => {}}
+      onGuardian={() => {}}
+      onReview={() => {}}
+      onContinue={() => {}}
+    />,
+  );
+  assert.equal(beforeGuardian.includes(FINISH_LATER_PROMPT), false);
+  assert.doesNotMatch(beforeGuardian, /Parent email/);
+
   const html = renderToStaticMarkup(
     <ParentSignupScreen2
       draft={{ ...screen2Draft, guardianAgreed: true, reviewAgreed: true }}

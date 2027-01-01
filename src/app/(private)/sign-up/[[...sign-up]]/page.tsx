@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ParentSignupFlow } from "@/components/parent-signup-flow";
 import { COACH_APPROVAL_WORDING, FOUNDING_COACH_NOTE } from "@/lib/coach-approval-copy";
-import { LISTED_BY_NUMBER } from "@/lib/safety-copy";
 import { PlayerSignupUnavailable } from "@/components/player-signup-gate";
 import { countOpenNeeds } from "@/lib/board";
 import { loadParentSignupDraft } from "@/app/(private)/sign-up/actions";
@@ -80,7 +79,6 @@ async function ParentSignUp({ searchParams }: { searchParams: Promise<SignUpSear
         signedIn={Boolean(viewer)}
         serverDraft={serverDraft}
       />
-      <p className="meta">{LISTED_BY_NUMBER}</p>
       <p className="meta">{COACH_APPROVAL_WORDING} {FOUNDING_COACH_NOTE}</p>
       <p className="signup-coach draft-signup-links">
         <Link href="/coach/apply">Coach? Create a coach account</Link>

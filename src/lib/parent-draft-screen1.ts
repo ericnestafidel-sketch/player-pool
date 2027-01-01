@@ -124,9 +124,15 @@ export function teamsNeedPlayersHeadline(count: number): string {
 }
 
 export const SCREEN1_SUBHEAD =
-  "List your player free. No name or contact info is ever shown — coaches see a Player #.";
+  "First 100 players list free. Only hand-approved coaches see a Player # — never a name, email, or phone.";
 
 export const SCREEN1_PROGRESS = "Step 1 of 3 · Free · No card";
+
+export const SCREEN1_PRIVACY_LINE =
+  "Visible only to approved coaches. Location is county and state only. Contact stays in Player Pool messages.";
+
+export const SCREEN1_OPTIONAL_LATER =
+  "You can add extra positions and skill level on the next screen, or after the listing is live.";
 
 function cleanToken(value: unknown): string | null {
   if (typeof value !== "string") return null;

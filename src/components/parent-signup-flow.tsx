@@ -9,6 +9,7 @@ import { ParentSignupScreen2 } from "@/components/parent-signup-screen2";
 import { ParentSignupScreen3 } from "@/components/parent-signup-screen3";
 import { previewParentSignup, publishParentSignup } from "@/app/(private)/sign-up/actions";
 import { markFunnelStep } from "@/lib/funnel-actions";
+import { postFunnelBeacon } from "@/lib/funnel-beacon-client";
 import { readStoredUtmJson } from "@/components/utm-capture";
 import {
   attributionFromSearch,
@@ -90,6 +91,7 @@ export function ParentSignupFlow({
     return (
       <ParentDraftScreen1Form
         openNeeds={openNeeds}
+        freeSpots={initialFreeSpots}
         live
         initialAttribution={initialAttribution}
         draft={withPickupSignupDefaults({
@@ -238,10 +240,12 @@ function HydratedFlow({
           <FunnelBeacon audience="parent" event="draft_start" />
           <ParentDraftScreen1Form
             openNeeds={openNeeds}
+            freeSpots={freeSpots}
             live
             draft={draft}
             onDraftChange={update}
             onContinue={(next) => {
+              postFunnelBeacon("parent", "screen1_complete", "screen1");
               void markFunnelStep("parent", "screen1_complete", "screen1");
               update({ ...next, step: 2, reviewAgreed: false });
             }}
@@ -274,6 +278,7 @@ function HydratedFlow({
               />
             ) : null
           }
+          onDraftChange={(patch) => update({ ...draft, ...patch })}
           onEdit={() => update({ ...draft, step: 1 })}
           onGuardian={(agreed) => update({ ...draft, guardianAgreed: agreed, reviewAgreed: agreed ? draft.reviewAgreed : false })}
           onReview={(agreed) => update({ ...draft, reviewAgreed: agreed })}

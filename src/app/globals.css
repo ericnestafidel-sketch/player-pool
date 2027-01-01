@@ -651,6 +651,13 @@ footer .tournament-links a{margin:0 0 0 8px}
 .draft-preview-cta{display:block;width:100%;min-height:48px;margin:4px 0 0;font-size:1.05rem}
 .draft-preview-publish{min-height:56px;margin:10px 0 0;font-size:1.2rem;font-weight:800}
 .draft-preview-trust{margin:0 0 8px;font-size:.8rem;line-height:1.35;color:var(--muted)}
+.draft-preview-trust-block{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#f4f7fb}
+.draft-preview-trust-block .draft-preview-lead{margin:0 0 4px;font-weight:700;color:var(--navy)}
+.draft-preview-trust-block .draft-preview-trust{margin:0}
+.draft-preview-optional{margin:0 0 10px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--white)}
+.draft-preview-optional summary{cursor:pointer;font-weight:700;color:var(--navy);min-height:44px;display:flex;align-items:center}
+.draft-preview-optional fieldset{border:0;margin:8px 0 0;padding:0}
+.draft-preview-optional legend{display:block;font-size:12px;font-weight:700;color:var(--navy);margin:0 0 4px}
 .draft-preview-publish-bar{position:sticky;bottom:0;z-index:2;margin:8px -12px 0;padding:10px 12px 12px;background:var(--bg);border-top:1px solid var(--border);box-shadow:0 -8px 16px rgba(15,42,74,.08)}
 .draft-preview-match{font-weight:700;color:var(--navy)}
 .draft-preview-email{margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--border)}

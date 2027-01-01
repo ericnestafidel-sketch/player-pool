@@ -7,7 +7,9 @@ import { formatPosition } from "@/lib/positions";
 import { PICKUP_EVENT, PICKUP_LISTING_LABEL } from "@/lib/cooperstown-pickup";
 import { LISTED_BY_NUMBER, VIDEO_IDENTIFY_WARNING } from "@/lib/safety-copy";
 import {
+  BASEBALL_POSITIONS,
   PLAYER_NUMBER_PLACEHOLDER,
+  SCREEN1_LEVELS,
   SCREEN2_CTA,
   SCREEN2_PROGRESS,
   draftPositions,
@@ -27,6 +29,7 @@ export function ParentSignupScreen2({
   busy,
   showPublish = true,
   emailStep = null,
+  onDraftChange,
   finishLater = null,
   onEdit,
   onGuardian,
@@ -41,6 +44,7 @@ export function ParentSignupScreen2({
   busy?: boolean;
   showPublish?: boolean;
   emailStep?: ReactNode;
+  onDraftChange?: (patch: Partial<ParentDraftScreen1>) => void;
   finishLater?: ReactNode;
   onEdit: () => void;
   onGuardian: (agreed: boolean) => void;
@@ -100,6 +104,54 @@ export function ParentSignupScreen2({
       </p>
       {nearby ? <p className="draft-preview-lead draft-preview-match">{nearby}</p> : null}
       {spotsLeft == null ? null : <p className="draft-preview-lead">{freeSpotsLine(spotsLeft)}</p>}
+      {onDraftChange && draft.listing !== PICKUP_EVENT ? (
+        <details className="draft-preview-optional">
+          <summary>Optional: extra positions and skill level</summary>
+          <fieldset>
+            <legend>Also plays</legend>
+            <div className="draft-chip-row" role="group" aria-label="Also plays">
+              {BASEBALL_POSITIONS.filter((position) => position !== draft.primaryPosition).map((position) => (
+                <button
+                  key={position}
+                  type="button"
+                  className={draft.alsoPlays.includes(position) ? "draft-chip is-on" : "draft-chip"}
+                  aria-pressed={draft.alsoPlays.includes(position)}
+                  aria-label={position}
+                  onClick={() => {
+                    const selected = draft.alsoPlays.includes(position)
+                      ? draft.alsoPlays.filter((item) => item !== position)
+                      : [...draft.alsoPlays, position];
+                    onDraftChange({ alsoPlays: selected, alsoPlaysSkipped: selected.length === 0 });
+                  }}
+                >
+                  {formatPosition(position)}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Level</legend>
+            <div className="draft-chip-row" role="group" aria-label="Level">
+              {SCREEN1_LEVELS.map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  className={draft.level === level ? "draft-chip is-on" : "draft-chip"}
+                  aria-pressed={draft.level === level}
+                  onClick={() =>
+                    onDraftChange({
+                      level: draft.level === level ? "" : level,
+                      levelSkipped: draft.level === level,
+                    })
+                  }
+                >
+                  {level}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        </details>
+      ) : null}
       <label className="check">
         <input
           type="checkbox"
@@ -127,7 +179,7 @@ export function ParentSignupScreen2({
       {error ? <p className="field-error">{error}</p> : null}
       {showPublish ? (
         <>
-          {finishLater}
+          {draft.guardianAgreed ? finishLater : null}
           <div className="draft-preview-publish-bar">
             <p className="draft-preview-trust">{PREVIEW_TRUST_LINE}</p>
             <button
