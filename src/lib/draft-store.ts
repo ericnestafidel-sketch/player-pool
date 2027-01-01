@@ -6,7 +6,9 @@ import { getDb } from "@/db";
 import { sendAlertsEmail } from "@/lib/alerts-mail";
 import {
   canSendDraftResumeReminder,
+  canSendRequestedDraftResume,
   draftDeleteUrl,
+  draftFinishLaterCopy,
   draftResumeReminderCopy,
   draftResumeUrl,
   signDraftDeleteToken,
@@ -439,5 +441,67 @@ export async function countDraftResumeReminders(): Promise<{ sent: number }> {
   } catch (error) {
     console.error("Could not count draft resume reminders", error instanceof Error ? error.name : "");
     return { sent: 0 };
+  }
+}
+
+export type RequestedDraftResumeResult =
+  | { ok: true; sent: boolean; alreadySent: boolean }
+  | { ok: false; error: string; unsubscribed?: boolean };
+
+/**
+ * Email the existing signed resume link for one unfinished parent draft.
+ * Counts as the one unfinished-listing email, so the later automatic reminder does not send.
+ */
+export async function sendRequestedParentDraftResume(
+  token: string,
+  now = new Date(),
+): Promise<RequestedDraftResumeResult> {
+  const db = getDb();
+  if (!db) return { ok: false, error: "Database is not configured yet." };
+  if (!token) return { ok: false, error: "Could not save this draft." };
+  try {
+    const [row] = await db.select().from(signupDrafts).where(eq(signupDrafts.token, token)).limit(1);
+    if (!row || row.audience !== "parent" || row.completedAt) {
+      return { ok: false, error: "Could not save this draft." };
+    }
+    if (Date.now() - row.updatedAt.getTime() > DRAFT_MAX_AGE_MS) {
+      return { ok: false, error: "That sign-up is no longer saved. Start again from the sign-up page." };
+    }
+    const address = normalizeDraftEmail(row.email) ?? (row.userId ? await emailForUser(row.userId) : null);
+    if (row.unsubscribedAt) {
+      return { ok: false, error: "We will not email this sign-up. You unsubscribed.", unsubscribed: true };
+    }
+    if (row.resumeSentAt || row.rescueSentAt) {
+      return { ok: true, sent: false, alreadySent: true };
+    }
+    const due = canSendRequestedDraftResume({
+      email: address,
+      resumeSentAt: row.resumeSentAt,
+      rescueSentAt: row.rescueSentAt,
+      unsubscribedAt: row.unsubscribedAt,
+      completedAt: row.completedAt,
+      audience: row.audience,
+    });
+    if (!due || !address) return { ok: false, error: "Enter a valid email address." };
+    const resumeToken = signDraftResumeToken(row.id, now);
+    const deleteToken = signDraftDeleteToken(row.id, now);
+    if (!resumeToken || !deleteToken) return { ok: false, error: "Could not send the link. Try again later." };
+    const copy = draftFinishLaterCopy({
+      resumeUrl: draftResumeUrl(resumeToken),
+      unsubscribeUrl: unsubscribeRescueUrl(row.unsubscribeToken),
+      deleteUrl: draftDeleteUrl(deleteToken),
+    });
+    const outcome = await sendNotificationsEmail(address, copy, unsubscribeRescueUrl(row.unsubscribeToken));
+    if (outcome === "suppressed") {
+      return { ok: false, error: "We cannot email that address." };
+    }
+    if (outcome !== "sent") {
+      return { ok: false, error: "Could not send the link. Try again later." };
+    }
+    await db.update(signupDrafts).set({ resumeSentAt: now }).where(eq(signupDrafts.id, row.id));
+    return { ok: true, sent: true, alreadySent: false };
+  } catch (error) {
+    console.error("Could not send a finish-later resume link", error instanceof Error ? error.name : "");
+    return { ok: false, error: "Could not send the link. Try again later." };
   }
 }

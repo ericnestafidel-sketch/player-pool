@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  DRAFT_FINISH_LATER_SUBJECT,
   DRAFT_RESUME_REMINDER_SUBJECT,
   DRAFT_RESUME_STALL_MS,
   canSendDraftResumeReminder,
+  canSendRequestedDraftResume,
+  draftFinishLaterCopy,
   draftResumeCopyIsPrivate,
   draftResumeReminderCopy,
   draftResumeUrl,
@@ -12,6 +15,7 @@ import {
   verifyDraftDeleteToken,
   verifyDraftResumeToken,
   type DraftResumeReminder,
+  type RequestedDraftResume,
 } from "@/lib/draft-resume";
 
 const SECRET = "test-action-token-secret";
@@ -93,6 +97,43 @@ test("the unfinished-listing reminder sends at most once and never after finish"
   assert.equal(copy.subject, "Your Player Pool listing is almost done");
   assert.match(copy.text, /does not sign anyone in/);
   assert.match(copy.text, /expires in 7 days/);
+  assert.match(copy.text, /Delete this draft/);
+  assert.equal(draftResumeCopyIsPrivate(copy.text), true);
+  assert.doesNotMatch(copy.text, /Player #|parent@example.com|2014|Hamilton|Catcher/);
+});
+
+function requested(partial: Partial<RequestedDraftResume> = {}): RequestedDraftResume {
+  return {
+    email: "parent@example.com",
+    resumeSentAt: null,
+    rescueSentAt: null,
+    unsubscribedAt: null,
+    completedAt: null,
+    audience: "parent",
+    ...partial,
+  };
+}
+
+test("a requested finish-later link sends immediately and counts as the one unfinished-listing email", () => {
+  assert.equal(canSendRequestedDraftResume(requested()), true);
+  assert.equal(canSendRequestedDraftResume(requested({ resumeSentAt: NOW })), false);
+  assert.equal(canSendRequestedDraftResume(requested({ rescueSentAt: NOW })), false);
+  assert.equal(canSendRequestedDraftResume(requested({ unsubscribedAt: NOW })), false);
+  assert.equal(canSendRequestedDraftResume(requested({ completedAt: NOW })), false);
+  assert.equal(canSendRequestedDraftResume(requested({ email: null })), false);
+  assert.equal(canSendRequestedDraftResume(requested({ audience: "coach" })), false);
+  assert.equal(canSendDraftResumeReminder(draft({ resumeSentAt: NOW }), NOW), false);
+  const copy = draftFinishLaterCopy({
+    resumeUrl: "https://player-pool.net/resume-draft/token",
+    unsubscribeUrl: "https://player-pool.net/unsubscribe/rescue/token",
+    deleteUrl: "https://player-pool.net/draft/delete/token",
+  });
+  assert.equal(copy.subject, DRAFT_FINISH_LATER_SUBJECT);
+  assert.equal(copy.subject, "Your Player Pool listing link");
+  assert.match(copy.text, /You asked for a link to finish/);
+  assert.match(copy.text, /does not sign anyone in/);
+  assert.match(copy.text, /expires in 7 days/);
+  assert.match(copy.text, /will not send another reminder/);
   assert.match(copy.text, /Delete this draft/);
   assert.equal(draftResumeCopyIsPrivate(copy.text), true);
   assert.doesNotMatch(copy.text, /Player #|parent@example.com|2014|Hamilton|Catcher/);
