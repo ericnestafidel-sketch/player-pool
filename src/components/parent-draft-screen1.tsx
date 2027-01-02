@@ -259,6 +259,9 @@ function Screen1View({
     setErrors(nextErrors);
     if (!screen1IsComplete(resolved.draft) || resolved.unresolved) {
       setConfirmed(false);
+      if (nextErrors.county) {
+        requestAnimationFrame(() => countyRef.current?.reveal());
+      }
       return;
     }
     const saved = writeParentDraftScreen1(browserStorage(), {
