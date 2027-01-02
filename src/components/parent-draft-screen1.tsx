@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
-import { CountyTypeahead } from "@/components/county-typeahead";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type RefObject } from "react";
+import { CountyTypeahead, type CountyTypeaheadHandle } from "@/components/county-typeahead";
+import { COUNTY_PICK_FROM_LIST } from "@/lib/county-typeahead";
 import { BOARD_STATE_NAMES } from "@/lib/counties";
 import { PICKUP_EVENT, PICKUP_LISTING_LABEL } from "@/lib/cooperstown-pickup";
 import { US_STATES } from "@/lib/states";
@@ -184,6 +185,7 @@ function Screen1View({
 }) {
   const [errors, setErrors] = useState<Screen1FieldErrors>({});
   const [confirmed, setConfirmed] = useState(false);
+  const countyRef = useRef<CountyTypeaheadHandle>(null);
   const pickup = draft.listing === PICKUP_EVENT;
   const activeDraft = pickup ? withPickupSignupDefaults(draft) : draft;
   const stateChoices = pickup ? US_STATES : BOARD_STATES;
@@ -233,16 +235,36 @@ function Screen1View({
     });
   }
 
+  function draftWithResolvedCounty(current: ParentDraftScreen1): {
+    draft: ParentDraftScreen1;
+    unresolved: boolean;
+  } {
+    const resolved = countyRef.current?.resolveTyped();
+    if (resolved?.county) {
+      if (resolved.county !== current.county) update({ county: resolved.county });
+      return { draft: { ...current, county: resolved.county }, unresolved: false };
+    }
+    return { draft: current, unresolved: Boolean(resolved?.unresolved) };
+  }
+
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const current = pickup ? withPickupSignupDefaults(draft) : draft;
-    const nextErrors = screen1FieldErrors(current);
+    const resolved = draftWithResolvedCounty(current);
+    const nextErrors = screen1FieldErrors(resolved.draft);
+    if (resolved.unresolved) {
+      nextErrors.county = COUNTY_PICK_FROM_LIST;
+      countyRef.current?.openSuggestions();
+    }
     setErrors(nextErrors);
-    if (!screen1IsComplete(current)) {
+    if (!screen1IsComplete(resolved.draft) || resolved.unresolved) {
       setConfirmed(false);
       return;
     }
-    const saved = writeParentDraftScreen1(browserStorage(), { ...current, step: live ? 2 : current.step });
+    const saved = writeParentDraftScreen1(browserStorage(), {
+      ...resolved.draft,
+      step: live ? 2 : resolved.draft.step,
+    });
     if (live) {
       onContinue?.(saved);
       return;
@@ -275,12 +297,21 @@ function Screen1View({
           </button>
         </section>
       ) : (
-        <form className="draft-preview-form" onSubmit={onSubmit} noValidate>
+        <form
+          className="draft-preview-form"
+          onSubmit={onSubmit}
+          onPointerDownCapture={(event) => {
+            const target = event.target as HTMLElement;
+            if (target.closest("button[type='submit']")) countyRef.current?.resolveTyped();
+          }}
+          noValidate
+        >
           {pickup ? (
             <PickupScreen1Fields
               draft={activeDraft}
               errors={errors}
               stateChoices={stateChoices}
+              countyRef={countyRef}
               onUpdate={update}
             />
           ) : (
@@ -325,16 +356,17 @@ function Screen1View({
               <label htmlFor="draft-county">County</label>
               <CountyTypeahead
                 key={draft.state || "no-state"}
+                ref={countyRef}
                 state={draft.state}
                 value={draft.county}
                 disabled={!draft.state}
+                error={errors.county}
                 onChange={(county) => {
                   if (county && county === draft.county) return;
                   update({ county });
                 }}
               />
               <p className="meta draft-county-help">County and state only. No town or street address.</p>
-              {errors.county ? <p className="field-error">{errors.county}</p> : null}
 
               <label htmlFor="draft-position">Primary position</label>
               <select
@@ -389,11 +421,13 @@ function PickupScreen1Fields({
   draft,
   errors,
   stateChoices,
+  countyRef,
   onUpdate,
 }: {
   draft: ParentDraftScreen1;
   errors: Screen1FieldErrors;
   stateChoices: readonly string[];
+  countyRef: RefObject<CountyTypeaheadHandle | null>;
   onUpdate: (patch: Partial<ParentDraftScreen1>) => void;
 }) {
   return (
@@ -442,16 +476,17 @@ function PickupScreen1Fields({
         <label htmlFor="draft-county">County</label>
         <CountyTypeahead
           key={draft.state || "no-state"}
+          ref={countyRef}
           state={draft.state}
           value={draft.county}
           disabled={!draft.state}
+          error={errors.county}
           onChange={(county) => {
             if (county && county === draft.county) return;
             onUpdate({ county });
           }}
         />
         <p className="meta draft-county-help">County and state only. No town or street address.</p>
-        {errors.county ? <p className="field-error">{errors.county}</p> : null}
       </fieldset>
 
       <label htmlFor="draft-position">Position</label>

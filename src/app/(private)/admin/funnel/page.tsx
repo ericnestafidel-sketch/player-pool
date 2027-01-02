@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { AdminNav } from "@/components/admin-nav";
 import { ensureAdminRecord } from "@/lib/accounts";
 import { CLERK_EMAIL_LINK_DASHBOARD_SETTING } from "@/lib/clerk-email-link";
-import { formatCompletionRate, FUNNEL_JUDGING_FLOOR, JANUARY_ADS_GATE } from "@/lib/funnel";
+import { formatCompletionRate, FUNNEL_DEDUPE_NOTE, FUNNEL_JUDGING_FLOOR, JANUARY_ADS_GATE } from "@/lib/funnel";
 import type { FunnelStepConversion } from "@/lib/funnel";
 import { loadFunnelSummary } from "@/lib/funnel-store";
 import type { FunnelAudienceTotals } from "@/lib/funnel";
@@ -163,6 +163,7 @@ async function Funnel({
       </p>
       <section className="section-card">
         <h2>Judging notes</h2>
+        <p>{FUNNEL_DEDUPE_NOTE}</p>
         <p>{FUNNEL_JUDGING_FLOOR.note}</p>
         <p>{JANUARY_ADS_GATE.note}</p>
         <p className="meta">

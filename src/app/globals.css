@@ -662,7 +662,7 @@ footer .tournament-links a{margin:0 0 0 8px}
 .draft-preview-form select:disabled,.county-typeahead input:disabled{background:#eef1f5;color:var(--muted-soft)}
 .draft-county-help{margin:-4px 0 8px}
 .county-typeahead{position:relative;margin:0 0 4px}
-.county-typeahead-list{position:absolute;z-index:4;left:0;right:0;top:calc(100% - 4px);max-height:min(240px,40vh);overflow:auto;margin:0;padding:4px 0;list-style:none;background:var(--white);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow)}
+.county-typeahead-list{position:relative;z-index:4;left:0;right:0;max-height:min(240px,40vh);overflow:auto;margin:4px 0 0;padding:4px 0;list-style:none;background:var(--white);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow)}
 .county-typeahead-list li{min-height:44px;padding:10px 12px;cursor:pointer}
 .county-typeahead-list li.is-active,.county-typeahead-list li[aria-selected="true"]{background:#eef3f9;color:var(--navy);font-weight:700}
 .county-typeahead-empty{cursor:default;color:var(--muted);font-size:.875rem}

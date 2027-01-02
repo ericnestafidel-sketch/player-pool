@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { postFunnelBeacon } from "@/lib/funnel-beacon-client";
 import type { FunnelAudience, FunnelEventName } from "@/lib/funnel";
 
-/** Records one anonymous start or drop-off. Renders nothing. */
+/** Records one anonymous start or drop-off. Renders nothing. Remounts do not send again. */
 export function FunnelBeacon({
   audience,
   event,

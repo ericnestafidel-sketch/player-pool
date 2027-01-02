@@ -8,6 +8,8 @@ Do not judge, kill, or scale the funnel before **50 starts or 2 weeks**, whichev
 
 Parent activation is a visible listing. Coach activation is the first search after hand approval. Account creation is not activation.
 
+From January 2, 2027, `draft_start` and coach starts count once per anonymous `pp_funnel` session. Counts before that date can be inflated.
+
 ## January ads
 
 Do not approve the **$300 January** ad spend until the completion rate is known from 50 or more starts and no step is broken.

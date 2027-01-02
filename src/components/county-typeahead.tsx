@@ -1,31 +1,46 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { canonicalCounty, countyOptionLabel } from "@/lib/counties";
-import { filterCountiesForState } from "@/lib/county-typeahead";
+import {
+  forwardRef,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
+import { countyOptionLabel } from "@/lib/counties";
+import { filterCountiesForState, resolveTypedCounty } from "@/lib/county-typeahead";
 
 function optionDomId(listId: string, name: string): string {
   return `${listId}-${name.replace(/[^A-Za-z0-9_-]/g, "-")}`;
 }
 
-export function CountyTypeahead({
-  id = "draft-county",
-  state,
-  value,
-  disabled = false,
-  onChange,
-}: {
-  id?: string;
-  state: string;
-  value: string;
-  disabled?: boolean;
-  onChange: (county: string) => void;
-}) {
+export type CountyTypeaheadHandle = {
+  /** Read the input and resolve it now, before form validation. */
+  resolveTyped: () => { county: string; query: string; unresolved: boolean };
+  openSuggestions: () => void;
+};
+
+export const CountyTypeahead = forwardRef<
+  CountyTypeaheadHandle,
+  {
+    id?: string;
+    state: string;
+    value: string;
+    disabled?: boolean;
+    error?: string;
+    onChange: (county: string) => void;
+  }
+>(function CountyTypeahead(
+  { id = "draft-county", state, value, disabled = false, error, onChange },
+  ref,
+) {
   const listId = useId();
   const statusId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
-  const blurTimer = useRef<number | null>(null);
-  const alive = useRef(true);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState(() => (value ? countyOptionLabel(value) : ""));
   const [activeIndex, setActiveIndex] = useState(0);
@@ -33,14 +48,11 @@ export function CountyTypeahead({
   const matches = useMemo(() => filterCountiesForState(state, query), [state, query]);
 
   useEffect(() => {
-    alive.current = true;
     function onPointerDown(event: PointerEvent) {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     }
     document.addEventListener("pointerdown", onPointerDown);
     return () => {
-      alive.current = false;
-      if (blurTimer.current != null) window.clearTimeout(blurTimer.current);
       document.removeEventListener("pointerdown", onPointerDown);
     };
   }, []);
@@ -51,20 +63,30 @@ export function CountyTypeahead({
     setOpen(false);
   }
 
-  function commitTyped() {
-    if (!alive.current) return;
-    const canonical = canonicalCounty(state, query);
-    if (canonical) {
-      choose(canonical);
-      return;
-    }
-    if (value) {
-      setQuery(countyOptionLabel(value));
-      return;
-    }
-    setQuery("");
-    onChange("");
+  function typedText(): string {
+    return inputRef.current?.value ?? query;
   }
+
+  function resolveTyped(): { county: string; query: string; unresolved: boolean } {
+    const typed = typedText();
+    if (value && (!typed.trim() || typed === countyOptionLabel(value) || typed === value)) {
+      return { county: value, query: typed, unresolved: false };
+    }
+    const resolved = resolveTypedCounty(state, typed);
+    if (resolved) {
+      choose(resolved);
+      return { county: resolved, query: countyOptionLabel(resolved), unresolved: false };
+    }
+    if (typed !== query) setQuery(typed);
+    return { county: "", query: typed, unresolved: Boolean(typed.trim()) };
+  }
+
+  useImperativeHandle(ref, () => ({
+    resolveTyped,
+    openSuggestions: () => {
+      if (!locked) setOpen(true);
+    },
+  }));
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (locked) return;
@@ -100,7 +122,6 @@ export function CountyTypeahead({
     if (event.key === "Escape") {
       event.preventDefault();
       setOpen(false);
-      setQuery(value ? countyOptionLabel(value) : "");
     }
   }
 
@@ -114,6 +135,7 @@ export function CountyTypeahead({
   return (
     <div className="county-typeahead" ref={rootRef}>
       <input
+        ref={inputRef}
         id={id}
         name="county"
         type="text"
@@ -129,7 +151,7 @@ export function CountyTypeahead({
         aria-describedby={statusId}
         disabled={locked}
         placeholder={locked ? "Choose a state first" : "Type a county"}
-        value={locked ? "" : !open && value ? countyOptionLabel(value) : query}
+        value={locked ? "" : query}
         onChange={(event) => {
           const next = event.target.value;
           setQuery(next);
@@ -141,20 +163,22 @@ export function CountyTypeahead({
           if (!locked) setOpen(true);
         }}
         onBlur={() => {
-          if (blurTimer.current != null) window.clearTimeout(blurTimer.current);
-          blurTimer.current = window.setTimeout(() => {
-            if (!alive.current) return;
-            if (!rootRef.current?.contains(document.activeElement)) {
-              commitTyped();
-              setOpen(false);
+          if (!rootRef.current?.contains(document.activeElement)) {
+            const result = resolveTyped();
+            if (result.unresolved) {
+              setQuery(result.query);
+              setOpen(true);
+              return;
             }
-          }, 0);
+            setOpen(false);
+          }
         }}
         onKeyDown={onKeyDown}
       />
       <p id={statusId} className="sr-only" aria-live="polite">
         {status}
       </p>
+      {error ? <p className="field-error">{error}</p> : null}
       {open && !locked ? (
         <ul id={listId} className="county-typeahead-list" role="listbox" aria-label="Counties">
           {matches.length === 0 ? (
@@ -183,4 +207,4 @@ export function CountyTypeahead({
       ) : null}
     </div>
   );
-}
+});
