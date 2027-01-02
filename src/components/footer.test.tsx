@@ -7,7 +7,7 @@ test("the footer shows the Player Pool slogan and keeps the existing links", () 
   const html = renderToStaticMarkup(<SiteFooter />);
   assert.ok(html.includes("Need a player? Need a team? Player Pool&#x27;s got you."));
   for (const text of [
-    "Built by a youth travel coach",
+    "Player Pool · Indiana, Illinois, and Ohio",
     'href="/coaches"',
     'href="/pricing"',
     'href="/privacy"',
@@ -15,8 +15,11 @@ test("the footer shows the Player Pool slogan and keeps the existing links", () 
     'href="/contact"',
     'href="/request-metro"',
     "Outside IN, IL, or OH? Request your area",
-    "© 2026",
+    "© 2026 Player Pool",
   ]) {
     assert.ok(html.includes(text), text);
   }
+  assert.equal(/\bEric\b/.test(html), false);
+  assert.equal(html.includes("Coach Eric LLC"), false);
+  assert.equal(html.includes("List your player"), false);
 });

@@ -9,10 +9,9 @@ import {
 } from "@/components/perfect-game-partner";
 import { PERFECT_GAME_FACT } from "@/lib/indy-12u";
 
-test("the hero proof strip uses the real count and links to the board", () => {
-  const html = renderToStaticMarkup(<HomeHero openNeeds={3} states={["IN", "IL", "OH"]} signupStatus="open" />);
+test("the hero keeps the slogan, board link, and existing parent CTA without an open-Needs count", () => {
+  const html = renderToStaticMarkup(<HomeHero signupStatus="open" />);
   for (const text of [
-    "3 open needs in IN/IL/OH right now.",
     "See the Coach Needs Board",
     'href="/board"',
     "List my player",
@@ -30,6 +29,10 @@ test("the hero proof strip uses the real count and links to the board", () => {
   assert.equal(html.includes("experienced baseball staff"), false);
   assert.equal(html.includes(PERFECT_GAME_FACT), false);
   assert.equal(html.includes("Shared with Perfect Game teams"), false);
+  assert.equal(html.includes("List your player"), false);
+  assert.equal(html.includes("open needs"), false);
+  assert.equal(html.includes("hero-proof-count"), false);
+  assert.equal(/\bEric\b/.test(html), false);
   assert.equal((html.match(/<img/g) ?? []).length, 2);
   assert.ok(html.includes("Player Pool travel baseball logo"));
   assert.equal((html.match(/alt="Perfect Game"/g) ?? []).length, 1);
@@ -37,14 +40,6 @@ test("the hero proof strip uses the real count and links to the board", () => {
   const headlineAt = html.indexOf("Get your player seen by travel coaches");
   const sloganAt = html.indexOf("Need a player? Need a team? Player Pool&#x27;s got you.");
   assert.ok(headlineAt >= 0 && sloganAt > headlineAt);
-});
-
-test("zero open needs stays an honest empty state with no invented count", () => {
-  const html = renderToStaticMarkup(<HomeHero openNeeds={0} states={["IN", "IL", "OH"]} signupStatus="open" />);
-  assert.ok(html.includes("No open needs right now — check back soon."));
-  assert.ok(html.includes("See the Coach Needs Board"));
-  assert.equal(html.includes("1 open need"), false);
-  assert.equal(/\b[1-9]\d* open needs\b/.test(html), false);
 });
 
 test("the sample card shows the anonymous fields coaches see and no child identity", () => {

@@ -53,7 +53,7 @@ export function SiteHeaderFrame({ children }: { children: ReactNode }) {
   return (
     <header className={open ? "site-header nav-open" : "site-header"}>
       <Link className="logo" href="/" onClick={() => setOpen(false)}>
-        <Image className="logo-badge" src="/player-pool-logo.png" alt="" width={40} height={40} />
+        <Image className="logo-badge" src="/player-pool-logo.png" alt="" width={40} height={40} sizes="40px" />
         Player Pool
       </Link>
       <button
