@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { LegalDocument } from "@/components/legal-document";
 import { formatLocation } from "@/lib/location";
 import { formatPosition } from "@/lib/positions";
 import { PICKUP_EVENT, PICKUP_LISTING_LABEL } from "@/lib/cooperstown-pickup";
@@ -18,7 +19,12 @@ import {
   verifiedFreeSpots,
   type ParentDraftScreen1,
 } from "@/lib/parent-draft-screen1";
-import { PREVIEW_TRUST_LINE, previewCountLine } from "@/lib/preview-match";
+import {
+  PREVIEW_CONSENT_SUMMARY,
+  PREVIEW_PRIVACY_BULLETS,
+  PREVIEW_TRUST_LINE,
+  previewCountLine,
+} from "@/lib/preview-match";
 
 export function ParentSignupScreen2({
   draft,
@@ -31,6 +37,7 @@ export function ParentSignupScreen2({
   emailStep = null,
   onDraftChange,
   finishLater = null,
+  termsSource = "",
   onEdit,
   onGuardian,
   onReview,
@@ -46,6 +53,7 @@ export function ParentSignupScreen2({
   emailStep?: ReactNode;
   onDraftChange?: (patch: Partial<ParentDraftScreen1>) => void;
   finishLater?: ReactNode;
+  termsSource?: string;
   onEdit: () => void;
   onGuardian: (agreed: boolean) => void;
   onReview: (agreed: boolean) => void;
@@ -152,6 +160,30 @@ export function ParentSignupScreen2({
           </fieldset>
         </details>
       ) : null}
+      <section className="draft-preview-privacy" aria-labelledby="preview-privacy-heading">
+        <h2 id="preview-privacy-heading">Privacy on this listing</h2>
+        <ul>
+          {PREVIEW_PRIVACY_BULLETS.map((bullet) => (
+            <li key={bullet}>{bullet}</li>
+          ))}
+        </ul>
+        <p>
+          <Link href="/privacy">Read the full Privacy Policy</Link>
+        </p>
+      </section>
+      <section className="draft-preview-consent" aria-labelledby="preview-consent-heading">
+        <h2 id="preview-consent-heading">What you are agreeing to</h2>
+        <p>{PREVIEW_CONSENT_SUMMARY}</p>
+        <details className="draft-preview-terms">
+          <summary>Read the full terms</summary>
+          {termsSource ? <LegalDocument source={termsSource} compact /> : (
+            <p>
+              The full agreement is the <Link href="/terms">Terms of Use</Link> and{" "}
+              <Link href="/privacy">Privacy Policy</Link>.
+            </p>
+          )}
+        </details>
+      </section>
       <label className="check">
         <input
           type="checkbox"

@@ -6,6 +6,7 @@
  */
 
 import { PICKUP_EVENT } from "@/lib/cooperstown-pickup";
+import { withIndefiniteArticle } from "@/lib/indefinite-article";
 import {
   openNeedMatchesPlayer,
   type NewPlayerAlertNeed,
@@ -16,6 +17,18 @@ export const PREVIEW_ZERO_NEEDS_LINE =
 
 export const PREVIEW_TRUST_LINE =
   "Only signed-in, hand-approved coaches see this card. Location is county and state only, never a home address. Email and phone stay hidden; coaches reach you through Player Pool messages. You can delete the profile from your parent account.";
+
+export const PREVIEW_PRIVACY_BULLETS = [
+  "Only signed-in, hand-approved coaches see this listing.",
+  "Location is county and state only. We never ask for a town or street address.",
+  "Coaches contact you through Player Pool messages. Your email and phone stay private.",
+] as const;
+
+export const PREVIEW_CONSENT_SUMMARY =
+  "Checking both boxes confirms you are 18 or older and this player's parent or legal guardian, that you reviewed the listing, and that you agree to the Terms and Privacy Policy. Player Pool will collect and store the player details on this card and show them to approved coaches.";
+
+export const REVIEW_CONFIRMATION =
+  "I reviewed these details and any highlight video. I agree before this profile shows to approved coaches.";
 
 export const PREVIEW_PUBLISH_CTA = "Publish";
 
@@ -70,8 +83,9 @@ export function matchedNeedsPreviewLine(
   const n = Number.isFinite(count) && count > 0 ? Math.trunc(count) : 0;
   if (n <= 0) return PREVIEW_ZERO_NEEDS_LINE;
   const role = positionPhrase(position);
-  if (n === 1) return `1 team near you is looking for a ${ageGroup} ${role}`;
-  return `${n} teams near you are looking for a ${ageGroup} ${role}`;
+  const who = withIndefiniteArticle(`${ageGroup} ${role}`);
+  if (n === 1) return `1 team near you is looking for ${who}`;
+  return `${n} teams near you are looking for ${who}`;
 }
 
 /** Cooperstown preview line. Counts open pickup spots, never a team or coach. */

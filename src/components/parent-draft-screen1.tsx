@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
-import { BOARD_STATE_NAMES, countiesForState, countyOptionLabel } from "@/lib/counties";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { CountyTypeahead } from "@/components/county-typeahead";
+import { BOARD_STATE_NAMES } from "@/lib/counties";
 import { PICKUP_EVENT, PICKUP_LISTING_LABEL } from "@/lib/cooperstown-pickup";
 import { US_STATES } from "@/lib/states";
 import { formatPositionOption } from "@/lib/positions";
@@ -185,7 +186,6 @@ function Screen1View({
   const [confirmed, setConfirmed] = useState(false);
   const pickup = draft.listing === PICKUP_EVENT;
   const activeDraft = pickup ? withPickupSignupDefaults(draft) : draft;
-  const countyOptions = useMemo(() => countiesForState(activeDraft.state), [activeDraft.state]);
   const stateChoices = pickup ? US_STATES : BOARD_STATES;
 
   function clearError(field: keyof Screen1FieldErrors) {
@@ -251,7 +251,7 @@ function Screen1View({
   }
 
   return (
-    <main className="draft-preview">
+    <main className="draft-preview draft-screen1">
       <h1>{teamsNeedPlayersHeadline(openNeeds)}</h1>
       <p className="draft-preview-lead">{SCREEN1_SUBHEAD}</p>
       <p className="draft-preview-progress">{SCREEN1_PROGRESS}</p>
@@ -280,7 +280,6 @@ function Screen1View({
             <PickupScreen1Fields
               draft={activeDraft}
               errors={errors}
-              countyOptions={countyOptions}
               stateChoices={stateChoices}
               onUpdate={update}
             />
@@ -324,20 +323,17 @@ function Screen1View({
               </fieldset>
 
               <label htmlFor="draft-county">County</label>
-              <select
-                id="draft-county"
-                name="county"
+              <CountyTypeahead
+                key={draft.state || "no-state"}
+                state={draft.state}
                 value={draft.county}
                 disabled={!draft.state}
-                onChange={(event) => update({ county: event.target.value })}
-              >
-                <option value="">{draft.state ? "Choose a county" : "Choose a state first"}</option>
-                {countyOptions.map((name) => (
-                  <option key={name} value={name}>
-                    {countyOptionLabel(name)}
-                  </option>
-                ))}
-              </select>
+                onChange={(county) => {
+                  if (county && county === draft.county) return;
+                  update({ county });
+                }}
+              />
+              <p className="meta draft-county-help">County and state only. No town or street address.</p>
               {errors.county ? <p className="field-error">{errors.county}</p> : null}
 
               <label htmlFor="draft-position">Primary position</label>
@@ -392,13 +388,11 @@ function Screen1View({
 function PickupScreen1Fields({
   draft,
   errors,
-  countyOptions,
   stateChoices,
   onUpdate,
 }: {
   draft: ParentDraftScreen1;
   errors: Screen1FieldErrors;
-  countyOptions: string[];
   stateChoices: readonly string[];
   onUpdate: (patch: Partial<ParentDraftScreen1>) => void;
 }) {
@@ -446,20 +440,17 @@ function PickupScreen1Fields({
         {errors.state ? <p className="field-error">{errors.state}</p> : null}
 
         <label htmlFor="draft-county">County</label>
-        <select
-          id="draft-county"
-          name="county"
+        <CountyTypeahead
+          key={draft.state || "no-state"}
+          state={draft.state}
           value={draft.county}
           disabled={!draft.state}
-          onChange={(event) => onUpdate({ county: event.target.value })}
-        >
-          <option value="">{draft.state ? "Choose a county" : "Choose a state first"}</option>
-          {countyOptions.map((name) => (
-            <option key={name} value={name}>
-              {countyOptionLabel(name)}
-            </option>
-          ))}
-        </select>
+          onChange={(county) => {
+            if (county && county === draft.county) return;
+            onUpdate({ county });
+          }}
+        />
+        <p className="meta draft-county-help">County and state only. No town or street address.</p>
         {errors.county ? <p className="field-error">{errors.county}</p> : null}
       </fieldset>
 

@@ -41,7 +41,7 @@ test("coach approval wording is the same on every required surface", () => {
 });
 
 test("legal pages match the shipped safety, pixel, pricing, and sharing rules", () => {
-  assert.equal(LEGAL_VERSION, "2027-01-01");
+  assert.equal(LEGAL_VERSION, "2027-01-02");
   for (const doc of [privacy, terms, conduct]) {
     assert.match(doc, /1-800-800-5556/);
     assert.match(doc, /1-800-252-2873/);
@@ -58,7 +58,7 @@ test("legal pages match the shipped safety, pixel, pricing, and sharing rules", 
   assert.match(privacy, /do not send player age group, county, or state to Meta/);
   assert.match(privacy, /Coach approval log \(admins only\)/);
   assert.match(privacy, /not a background check/);
-  assert.match(terms, /\*\*Last updated January 1, 2027\*\*/);
+  assert.match(terms, /\*\*Last updated January 2, 2027\*\*/);
   assert.match(terms, /## 13\. Your responsibility for activities off the site/);
   assert.match(
     terms,

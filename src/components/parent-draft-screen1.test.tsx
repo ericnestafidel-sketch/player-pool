@@ -28,6 +28,7 @@ test("Screen 1 preview renders the form first with no identity fields or sample 
     "Illinois",
     "Ohio",
     "County",
+    "County and state only. No town or street address.",
     "Primary position",
     "Roster spot",
     "Fill in on weekends",
@@ -46,6 +47,9 @@ test("Screen 1 preview renders the form first with no identity fields or sample 
   assert.equal(/\b(password|photo|child.?name)\b/i.test(html), false);
   assert.equal(html.includes('type="tel"'), false);
   assert.equal(html.includes('name="phone"'), false);
+  assert.match(html, /role="combobox"/);
+  assert.match(html, /id="draft-county"/);
+  assert.equal(html.includes("<select id=\"draft-county\""), false);
   assert.equal(/>\s*sub\s*</i.test(html), false);
   assert.equal(/pickup\/sub/i.test(html), false);
   const formAt = html.indexOf("draft-preview-form");

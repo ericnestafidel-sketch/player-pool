@@ -26,7 +26,7 @@ test("finish-later reuses the signed resume link and keeps one unfinished-listin
   assert.match(reminder, /canSendDraftResumeReminder/);
   assert.match(resume, /draft.resumeSentAt \|\| draft.rescueSentAt \|\| draft.unsubscribedAt \|\| draft.completedAt/);
   assert.equal(FUNNEL_EVENTS.includes("finish_later_requested"), true);
-  assert.equal(LEGAL_VERSION, "2027-01-01");
+  assert.equal(LEGAL_VERSION, "2027-01-02");
 });
 
 test("finish-later legal copy stays free of lawyer-review claims and child details", () => {
