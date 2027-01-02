@@ -21,6 +21,7 @@ export type CountyTypeaheadHandle = {
   /** Read the input and resolve it now, before form validation. */
   resolveTyped: () => { county: string; query: string; unresolved: boolean };
   openSuggestions: () => void;
+  reveal: () => void;
 };
 
 export const CountyTypeahead = forwardRef<
@@ -85,6 +86,10 @@ export const CountyTypeahead = forwardRef<
     resolveTyped,
     openSuggestions: () => {
       if (!locked) setOpen(true);
+    },
+    reveal: () => {
+      inputRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+      inputRef.current?.focus({ preventScroll: true });
     },
   }));
 

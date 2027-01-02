@@ -69,6 +69,8 @@ test("county type-ahead never silently clears typed text and Continue resolves b
   assert.match(screen1, /countyRef\.current\?\.resolveTyped\(\)/);
   assert.match(screen1, /COUNTY_PICK_FROM_LIST/);
   assert.match(screen1, /openSuggestions/);
+  assert.match(screen1, /countyRef\.current\?\.reveal\(\)/);
+  assert.match(typeahead, /scrollIntoView/);
   assert.match(screen1, /onPointerDownCapture/);
   assert.match(screen1, /error=\{errors\.county\}/);
   assert.match(typeahead, /error \? <p className="field-error">\{error\}<\/p>/);
