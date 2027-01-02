@@ -50,6 +50,20 @@ export type FunnelStepConversion = {
 export type FunnelAudience = "parent" | "coach";
 export type FunnelEventName = (typeof FUNNEL_EVENTS)[number];
 
+/** Date the insert dedupe for draft_start and coach starts went live. */
+export const FUNNEL_DEDUPE_LIVE_ON = "January 2, 2027";
+
+export const FUNNEL_DEDUPE_NOTE =
+  "From January 2, 2027, draft_start and coach starts count once per anonymous pp_funnel session. Repeat beacons, remounts, and retries are ignored on insert. Counts before that date can be inflated, especially from December 31, 2026, when a beacon could mint a new session if the cookie was not visible yet.";
+
+/**
+ * Drop-off keeps one row per step. Metro submit keeps the in-state marker in step.
+ * Every other event counts once per session, even if a retry sends a different step.
+ */
+export function funnelEventKeepsStep(event: FunnelEventName): boolean {
+  return event === "dropoff" || event === "request_metro_submit";
+}
+
 export type FunnelEventRow = {
   sessionKey: string;
   audience: FunnelAudience;
@@ -122,8 +136,8 @@ function emptyTotals(): FunnelAudienceTotals {
 
 /**
  * Totals exclude any session that has a TEST event.
- * Completion uses sessions that started: parent = listing visible / starts,
- * coach = first search / starts. A session without a start is not in the rate.
+ * Completion uses the displayed counts: parent = listing visible / starts,
+ * coach = first search / starts.
  */
 export function summarizeFunnel(rows: readonly FunnelEventRow[]): FunnelSummary {
   const summary: FunnelSummary = { parent: emptyTotals(), coach: emptyTotals() };
@@ -140,15 +154,15 @@ export function summarizeFunnel(rows: readonly FunnelEventRow[]): FunnelSummary 
     const listing = sessions("listing_visible");
     const search = sessions("first_search");
     const activated = audience === "parent" ? listing : search;
-    let activatedStarts = 0;
-    for (const key of starts) if (activated.has(key)) activatedStarts += 1;
     const totals = summary[audience];
     totals.starts = starts.size;
     totals.accountCreated = sessions("account_created").size;
     totals.listingVisible = listing.size;
     totals.coachApproved = sessions("coach_approved").size;
     totals.firstSearch = search.size;
-    totals.completionRate = starts.size === 0 ? null : activatedStarts / starts.size;
+    // Match the counts on the admin page: listing visible / starts, or first search / starts.
+    const completed = audience === "parent" ? listing.size : search.size;
+    totals.completionRate = starts.size === 0 ? null : completed / starts.size;
     const dropoff = new Map<string, number>();
     for (const key of starts) {
       if (activated.has(key)) continue;

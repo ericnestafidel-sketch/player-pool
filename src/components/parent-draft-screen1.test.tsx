@@ -109,7 +109,13 @@ test("live Screen 1 complete records the same funnel step through the beacon and
   assert.match(flow, /postFunnelBeacon\("parent", "screen1_complete", "screen1"\)/);
   assert.match(flow, /markFunnelStep\("parent", "screen1_complete", "screen1"\)/);
   assert.match(flow, /event="draft_start"/);
-  assert.match(flow, /event="start"/);
+  assert.match(flow, /event="start" step=\{PICKUP_FUNNEL_STEP\}/);
+  assert.equal((flow.match(/<FunnelBeacon audience="parent" event="start"/g) ?? []).length, 1);
+  assert.equal((flow.match(/<FunnelBeacon audience="parent" event="draft_start"/g) ?? []).length, 1);
+  assert.match(
+    flow,
+    /draft\.listing === PICKUP_EVENT \? \(\s*<FunnelBeacon audience="parent" event="start" step=\{PICKUP_FUNNEL_STEP\} \/>\s*\) : \(\s*<FunnelBeacon audience="parent" event="draft_start" \/>/,
+  );
 });
 
 test("live /sign-up uses the 3-step draft-first flow and the preview route redirects", () => {

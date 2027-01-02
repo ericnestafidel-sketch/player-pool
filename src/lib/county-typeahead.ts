@@ -3,8 +3,10 @@
  * Towns and street addresses are never suggested.
  */
 
-import { countiesForState, countyOptionLabel } from "@/lib/counties";
+import { canonicalCounty, countiesForState, countyOptionLabel } from "@/lib/counties";
 import { normalizeCountyName } from "@/lib/county-distance";
+
+export const COUNTY_PICK_FROM_LIST = "Pick your county from the list";
 
 function queryKey(query: string): string {
   return normalizeCountyName(query);
@@ -62,4 +64,19 @@ export function filterCountiesForState(state: string, query: string): string[] {
 export function isCountyInState(state: string, county: string): boolean {
   if (!state || !county) return false;
   return countiesForState(state).includes(county);
+}
+
+/**
+ * Resolve typed county text without waiting for a suggestion tap.
+ * Exact names match with or without "County". A prefix is accepted only when it matches one county.
+ */
+export function resolveTypedCounty(state: string, typed: string): string | null {
+  const query = typed.trim();
+  if (!state || !query) return null;
+  const exact = canonicalCounty(state, query);
+  if (exact) return exact;
+  const needle = normalizeCountyName(query);
+  if (!needle) return null;
+  const prefixMatches = countiesForState(state).filter((name) => normalizeCountyName(name).startsWith(needle));
+  return prefixMatches.length === 1 ? (prefixMatches[0] ?? null) : null;
 }

@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import { countiesForState } from "@/lib/counties";
-import { filterCountiesForState, isCountyInState } from "@/lib/county-typeahead";
+import {
+  COUNTY_PICK_FROM_LIST,
+  filterCountiesForState,
+  isCountyInState,
+  resolveTypedCounty,
+} from "@/lib/county-typeahead";
 
 test("county type-ahead stays inside the chosen state and matches typed names", () => {
   const indiana = filterCountiesForState("IN", "");
@@ -36,6 +43,35 @@ test("county type-ahead stays inside the chosen state and matches typed names", 
   assert.equal(isCountyInState("IN", "Hamilton"), true);
   assert.equal(isCountyInState("IN", "Cook"), false);
   assert.equal(isCountyInState("IL", "Cook"), true);
+});
+
+test("typed county text resolves on submit without a suggestion tap", () => {
+  assert.equal(resolveTypedCounty("IN", "Montgomery"), "Montgomery");
+  assert.equal(resolveTypedCounty("IN", "montgomery"), "Montgomery");
+  assert.equal(resolveTypedCounty("IN", "Montgomery County"), "Montgomery");
+  assert.equal(resolveTypedCounty("IN", "montgomery county"), "Montgomery");
+  assert.equal(resolveTypedCounty("OH", "Mont"), "Montgomery");
+  assert.equal(resolveTypedCounty("IN", "Mont"), "Montgomery");
+  assert.equal(resolveTypedCounty("CA", "Los Angeles"), "Los Angeles");
+  assert.equal(resolveTypedCounty("IN", "Mo"), null);
+  assert.equal(resolveTypedCounty("IN", "xyzzy"), null);
+  assert.equal(resolveTypedCounty("IN", ""), null);
+  assert.equal(COUNTY_PICK_FROM_LIST, "Pick your county from the list");
+});
+
+test("county type-ahead never silently clears typed text and Continue resolves before validation", () => {
+  const typeahead = readFileSync(path.join(process.cwd(), "src/components/county-typeahead.tsx"), "utf8");
+  const screen1 = readFileSync(path.join(process.cwd(), "src/components/parent-draft-screen1.tsx"), "utf8");
+  assert.doesNotMatch(typeahead, /setTimeout/);
+  assert.doesNotMatch(typeahead, /setQuery\(""\)/);
+  assert.match(typeahead, /resolveTypedCounty/);
+  assert.match(typeahead, /resolveTyped/);
+  assert.match(screen1, /countyRef\.current\?\.resolveTyped\(\)/);
+  assert.match(screen1, /COUNTY_PICK_FROM_LIST/);
+  assert.match(screen1, /openSuggestions/);
+  assert.match(screen1, /onPointerDownCapture/);
+  assert.match(screen1, /error=\{errors\.county\}/);
+  assert.match(typeahead, /error \? <p className="field-error">\{error\}<\/p>/);
 });
 
 test("changing state refilters counties and never offers another state's list", () => {

@@ -2,8 +2,10 @@ import { and, eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { funnelEvents, funnelLinks } from "@/db/schema";
 import { getDb } from "@/db";
+import { PICKUP_FUNNEL_STEP } from "@/lib/cooperstown-pickup";
 import {
   FUNNEL_COOKIE,
+  funnelEventKeepsStep,
   isFunnelSessionKey,
   summarizeFunnel,
   type FunnelAudience,
@@ -34,7 +36,7 @@ async function sessionForUser(userId: string, audience: FunnelAudience): Promise
   return link?.sessionKey ?? cookie;
 }
 
-/** Insert one anonymous step. A repeat of the same step is ignored. TEST marks the whole session. */
+/** Insert one anonymous step. A repeat of the same session and event is ignored. TEST marks the whole session. */
 export async function recordFunnelEvent(input: {
   audience: FunnelAudience;
   event: FunnelEventName;
@@ -53,18 +55,50 @@ export async function recordFunnelEvent(input: {
         : await readFunnelSession();
     if (!sessionKey) return;
     const step = (input.step ?? "").slice(0, 40);
-    await db
-      .insert(funnelEvents)
-      .values({
-        sessionKey,
-        audience: input.audience,
-        event: input.event,
-        step,
-        isTest: Boolean(input.isTest),
-      })
-      .onConflictDoNothing({
-        target: [funnelEvents.sessionKey, funnelEvents.audience, funnelEvents.event, funnelEvents.step],
-      });
+    if (!funnelEventKeepsStep(input.event)) {
+      const [existing] = await db
+        .select({ id: funnelEvents.id, step: funnelEvents.step })
+        .from(funnelEvents)
+        .where(
+          and(
+            eq(funnelEvents.sessionKey, sessionKey),
+            eq(funnelEvents.audience, input.audience),
+            eq(funnelEvents.event, input.event),
+          ),
+        )
+        .limit(1);
+      if (existing) {
+        if (input.event === "start" && step === PICKUP_FUNNEL_STEP && existing.step !== PICKUP_FUNNEL_STEP) {
+          await db.update(funnelEvents).set({ step: PICKUP_FUNNEL_STEP }).where(eq(funnelEvents.id, existing.id));
+        }
+      } else {
+        await db
+          .insert(funnelEvents)
+          .values({
+            sessionKey,
+            audience: input.audience,
+            event: input.event,
+            step,
+            isTest: Boolean(input.isTest),
+          })
+          .onConflictDoNothing({
+            target: [funnelEvents.sessionKey, funnelEvents.audience, funnelEvents.event, funnelEvents.step],
+          });
+      }
+    } else {
+      await db
+        .insert(funnelEvents)
+        .values({
+          sessionKey,
+          audience: input.audience,
+          event: input.event,
+          step,
+          isTest: Boolean(input.isTest),
+        })
+        .onConflictDoNothing({
+          target: [funnelEvents.sessionKey, funnelEvents.audience, funnelEvents.event, funnelEvents.step],
+        });
+    }
     if (input.userId) {
       await db
         .insert(funnelLinks)

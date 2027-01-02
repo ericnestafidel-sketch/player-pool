@@ -237,12 +237,11 @@ function HydratedFlow({
     <>
       {draft.step === 1 ? (
         <>
-          <FunnelBeacon
-            audience="parent"
-            event="start"
-            step={draft.listing === PICKUP_EVENT ? PICKUP_FUNNEL_STEP : ""}
-          />
-          <FunnelBeacon audience="parent" event="draft_start" />
+          {draft.listing === PICKUP_EVENT ? (
+            <FunnelBeacon audience="parent" event="start" step={PICKUP_FUNNEL_STEP} />
+          ) : (
+            <FunnelBeacon audience="parent" event="draft_start" />
+          )}
           <ParentDraftScreen1Form
             openNeeds={openNeeds}
             freeSpots={freeSpots}
