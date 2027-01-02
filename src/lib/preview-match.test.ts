@@ -73,6 +73,7 @@ test("matched Needs count uses age, position, Utility, and about 45 miles", () =
 test("preview count copy names age and position, stays honest at zero, and never leaks identity", () => {
   assert.equal(matchedNeedsPreviewLine(3, "12U", "Catcher"), "3 teams near you are looking for a 12U catcher");
   assert.equal(matchedNeedsPreviewLine(1, "12U", "Catcher"), "1 team near you is looking for a 12U catcher");
+  assert.equal(matchedNeedsPreviewLine(2, "11U", "Shortstop"), "2 teams near you are looking for an 11U shortstop");
   assert.equal(matchedNeedsPreviewLine(0, "12U", "Catcher"), PREVIEW_ZERO_NEEDS_LINE);
   assert.match(PREVIEW_ZERO_NEEDS_LINE, /Coaches get alerts when new players list/);
   assert.doesNotMatch(PREVIEW_ZERO_NEEDS_LINE, /\b0\b/);

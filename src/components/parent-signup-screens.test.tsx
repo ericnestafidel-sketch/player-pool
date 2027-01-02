@@ -7,7 +7,11 @@ import { FINISH_LATER_PROMPT, ParentSignupFinishLater } from "@/components/paren
 import { ParentSignupScreen2 } from "@/components/parent-signup-screen2";
 import { ParentSignupVerificationStep } from "@/components/parent-signup-verification-step";
 import { emptyParentDraftScreen1, freeSpotsLine, verifiedFreeSpots } from "@/lib/parent-draft-screen1";
-import { PREVIEW_TRUST_LINE, PREVIEW_ZERO_NEEDS_LINE } from "@/lib/preview-match";
+import {
+  PREVIEW_PRIVACY_BULLETS,
+  PREVIEW_TRUST_LINE,
+  PREVIEW_ZERO_NEEDS_LINE,
+} from "@/lib/preview-match";
 import { ParentSignupVerificationStep as VerificationOnPreview } from "@/components/parent-signup-verification-step";
 
 const root = process.cwd();
@@ -48,6 +52,8 @@ test("Screen 2 renders the live free-spot count and never treats unknown as 0", 
   assert.doesNotMatch(html, /Not ready\? Email me a link to finish later/);
   assert.ok(html.includes(PREVIEW_TRUST_LINE));
   assert.ok(html.includes(PREVIEW_ZERO_NEEDS_LINE));
+  for (const bullet of PREVIEW_PRIVACY_BULLETS) assert.ok(html.includes(bullet), bullet);
+  assert.match(html, /Read the full Privacy Policy/);
   assert.doesNotMatch(html, /background check/i);
 
   const unknown = renderToStaticMarkup(
@@ -74,6 +80,70 @@ test("live /sign-up loads the verified free-spot count on the server for Screen 
   assert.match(flow, /verifiedFreeSpots\(preview\.freeSpots\)/);
   assert.match(flow, /freeSpots=\{freeSpots\}/);
   assert.doesNotMatch(flow, /setFreeSpots\(null\)/);
+});
+
+test("preview consent still requires both the guardian box and the review box", () => {
+  const neither = renderToStaticMarkup(
+    <ParentSignupScreen2
+      draft={screen2Draft}
+      nearbyNeeds={0}
+      freeSpots={88}
+      onEdit={() => {}}
+      onGuardian={() => {}}
+      onReview={() => {}}
+      onContinue={() => {}}
+    />,
+  );
+  assert.match(neither, /I am 18 or older and this player/);
+  assert.match(neither, /I reviewed these details and any highlight video/);
+  assert.match(neither, /<button[^>]*disabled[^>]*>Publish/);
+  assert.match(neither, /Checking both boxes confirms you are 18 or older/);
+  assert.match(neither, /agree to the Terms and Privacy Policy/);
+  assert.match(neither, /Read the full terms/);
+  assert.match(neither, /What you are agreeing to/);
+
+  const guardianOnly = renderToStaticMarkup(
+    <ParentSignupScreen2
+      draft={{ ...screen2Draft, guardianAgreed: true, reviewAgreed: false }}
+      nearbyNeeds={0}
+      freeSpots={88}
+      onEdit={() => {}}
+      onGuardian={() => {}}
+      onReview={() => {}}
+      onContinue={() => {}}
+    />,
+  );
+  assert.match(guardianOnly, /<button[^>]*disabled[^>]*>Publish/);
+
+  const reviewOnly = renderToStaticMarkup(
+    <ParentSignupScreen2
+      draft={{ ...screen2Draft, guardianAgreed: false, reviewAgreed: true }}
+      nearbyNeeds={0}
+      freeSpots={88}
+      onEdit={() => {}}
+      onGuardian={() => {}}
+      onReview={() => {}}
+      onContinue={() => {}}
+    />,
+  );
+  assert.match(reviewOnly, /<button[^>]*disabled[^>]*>Publish/);
+
+  const both = renderToStaticMarkup(
+    <ParentSignupScreen2
+      draft={{ ...screen2Draft, guardianAgreed: true, reviewAgreed: true }}
+      nearbyNeeds={0}
+      freeSpots={88}
+      onEdit={() => {}}
+      onGuardian={() => {}}
+      onReview={() => {}}
+      onContinue={() => {}}
+    />,
+  );
+  assert.match(both, />Publish</);
+  assert.doesNotMatch(both, /<button[^>]*disabled[^>]*>Publish/);
+  const flow = readFileSync(path.join(root, "src/components/parent-signup-flow.tsx"), "utf8");
+  assert.match(flow, /if \(!draft\.guardianAgreed\)/);
+  assert.match(flow, /if \(!draft\.reviewAgreed\)/);
 });
 
 test("Screen 2 keeps optional extra positions and skill level off the first screen", () => {

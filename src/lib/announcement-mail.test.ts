@@ -365,8 +365,8 @@ test("privacy and terms describe Player Pool news and one-click unsubscribe", ()
     assert.doesNotMatch(doc, /We don't send marketing emails/);
     assert.doesNotMatch(doc, /lawyer reviewed|attorney reviewed|reviewed by counsel/i);
   }
-  assert.match(privacy, /\*\*Last updated January 1, 2027\*\*/);
-  assert.match(terms, /\*\*Last updated January 1, 2027\*\*/);
+  assert.match(privacy, /\*\*Last updated January 2, 2027\*\*/);
+  assert.match(terms, /\*\*Last updated January 2, 2027\*\*/);
   assert.match(privacy, /52 E Main St Ste 3 #2172, Danville, IN 46122/);
   const parent = readFileSync(path.join(process.cwd(), "src/app/(private)/parent/page.tsx"), "utf8");
   const coach = readFileSync(path.join(process.cwd(), "src/app/(private)/coach/profile/page.tsx"), "utf8");

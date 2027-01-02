@@ -2,14 +2,24 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { supportEmail } from "@/lib/legal";
 
-export function LegalDocument({ source, versionLabel }: { source: string; versionLabel: string }) {
+export function LegalDocument({
+  source,
+  versionLabel,
+  compact = false,
+}: {
+  source: string;
+  versionLabel?: string;
+  compact?: boolean;
+}) {
   const email = supportEmail();
-  return (
-    <main className="legal">
+  const body = (
+    <>
       {renderBlocks(source, email)}
-      <p className="meta">{versionLabel}</p>
-    </main>
+      {versionLabel ? <p className="meta">{versionLabel}</p> : null}
+    </>
   );
+  if (compact) return <div className="legal legal-compact">{body}</div>;
+  return <main className="legal">{body}</main>;
 }
 
 function renderBlocks(source: string, email: string): ReactNode[] {

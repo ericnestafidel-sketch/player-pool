@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -78,6 +80,7 @@ async function ParentSignUp({ searchParams }: { searchParams: Promise<SignUpSear
         clerkReady={clerkConfigured()}
         signedIn={Boolean(viewer)}
         serverDraft={serverDraft}
+        termsSource={readFileSync(path.join(process.cwd(), "src/content/legal/terms.md"), "utf8")}
       />
       <p className="meta">{COACH_APPROVAL_WORDING} {FOUNDING_COACH_NOTE}</p>
       <p className="signup-coach draft-signup-links">

@@ -5,6 +5,7 @@
  */
 
 import { BASEBALL_LEVELS, BASEBALL_POSITIONS, PLAYER_AGE_GROUPS } from "@/lib/coach-options";
+import { withIndefiniteArticle } from "@/lib/indefinite-article";
 import { BOARD_STATES, canonicalCounty, isBoardState } from "@/lib/counties";
 import {
   PICKUP_AGE,
@@ -410,8 +411,9 @@ export function nearbyNeedsLine(count: number, ageGroup: string, position = ""):
     return "No teams near you are looking for this player right now. Coaches get alerts when new players list.";
   }
   const role = position.trim() ? position.trim().toLowerCase() : "player";
-  if (n === 1) return `1 team near you is looking for a ${ageGroup} ${role}`;
-  return `${n} teams near you are looking for a ${ageGroup} ${role}`;
+  const who = withIndefiniteArticle(`${ageGroup} ${role}`);
+  if (n === 1) return `1 team near you is looking for ${who}`;
+  return `${n} teams near you are looking for ${who}`;
 }
 
 /** A live remaining-spot count. Null means unknown — never treat that as 0. */

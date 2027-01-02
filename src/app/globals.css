@@ -29,6 +29,7 @@
   --header-h:64px;
 }
 *{box-sizing:border-box}
+html:has(.draft-preview){scroll-padding-bottom:calc(220px + env(safe-area-inset-bottom,0px))}
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;font-family:var(--font-body);background:var(--bg);color:var(--text);line-height:1.5;font-size:16px}
 .page{flex:1}
 h1,h2,h3,.logo,.big,.btn{font-family:var(--font-display)}
@@ -628,7 +629,14 @@ footer .tournament-links a{margin:0 0 0 8px}
 .indy-night .indy-night-cta:focus-visible,.hero p.hero-proof a:focus-visible{outline:3px solid #ff5a5a;outline-offset:2px}
 
 /* Phase A parent signup Screen 1 preview. Compact mobile form, navy/red Player Pool look. */
-.draft-preview{max-width:440px;margin:0 auto;padding:8px 12px 168px}
+.draft-preview{max-width:440px;margin:0 auto;padding:8px 12px calc(220px + env(safe-area-inset-bottom,0px));scroll-padding-bottom:calc(220px + env(safe-area-inset-bottom,0px))}
+.draft-screen1{padding-bottom:calc(140px + env(safe-area-inset-bottom,0px));scroll-padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+.draft-screen1 .draft-preview-lead{margin:0 0 4px}
+.draft-screen1 .draft-preview-progress{margin:0 0 6px}
+.draft-screen1 .draft-preview-trust-block{margin:0 0 8px;padding:6px 10px}
+.draft-screen1 .draft-preview-form fieldset{margin:0 0 4px}
+.draft-screen1 .draft-chip-row{gap:4px}
+.draft-screen1 .draft-preview-publish-bar{padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px))}
 .draft-preview h1{color:var(--navy);font-size:1.4rem;line-height:1.15;margin:0 0 4px}
 .draft-preview-lead{margin:0 0 6px;color:var(--text);font-size:.9rem;line-height:1.3}
 .draft-preview-progress{margin:0 0 8px;padding:6px 10px;border-radius:10px;background:#f4f7fb;color:var(--navy);font-weight:700;font-size:.8125rem}
@@ -643,9 +651,16 @@ footer .tournament-links a{margin:0 0 0 8px}
 .draft-chip-sub{display:block;font-family:var(--font-body);font-size:11px;font-weight:600;color:var(--muted)}
 .draft-chip.is-on{background:var(--navy);color:var(--white);border-color:var(--navy)}
 .draft-chip.is-on .draft-chip-sub{color:#dbe4f0}
-.draft-chip:focus-visible,.draft-skip:focus-visible,.draft-preview-cta:focus-visible,.draft-preview-form select:focus-visible{outline:3px solid #ff5a5a;outline-offset:2px}
-.draft-preview-form select{width:100%;min-height:44px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font:inherit;background:var(--white);color:var(--text)}
-.draft-preview-form select:disabled{background:#eef1f5;color:var(--muted-soft)}
+.draft-chip:focus-visible,.draft-skip:focus-visible,.draft-preview-cta:focus-visible,.draft-preview-form select:focus-visible,.county-typeahead input:focus-visible,.draft-preview-terms summary:focus-visible{outline:3px solid #ff5a5a;outline-offset:2px}
+.draft-preview-form select,.county-typeahead input{width:100%;min-height:44px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:16px;background:var(--white);color:var(--text);scroll-margin-bottom:calc(200px + env(safe-area-inset-bottom,0px))}
+.draft-screen1 .draft-chip,.draft-screen1 select,.draft-screen1 .county-typeahead,.draft-screen1 .draft-preview-cta{scroll-margin-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+.draft-preview-form select:disabled,.county-typeahead input:disabled{background:#eef1f5;color:var(--muted-soft)}
+.draft-county-help{margin:-4px 0 8px}
+.county-typeahead{position:relative;margin:0 0 4px}
+.county-typeahead-list{position:absolute;z-index:4;left:0;right:0;top:calc(100% - 4px);max-height:min(240px,40vh);overflow:auto;margin:0;padding:4px 0;list-style:none;background:var(--white);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow)}
+.county-typeahead-list li{min-height:44px;padding:10px 12px;cursor:pointer}
+.county-typeahead-list li.is-active,.county-typeahead-list li[aria-selected="true"]{background:#eef3f9;color:var(--navy);font-weight:700}
+.county-typeahead-empty{cursor:default;color:var(--muted);font-size:.875rem}
 .draft-skip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:0;padding:0 10px;border:2px solid transparent;border-radius:10px;background:transparent;color:var(--navy);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .draft-skip.is-on{border-color:var(--navy);background:var(--navy);color:var(--white);text-decoration:none}
 .draft-preview-cta{display:block;width:100%;min-height:48px;margin:4px 0 0;font-size:1.05rem}
@@ -654,11 +669,25 @@ footer .tournament-links a{margin:0 0 0 8px}
 .draft-preview-trust-block{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#f4f7fb}
 .draft-preview-trust-block .draft-preview-lead{margin:0 0 4px;font-weight:700;color:var(--navy)}
 .draft-preview-trust-block .draft-preview-trust{margin:0}
-.draft-preview-optional{margin:0 0 10px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--white)}
-.draft-preview-optional summary{cursor:pointer;font-weight:700;color:var(--navy);min-height:44px;display:flex;align-items:center}
+.draft-preview-optional{margin:0 0 10px;padding:8px 10px calc(12px + env(safe-area-inset-bottom,0px));border:1px solid var(--border);border-radius:10px;background:var(--white);scroll-margin-bottom:calc(200px + env(safe-area-inset-bottom,0px))}
+.draft-preview-optional summary{cursor:pointer;font-weight:700;color:var(--navy);min-height:44px;display:flex;align-items:center;gap:6px;list-style:none}
+.draft-preview-optional summary::-webkit-details-marker,.draft-preview-terms summary::-webkit-details-marker{display:none}
+.draft-preview-optional summary::before,.draft-preview-terms summary::before{content:"▸";flex:none}
+.draft-preview-optional[open] summary::before,.draft-preview-terms[open] summary::before{content:"▾"}
 .draft-preview-optional fieldset{border:0;margin:8px 0 0;padding:0}
 .draft-preview-optional legend{display:block;font-size:12px;font-weight:700;color:var(--navy);margin:0 0 4px}
-.draft-preview-publish-bar{position:sticky;bottom:0;z-index:2;margin:8px -12px 0;padding:10px 12px 12px;background:var(--bg);border-top:1px solid var(--border);box-shadow:0 -8px 16px rgba(15,42,74,.08)}
+.draft-preview-privacy,.draft-preview-consent{margin:0 0 12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--white)}
+.draft-preview-privacy h2,.draft-preview-consent h2{text-align:left;font-size:1rem;margin:0 0 6px;color:var(--navy)}
+.draft-preview-privacy ul{margin:0 0 8px;padding-left:18px}
+.draft-preview-privacy li{margin:0 0 4px;font-size:.9rem;line-height:1.35}
+.draft-preview-privacy p,.draft-preview-consent p{margin:0 0 8px;font-size:.9rem;line-height:1.35}
+.draft-preview-terms{margin:0}
+.draft-preview-terms summary{cursor:pointer;font-weight:700;color:var(--navy);min-height:44px;display:flex;align-items:center;gap:6px;list-style:none}
+.draft-preview-terms .legal-compact{max-height:min(320px,50vh);overflow:auto;margin:8px 0 0;padding:8px 0 0;border-top:1px solid var(--border)}
+.legal-compact h1{font-size:1.15rem}
+.legal-compact h2{text-align:left;font-size:1rem;margin:16px 0 8px}
+.draft-preview-publish-bar{position:sticky;bottom:0;z-index:2;margin:8px -12px 0;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--border);box-shadow:0 -8px 16px rgba(15,42,74,.08)}
+.draft-preview .check,.draft-preview-finish-later,.draft-preview-optional,.draft-preview input,.draft-preview select,.draft-preview button.draft-chip{scroll-margin-bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 .draft-preview-match{font-weight:700;color:var(--navy)}
 .draft-preview-email{margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--border)}
 .draft-preview-finish-later{margin:12px 0 8px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--white)}
@@ -671,7 +700,7 @@ footer .tournament-links a{margin:0 0 0 8px}
 .draft-preview-confirm{background:var(--white);border:2px solid var(--navy);border-radius:12px;padding:14px}
 .draft-preview-confirm h2{text-align:left;font-size:1.15rem;margin:0 0 8px;color:var(--navy)}
 .draft-preview-note{margin:8px 0 0;font-size:12px;color:var(--muted)}
-.draft-preview input[type="email"],.draft-preview input[inputmode="numeric"],.draft-preview #signup-email,.draft-preview #signup-code{width:100%;min-height:44px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font:inherit}
+.draft-preview input[type="email"],.draft-preview input[inputmode="numeric"],.draft-preview #signup-email,.draft-preview #signup-code,.draft-preview #finish-later-email{width:100%;min-height:44px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:16px;scroll-margin-bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 .draft-coach-card{margin:0 0 12px}
 .draft-preview .check{display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:.9rem}
 .draft-signup-links{max-width:440px;margin:8px auto 0;padding:0 12px}
@@ -704,8 +733,12 @@ footer .tournament-links a{margin:0 0 0 8px}
 .needed-soon-all{text-align:center;margin:14px 0 0}
 .needed-soon-all a{font-weight:700;color:var(--navy)}
 @media (min-width:800px){
-  .draft-preview{padding:24px 16px 176px}
+  .draft-preview{padding:24px 16px calc(240px + env(safe-area-inset-bottom,0px))}
   .draft-preview h1{font-size:1.85rem}
+  .draft-screen1{padding:8px 16px calc(160px + env(safe-area-inset-bottom,0px))}
+  .draft-screen1 h1{font-size:1.25rem;margin:0 0 2px}
+  .draft-screen1 .draft-preview-lead{margin:0 0 2px}
+  .draft-screen1 .draft-preview-trust-block{margin:0 0 6px;padding:4px 10px}
 }
 @media(max-width:800px){
   .needed-soon-grid{grid-template-columns:repeat(2,minmax(0,1fr))}

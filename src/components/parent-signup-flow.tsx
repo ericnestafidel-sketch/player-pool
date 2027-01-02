@@ -77,6 +77,7 @@ export function ParentSignupFlow({
   clerkReady,
   signedIn,
   serverDraft = null,
+  termsSource = "",
 }: {
   openNeeds: number;
   initialFreeSpots?: number | null;
@@ -85,6 +86,7 @@ export function ParentSignupFlow({
   clerkReady: boolean;
   signedIn: boolean;
   serverDraft?: ParentDraftScreen1 | null;
+  termsSource?: string;
 }) {
   const hydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
   if (!hydrated) {
@@ -112,6 +114,7 @@ export function ParentSignupFlow({
       clerkReady={clerkReady}
       signedIn={signedIn}
       serverDraft={serverDraft}
+      termsSource={termsSource}
     />
   );
 }
@@ -124,6 +127,7 @@ function HydratedFlow({
   clerkReady,
   signedIn,
   serverDraft,
+  termsSource,
 }: {
   openNeeds: number;
   initialFreeSpots: number | null;
@@ -132,6 +136,7 @@ function HydratedFlow({
   clerkReady: boolean;
   signedIn: boolean;
   serverDraft: ParentDraftScreen1 | null;
+  termsSource: string;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState(() => restoredDraft(initialAttribution, serverDraft, initialListing));
@@ -278,6 +283,7 @@ function HydratedFlow({
               />
             ) : null
           }
+          termsSource={termsSource}
           onDraftChange={(patch) => update({ ...draft, ...patch })}
           onEdit={() => update({ ...draft, step: 1 })}
           onGuardian={(agreed) => update({ ...draft, guardianAgreed: agreed, reviewAgreed: agreed ? draft.reviewAgreed : false })}

@@ -422,7 +422,7 @@ test("parent Need alerts are wired to create, approval, admin post, and reassign
   assert.match(alert, /export async function notifyParentOfMatchingOpenNeeds/);
   assert.match(alert, /selectNeedsForNewPlayerParentAlert/);
   assert.match(unsub, /unsubscribeParentNeedAlertsByToken/);
-  assert.equal(LEGAL_VERSION, "2027-01-01");
+  assert.equal(LEGAL_VERSION, "2027-01-02");
   const standard = alert.slice(
     alert.indexOf("export function decideParentNeedAlerts"),
     alert.indexOf("export function catchupNeedMatchesPlayer"),
@@ -495,8 +495,8 @@ test("privacy and terms describe parent Need-match emails and the opt-out", () =
     assert.doesNotMatch(doc, /home base/);
     assert.doesNotMatch(doc.replace(/Coach Eric LLC/g, "").replace(/The designated DMCA agent is Eric O'Hair\./g, ""), /\bEric\b|O'Hair/);
   }
-  assert.match(privacy, /\*\*Last updated January 1, 2027\*\*/);
-  assert.match(terms, /\*\*Last updated January 1, 2027\*\*/);
+  assert.match(privacy, /\*\*Last updated January 2, 2027\*\*/);
+  assert.match(terms, /\*\*Last updated January 2, 2027\*\*/);
   assert.match(privacy, /turn off Need-match emails/);
   assert.match(privacy, /an optional skill level/);
   assert.match(terms, /an optional USSSA level/);
