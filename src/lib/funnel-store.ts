@@ -223,6 +223,23 @@ export async function countResumeLinkClicks(): Promise<number> {
   }
 }
 
+/** Anonymous count of /board sticky List your player clicks. No child or contact data. */
+export async function countBoardStickyCtaClicks(): Promise<number> {
+  const db = getDb();
+  if (!db) return 0;
+  try {
+    const rows = await db
+      .select({ sessionKey: funnelEvents.sessionKey, isTest: funnelEvents.isTest })
+      .from(funnelEvents)
+      .where(and(eq(funnelEvents.audience, "parent"), eq(funnelEvents.event, "board_sticky_cta_click")));
+    const testSessions = new Set(rows.filter((row) => row.isTest).map((row) => row.sessionKey));
+    return new Set(rows.filter((row) => !testSessions.has(row.sessionKey)).map((row) => row.sessionKey)).size;
+  } catch (error) {
+    console.error("Could not count board sticky CTA clicks", error instanceof Error ? error.name : "");
+    return 0;
+  }
+}
+
 /** Anonymous count of preview finish-later email requests. No email or child details. */
 export async function countFinishLaterRequests(): Promise<number> {
   const db = getDb();

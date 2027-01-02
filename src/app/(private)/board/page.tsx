@@ -7,6 +7,7 @@ import { BoardStateFilter } from "@/components/board-state-filter";
 import { BoardStatus } from "@/components/board-status";
 import { HowApplyingWorks } from "@/components/how-applying-works";
 import { RequestMetroSection, metroFormStatus } from "@/components/request-metro";
+import { BoardStickyCta } from "@/components/board-sticky-cta";
 import { NeedCard } from "@/components/need-card";
 import { NightBoard } from "@/components/night-board";
 import { PublicNeedCard } from "@/components/public-need-card";
@@ -27,6 +28,8 @@ import { INACTIVE_NEED_DAYS } from "@/lib/board-rules";
 import type { NeedSummaryData } from "@/components/need-summary";
 import { BreadcrumbJsonLd } from "@/components/site-jsonld";
 import { BOARD_TITLE, boardIndexDescription, publicMetadata } from "@/lib/seo";
+import { showBoardStickyCta } from "@/lib/board-sticky";
+import { countParentPlayers } from "@/lib/player-store";
 import { getRequestViewer } from "@/lib/viewer";
 
 export function boardPageMetadata(openCount: number): Metadata {
@@ -107,16 +110,20 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
   if (!viewer) return <PublicBoard searchParams={searchParams} />;
   if (boardGate(viewer) !== "ok") {
     const params = await searchParams;
+    const stickyCta = showBoardStickyCta({ viewer });
     return (
       <BoardFrame>
         <BoardStatus viewer={viewer} />
         <div className="wrap request-metro-below">
           <RequestMetroSection status={metroFormStatus(params.metro)} headingId="request-metro-board-heading" />
         </div>
+        {stickyCta ? <BoardStickyCta /> : null}
       </BoardFrame>
     );
   }
   if (viewer.role === "parent") await markNeedAlertsRead(viewer.userId);
+  const parentListingCount = viewer.role === "parent" ? await countParentPlayers(viewer.userId) : 0;
+  const stickyCta = showBoardStickyCta({ viewer, parentListingCount });
   const [posts, params] = await Promise.all([listBoardPosts(viewer), searchParams]);
   const filter = parseStateFilter(params.state);
   const metroStatus = metroFormStatus(params.metro);
@@ -174,6 +181,7 @@ async function Board({ searchParams }: { searchParams: SearchParams }) {
     <div className="wrap request-metro-below">
       <RequestMetroSection status={metroStatus} headingId="request-metro-board-heading" />
     </div>
+    {stickyCta ? <BoardStickyCta /> : null}
     </BoardFrame>
   );
 }
@@ -209,6 +217,7 @@ async function PublicBoard({ searchParams }: { searchParams: SearchParams }) {
     <div className="wrap request-metro-below">
       <RequestMetroSection status={metroFormStatus(params.metro)} headingId="request-metro-board-heading" />
     </div>
+    {showBoardStickyCta({ viewer: null }) ? <BoardStickyCta /> : null}
     </BoardFrame>
   );
 }

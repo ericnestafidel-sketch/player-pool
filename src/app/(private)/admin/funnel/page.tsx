@@ -13,7 +13,12 @@ import { clerkSaysAdmin, getRequestViewer } from "@/lib/viewer";
 import { sendRescueEmails } from "./actions";
 import { loadPickupAdminCounts } from "@/lib/cooperstown-pickup-store";
 import { countDraftResumeReminders } from "@/lib/draft-store";
-import { countFinishLaterRequests, countResumeLinkClicks, loadCoachLoopFunnel } from "@/lib/funnel-store";
+import {
+  countBoardStickyCtaClicks,
+  countFinishLaterRequests,
+  countResumeLinkClicks,
+  loadCoachLoopFunnel,
+} from "@/lib/funnel-store";
 import { loadAdminMetroRequests } from "@/lib/metro-request-store";
 
 export const metadata: Metadata = {
@@ -96,15 +101,17 @@ async function Funnel({
       </main>
     );
   }
-  const [summary, pickup, resumeSent, resumeClicks, finishLaterRequests, coachLoop, metros] = await Promise.all([
-    loadFunnelSummary(),
-    loadPickupAdminCounts(),
-    countDraftResumeReminders(),
-    countResumeLinkClicks(),
-    countFinishLaterRequests(),
-    loadCoachLoopFunnel(),
-    loadAdminMetroRequests(),
-  ]);
+  const [summary, pickup, resumeSent, resumeClicks, finishLaterRequests, coachLoop, metros, boardStickyClicks] =
+    await Promise.all([
+      loadFunnelSummary(),
+      loadPickupAdminCounts(),
+      countDraftResumeReminders(),
+      countResumeLinkClicks(),
+      countFinishLaterRequests(),
+      loadCoachLoopFunnel(),
+      loadAdminMetroRequests(),
+      countBoardStickyCtaClicks(),
+    ]);
   const misroutedMetros = metros?.rows.filter((row) => row.misrouted).length ?? 0;
   return (
     <main className="admin">
@@ -121,6 +128,13 @@ async function Funnel({
           </li>
         </ul>
         <p className="meta">Counts only. No player names or parent contact details.</p>
+      </section>
+      <section className="section-card" id="board-sticky">
+        <h2>Coach Needs Board</h2>
+        <ul>
+          <li>Board sticky List your player clicks: {boardStickyClicks}</li>
+        </ul>
+        <p className="meta">Anonymous session count only. No child name, Player #, email, or phone.</p>
       </section>
       <section className="section-card" id="coach-landing">
         <h2>Coach landing and metro requests</h2>

@@ -7,9 +7,7 @@ import { HomeHero } from "@/components/home-hero";
 import { NeededSoon } from "@/components/needed-soon";
 import { NeedsTicker } from "@/components/needs-ticker";
 import { FaqJsonLd } from "@/components/site-jsonld";
-import { countOpenNeeds } from "@/lib/board";
 import { livePickupSpotsLeft } from "@/lib/cooperstown-pickup-store";
-import { openNeedsCopy } from "@/lib/board-rules";
 import { homeFaqItems } from "@/lib/home-faq";
 import { PlayerSignupCallToAction } from "@/components/player-signup-gate";
 import { launchStates } from "@/lib/launch";
@@ -36,9 +34,8 @@ export default async function HomePage({
 }) {
   await connection();
   const accountDeleted = (await searchParams)["account-deleted"] === "1";
-  const [spotsLeft, openNeeds, signupStatus, pickupSpotsLeft] = await Promise.all([
+  const [spotsLeft, signupStatus, pickupSpotsLeft] = await Promise.all([
     freeSeasonSpotsRemaining(),
-    countOpenNeeds(),
     playerSignupStatus(),
     livePickupSpotsLeft(),
   ]);
@@ -59,7 +56,7 @@ export default async function HomePage({
           ? "Player sign-ups are full for now, check back soon."
           : `Launch offer: the first ${LAUNCH_FREE_SEASON_SPOTS} players in ${launchStates().join("/")} get their first season, Spring 2027, free through May 31, 2027, no payment needed — ${spotsLeft} of ${LAUNCH_FREE_SEASON_SPOTS} spots left.`}
       </Link>
-      <HomeHero openNeeds={openNeeds} states={launchStates()} signupStatus={signupStatus} />
+      <HomeHero signupStatus={signupStatus} />
       <CooperstownPickupCard spotsLeft={pickupSpotsLeft} />
       <Suspense fallback={null}>
         <NeededSoon />
@@ -155,7 +152,6 @@ export default async function HomePage({
             View the board
           </Link>
         </p>
-        <p className="open-needs-count">{openNeedsCopy(openNeeds, launchStates())}</p>
       </section>
       <section className="wrap faq" id="faq">
         <h2>FAQ</h2>

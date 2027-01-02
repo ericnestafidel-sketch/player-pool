@@ -27,6 +27,7 @@ export const FUNNEL_EVENTS = [
   "request_metro_submit",
   "coach_apply_view",
   "coach_application_submitted",
+  "board_sticky_cta_click",
 ] as const;
 
 export const PARENT_DRAFT_FUNNEL_STEPS = [

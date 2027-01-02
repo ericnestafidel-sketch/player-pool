@@ -19,6 +19,7 @@ export const CLIENT_FUNNEL_EVENTS = [
   "coaches_cta_click",
   "request_metro_view",
   "coach_apply_view",
+  "board_sticky_cta_click",
 ] as const;
 
 export type ClientFunnelEvent = (typeof CLIENT_FUNNEL_EVENTS)[number];
